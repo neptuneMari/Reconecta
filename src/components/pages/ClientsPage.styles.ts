@@ -24,6 +24,16 @@ export const Filters = styled.div`
     border-bottom: 1px solid ${({ theme }) => theme.colors.border};
 `;
 
+export const SelectFilters = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+
+    > div > span {
+        width: auto;
+    }
+`;
+
 export const SortSelect = styled.select`
     min-height: 34px;
     padding: 6px 34px 6px 10px;
@@ -84,9 +94,7 @@ export const Summary = styled.div`
     margin-bottom: 16px;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-        grid-template-columns: repeat(4, minmax(104px, 1fr));
-        overflow-x: auto;
-        padding-bottom: 4px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 `;
 

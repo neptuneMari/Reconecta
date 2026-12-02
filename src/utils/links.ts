@@ -23,16 +23,39 @@ export const buildEmailComposeLink = (
 ): string => {
     const to = encodeURIComponent(email);
     const subject = encodeURIComponent(content.subject);
-    const body = encodeURIComponent(content.body);
+    const body = content.body ? `&body=${encodeURIComponent(content.body)}` : '';
 
     const links: Record<EmailProvider, string> = {
-        gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}&body=${body}`,
-        outlook: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${subject}&body=${body}`,
-        app: `mailto:${email}?subject=${subject}&body=${body}`,
+        gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${subject}${body}`,
+        outlook: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${subject}${body}`,
+        app: `mailto:${to}?subject=${subject}${body}`,
     };
 
     return links[provider];
 };
+
+const escapeHtml = (text: string): string =>
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export const buildEmailHtml = (body: string, highlight: string): string => {
+    const escaped = escapeHtml(body);
+    const word = escapeHtml(highlight.trim());
+    const bolded = word ? escaped.replace(word, () => `<b>${word}</b>`) : escaped;
+    return bolded.replace(/\n/g, '<br>');
+};
+
+export const canCopyFormattedText = (): boolean =>
+    typeof ClipboardItem !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.clipboard?.write);
+
+export const copyFormattedText = (html: string, text: string): Promise<void> =>
+    navigator.clipboard.write([
+        new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+        }),
+    ]);
 
 export const openEmailCompose = (
     email: string,

@@ -79,6 +79,7 @@ export const Trend = styled.p<{ $up: boolean }>`
         font-weight: 500;
         color: ${({ theme }) => theme.colors.muted};
         margin-left: 4px;
+        white-space: nowrap;
     }
 `;
 

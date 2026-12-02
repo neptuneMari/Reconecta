@@ -3,12 +3,14 @@ import type { ContactRecord } from '../../types/contact';
 import { normalizeBrazilianPhone } from '../../utils/phone';
 import { normalizeText } from '../../utils/search';
 import { isValidEmail } from '../../utils/links';
+import { getContactKey, normalizeEmail, type ImportRow } from '../../utils/records';
 import { cellText, createSheet, loadWorkbook } from './excel';
 
 export type ImportIssueType =
     | 'Nome vazio'
     | 'Telefone inválido'
     | 'E-mail inválido'
+    | 'Sem telefone e sem e-mail'
     | 'Duplicado na planilha'
     | 'Já cadastrado'
     | 'Pediu para sair';
@@ -23,7 +25,7 @@ export interface ImportIssue {
 export interface ImportPreview {
     fileName: string;
     totalRows: number;
-    valid: { name: string; phone: string; email?: string }[];
+    valid: ImportRow[];
     issues: ImportIssue[];
 }
 
@@ -40,9 +42,9 @@ const HEADER_ALIASES: Record<ImportField, string[]> = {
 const INSTRUCTIONS = [
     'Como preencher:',
     '1. Uma linha por cliente, na aba "Clientes". Não mude os nomes das colunas.',
-    '2. Nome e Telefone são obrigatórios. E-mail é opcional.',
+    '2. Nome é obrigatório. Preencha o Telefone, o E-mail ou os dois.',
     '3. Telefone com DDD, com ou sem máscara: (11) 98765-4321 ou 11987654321.',
-    '4. Números repetidos ou já cadastrados são ignorados na importação.',
+    '4. Telefones ou e-mails repetidos, ou já cadastrados, são ignorados na importação.',
 ];
 
 export const countIssues = (issues: ImportIssue[]) => {
@@ -85,7 +87,20 @@ export const parseImportFile = async (
         });
     });
 
-    const byPhone = new Map(existing.map((record) => [record.phone, record]));
+    const byPhone = new Map<string, ContactRecord>();
+    const byEmail = new Map<string, ContactRecord>();
+    const optedOutEmails = new Set<string>();
+    existing.forEach((record) => {
+        if (record.phone) byPhone.set(record.phone, record);
+        if (!record.email) return;
+        const email = normalizeEmail(record.email);
+        if (!byEmail.has(email)) byEmail.set(email, record);
+        if (record.status === 'Não deseja contato') optedOutEmails.add(email);
+    });
+    const findKnown = (phone: string | null, email?: string) =>
+        phone ? byPhone.get(phone) : email ? byEmail.get(normalizeEmail(email)) : undefined;
+    const isOptedOutEmail = (email?: string) =>
+        Boolean(email) && optedOutEmails.has(normalizeEmail(email ?? ''));
     const seen = new Set<string>();
 
     sheet.eachRow((row, rowNumber) => {
@@ -101,19 +116,22 @@ export const parseImportFile = async (
 
         const phone = normalizeBrazilianPhone(rawPhone);
         const issue = (type: ImportIssueType) =>
-            preview.issues.push({ row: rowNumber, name: name || '—', phone: rawPhone || '—', type });
+            preview.issues.push({ row: rowNumber, name: name || '—', phone: rawPhone || email || '—', type });
 
         if (!name) return issue('Nome vazio');
-        if (!phone) return issue('Telefone inválido');
+        if (rawPhone && !phone) return issue('Telefone inválido');
         if (email && !isValidEmail(email)) return issue('E-mail inválido');
-        if (seen.has(phone)) return issue('Duplicado na planilha');
-        seen.add(phone);
+        if (!phone && !email) return issue('Sem telefone e sem e-mail');
 
-        const known = byPhone.get(phone);
-        if (known?.status === 'Não deseja contato') return issue('Pediu para sair');
+        const key = getContactKey({ phone: phone ?? undefined, email });
+        if (!key || seen.has(key)) return issue('Duplicado na planilha');
+        seen.add(key);
+
+        const known = findKnown(phone, email);
+        if (known?.status === 'Não deseja contato' || isOptedOutEmail(email)) return issue('Pediu para sair');
         if (known) return issue('Já cadastrado');
 
-        preview.valid.push({ name, phone, email });
+        preview.valid.push({ name, ...(phone && { phone }), email });
     });
 
     return preview;

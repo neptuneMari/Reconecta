@@ -45,6 +45,7 @@ import {
 interface ClientDetailProps {
     client: ContactRecord;
     isPhoneTaken: (phone: string, exceptId: string) => boolean;
+    isEmailTaken: (email: string, exceptId: string) => boolean;
     onClose: () => void;
     onContact: (client: ContactRecord) => void;
     onEdit: (id: string, changes: ClientEdit) => void;
@@ -71,6 +72,7 @@ const fromDateInput = (value: string): string | undefined => {
 export const ClientDetail = ({
     client,
     isPhoneTaken,
+    isEmailTaken,
     onClose,
     onContact,
     onEdit,
@@ -97,6 +99,12 @@ export const ClientDetail = ({
 
     const isOptedOut = client.status === 'Não deseja contato';
     const usesEmail = client.preferredChannel === 'E-mail' || !client.phone;
+    const blockedContactLabel =
+        client.phone && client.email
+            ? 'este número e este e-mail'
+            : client.phone
+              ? 'este número'
+              : 'este e-mail';
     const hasProposal = client.response !== undefined;
     const { notifications } = useSettings().settings;
     const isFollowUpLimitReached = !isOptedOut && hasReachedFollowUpLimit(client, notifications);
@@ -104,7 +112,6 @@ export const ClientDetail = ({
     const lastContact = [...client.history]
         .reverse()
         .find(({ type }) => type === 'whatsapp' || type === 'email');
-    const lastProposal = lastContact;
 
     const handleSave = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -121,6 +128,8 @@ export const ClientDetail = ({
             nextErrors.phone = 'Outro cliente já usa este telefone.';
         else if (!phone && !form.email.trim()) nextErrors.phone = 'Informe o telefone ou o e-mail.';
         if (form.email.trim() && !isValidEmail(form.email)) nextErrors.email = 'E-mail inválido.';
+        else if (!phone && form.email.trim() && isEmailTaken(form.email, client.id))
+            nextErrors.email = 'Outro cliente já usa este e-mail.';
 
         setErrors(nextErrors);
         if (Object.keys(nextErrors).length || phone === null) return;
@@ -204,10 +213,10 @@ export const ClientDetail = ({
                     <span>Cadastro</span>
                     <strong>{formatRelativeTime(client.createdAt)}</strong>
                 </SummaryItem>
-                {client.response === 'Aguardando resposta' && lastProposal && (
+                {client.response === 'Aguardando resposta' && lastContact && (
                     <SummaryItem>
                         <span>Aguardando há</span>
-                        <strong>{formatRelativeTime(lastProposal.date)}</strong>
+                        <strong>{formatRelativeTime(lastContact.date)}</strong>
                     </SummaryItem>
                 )}
             </SummaryGrid>
@@ -227,7 +236,7 @@ export const ClientDetail = ({
                     <p>
                         {confirm === 'delete'
                             ? `Excluir ${client.name}? O cliente sai da lista e da planilha conectada. Você terá alguns segundos para desfazer.`
-                            : `Bloquear novos contatos com ${client.name}? A ferramenta não vai permitir novos envios para este número.`}
+                            : `Bloquear novos contatos com ${client.name}? A ferramenta não vai permitir novos envios para ${blockedContactLabel}.`}
                     </p>
                     <Row>
                         <Button $variant="ghost" onClick={() => setConfirm(null)}>

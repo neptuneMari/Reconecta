@@ -39,13 +39,15 @@ export type ClientEdit = Partial<
     >
 >;
 
-const save = async (task: () => Promise<unknown>): Promise<void> => {
+const save = async (task: () => Promise<unknown>): Promise<boolean> => {
     try {
         await database.transaction('rw', database.contacts, task);
         reportStorageWrite(STORAGE_KEY, true);
+        return true;
     } catch (error) {
         console.error('Não foi possível salvar no banco do navegador.', error);
         reportStorageWrite(STORAGE_KEY, false);
+        return false;
     }
 };
 
@@ -90,7 +92,15 @@ export const useContactRecords = () => {
 
             importClients: (rows: ImportRow[], fileName: string) =>
                 save(async () => {
-                    const existing = await findByPhones(rows.map(({ phone }) => phone));
+                    const phones = rows.flatMap(({ phone }) => (phone ? [phone] : []));
+                    const emails = rows.flatMap(({ phone, email }) =>
+                        !phone && email ? [email.trim()] : [],
+                    );
+                    const byPhone = await findByPhones(phones);
+                    const byEmail = emails.length
+                        ? await database.contacts.where('email').anyOfIgnoreCase(emails).toArray()
+                        : [];
+                    const existing = [...new Map([...byPhone, ...byEmail].map((r) => [r.id, r])).values()];
                     const created = applyImport(existing, rows, fileName).slice(existing.length);
                     await database.contacts.bulkAdd(uniqueByKey(created));
                 }),
@@ -156,6 +166,16 @@ export const useContactRecords = () => {
                         (record) => !knownKeys.has(getContactKey(record)) && !knownIds.has(record.id),
                     );
                     await database.contacts.bulkAdd(missing);
+                }),
+
+            undoAttempt: (attempt: ContactAttempt, previous?: ContactRecord) =>
+                save(async () => {
+                    if (previous) {
+                        await database.contacts.put(previous);
+                        return;
+                    }
+                    const [created] = await findAttemptTargets(attempt);
+                    if (created) await database.contacts.delete(created.id);
                 }),
 
             clearRecords: () => save(() => database.contacts.clear()),

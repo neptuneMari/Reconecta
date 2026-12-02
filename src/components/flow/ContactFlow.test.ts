@@ -3,9 +3,12 @@ import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ThemeProvider } from 'styled-components';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FAILURE_REASONS } from '../../config';
 import { SettingsProvider } from '../../context/SettingsContext';
+import type { FlowPrefill } from '../../hooks/useContactFlow';
 import { theme } from '../../styles/theme';
-import type { ContactAttempt } from '../../types/contact';
+import { makeRecord } from '../../test/factories';
+import type { ContactAttempt, ContactRecord } from '../../types/contact';
 import { openEmailCompose, openWhatsApp } from '../../utils/links';
 import { ContactFlow } from './ContactFlow';
 
@@ -16,9 +19,23 @@ vi.mock('../../utils/links', async (importOriginal) => ({
 }));
 
 const open = vi.mocked(openWhatsApp);
+const openEmail = vi.mocked(openEmailCompose);
 const PHONE = '5511987654321';
 
-const renderFlow = (onAttempt = vi.fn<(attempt: ContactAttempt) => void>()) => {
+type OnAttempt = (attempt: ContactAttempt, previous?: ContactRecord) => void;
+
+interface FlowOptions {
+    prefill?: FlowPrefill | null;
+    findByPhone?: (phone: string) => ContactRecord | undefined;
+    isEmailOptedOut?: (email: string) => boolean;
+}
+
+const mountFlow = ({
+    prefill = { name: 'Ana Lima' },
+    findByPhone = () => undefined,
+    isEmailOptedOut,
+}: FlowOptions = {}) => {
+    const onAttempt = vi.fn<OnAttempt>();
     render(
         createElement(
             ThemeProvider,
@@ -27,41 +44,111 @@ const renderFlow = (onAttempt = vi.fn<(attempt: ContactAttempt) => void>()) => {
                 SettingsProvider,
                 null,
                 createElement(ContactFlow, {
-                    prefill: { name: 'Ana Lima', phone: '' },
-                    isSpreadsheetConnected: false,
-                    findByPhone: () => undefined,
+                    prefill: prefill ?? undefined,
+                    findByPhone,
                     isOptedOut: () => false,
+                    isEmailOptedOut,
                     onAttempt,
                 }),
             ),
         ),
     );
-    fireEvent.change(screen.getByLabelText(/Telefone com DDD/), { target: { value: '11987654321' } });
-    fireEvent.click(screen.getByRole('button', { name: /Verificar no WhatsApp/ }));
     return onAttempt;
 };
 
+const type = (label: RegExp | string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const choose = (option: RegExp) => fireEvent.click(screen.getByRole('radio', { name: option }));
 const bubbleText = () => screen.getByLabelText('Mensagem que será enviada').textContent;
 const button = (name: RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const pressEnter = () => fireEvent.keyDown(window, { key: 'Enter' });
+const currentStep = () => screen.getByRole('listitem', { current: 'step' }).textContent;
 
-describe('ContactFlow: conferir o número antes de escolher a mensagem', () => {
-    afterEach(() => {
-        cleanup();
-        open.mockClear();
-        localStorage.clear();
+const startWhatsApp = (options?: FlowOptions) => {
+    const onAttempt = mountFlow(options);
+    type(/Telefone com DDD/, '11987654321');
+    fireEvent.click(button(/Verificar no WhatsApp/));
+    return onAttempt;
+};
+
+afterEach(() => {
+    cleanup();
+    open.mockClear();
+    openEmail.mockClear();
+    localStorage.clear();
+});
+
+describe('ContactFlow: etapa 1, identificação', () => {
+    it('começa pelo nome e avança para a escolha do contato', () => {
+        mountFlow({ prefill: null });
+        expect(currentStep()).toContain('Identificação');
+
+        type('Nome completo', 'bruna costa');
+        fireEvent.click(button(/Continuar/));
+
+        expect(currentStep()).toContain('Contato');
+        expect(screen.getByText('Bruna Costa')).toBeTruthy();
     });
 
+    it('não avança sem nome', () => {
+        mountFlow({ prefill: null });
+        fireEvent.click(button(/Continuar/));
+
+        expect(screen.getByText('Digite o nome do cliente.')).toBeTruthy();
+        expect(currentStep()).toContain('Identificação');
+    });
+});
+
+describe('ContactFlow: etapa 2, escolha do contato', () => {
+    it('mostra só os campos da opção escolhida', () => {
+        mountFlow();
+
+        choose(/Só telefone/);
+        expect(screen.queryByLabelText(/Telefone com DDD/)).toBeTruthy();
+        expect(screen.queryByLabelText('E-mail')).toBeNull();
+
+        choose(/Só e-mail/);
+        expect(screen.queryByLabelText(/Telefone com DDD/)).toBeNull();
+        expect(screen.queryByLabelText('E-mail')).toBeTruthy();
+
+        choose(/Telefone e e-mail/);
+        expect(screen.queryByLabelText(/Telefone com DDD/)).toBeTruthy();
+        expect(screen.queryByLabelText('E-mail')).toBeTruthy();
+    });
+
+    it('cobra os campos da opção escolhida', () => {
+        mountFlow();
+        choose(/Telefone e e-mail/);
+        fireEvent.click(button(/Verificar no WhatsApp/));
+
+        expect(screen.getByText('Digite o telefone com DDD.')).toBeTruthy();
+        expect(screen.getByText('Digite o e-mail do cliente.')).toBeTruthy();
+        expect(open).not.toHaveBeenCalled();
+    });
+
+    it('bloqueia o e-mail de quem pediu para não ser contatado (LGPD)', () => {
+        const onAttempt = mountFlow({ isEmailOptedOut: (email) => email === 'ana@email.com' });
+        choose(/Só e-mail/);
+        type('E-mail', 'ana@email.com');
+        fireEvent.click(button(/Continuar para o e-mail/));
+
+        expect(screen.getByRole('alert').textContent).toContain('pediu para não ser contatado');
+        expect(onAttempt).not.toHaveBeenCalled();
+    });
+});
+
+describe('ContactFlow: etapa 3, WhatsApp', () => {
     it('"Verificar no WhatsApp" abre a conversa sem texto', () => {
-        renderFlow();
+        startWhatsApp();
 
         expect(open).toHaveBeenCalledTimes(1);
         expect(open).toHaveBeenCalledWith(PHONE, '', expect.anything());
         expect(button(/Mensagem enviada/).disabled).toBe(true);
+        expect(currentStep()).toContain('Envio');
     });
 
     it('gerar outras versões só troca o texto na tela', () => {
-        renderFlow();
+        startWhatsApp();
         const first = bubbleText();
 
         fireEvent.click(button(/Gerar outra versão/));
@@ -69,11 +156,10 @@ describe('ContactFlow: conferir o número antes de escolher a mensagem', () => {
 
         expect(bubbleText()).not.toBe(first);
         expect(open).toHaveBeenCalledTimes(1);
-        expect(button(/Mensagem enviada/).disabled).toBe(true);
     });
 
     it('a versão escolhida vai para o WhatsApp e é ela que fica registrada', () => {
-        const onAttempt = renderFlow();
+        const onAttempt = startWhatsApp();
         fireEvent.click(button(/Gerar outra versão/));
         const chosen = bubbleText();
 
@@ -81,11 +167,11 @@ describe('ContactFlow: conferir o número antes de escolher a mensagem', () => {
         expect(open).toHaveBeenLastCalledWith(PHONE, chosen, expect.anything());
 
         fireEvent.click(button(/Mensagem enviada/));
-        expect(onAttempt).toHaveBeenCalledWith(expect.objectContaining({ message: chosen }));
+        expect(onAttempt).toHaveBeenCalledWith(expect.objectContaining({ message: chosen }), undefined);
     });
 
     it('Enter primeiro usa o texto e, no segundo toque, registra o envio', () => {
-        const onAttempt = renderFlow();
+        const onAttempt = startWhatsApp();
         const text = bubbleText();
 
         pressEnter();
@@ -93,51 +179,88 @@ describe('ContactFlow: conferir o número antes de escolher a mensagem', () => {
         expect(onAttempt).not.toHaveBeenCalled();
 
         pressEnter();
-        expect(onAttempt).toHaveBeenCalledWith(expect.objectContaining({ message: text }));
+        expect(onAttempt).toHaveBeenCalledWith(expect.objectContaining({ message: text }), undefined);
+    });
+
+    it('depois de registrar, volta para a etapa 1 com tudo limpo', () => {
+        startWhatsApp();
+        pressEnter();
+        pressEnter();
+
+        expect(currentStep()).toContain('Identificação');
+        expect((screen.getByLabelText('Nome completo') as HTMLInputElement).value).toBe('');
+    });
+
+    it('manda junto a versão anterior do cliente, para o "Desfazer"', () => {
+        const existing = makeRecord({ phone: PHONE, status: 'Pendente' });
+        const onAttempt = startWhatsApp({ findByPhone: (phone) => (phone === PHONE ? existing : undefined) });
+        pressEnter();
+        pressEnter();
+
+        expect(onAttempt.mock.calls[0][1]).toBe(existing);
     });
 });
 
-describe('ContactFlow: escolher e-mail em vez do telefone', () => {
-    const openEmail = vi.mocked(openEmailCompose);
+describe('ContactFlow: número sem WhatsApp', () => {
+    it('só telefone: pergunta se quer cadastrar um e-mail', () => {
+        startWhatsApp();
+        fireEvent.click(button(/Não tem WhatsApp/));
 
-    const renderEmailFlow = (isEmailOptedOut: (email: string) => boolean = () => false) => {
-        const onAttempt = vi.fn<(attempt: ContactAttempt) => void>();
-        render(
-            createElement(
-                ThemeProvider,
-                { theme },
-                createElement(
-                    SettingsProvider,
-                    null,
-                    createElement(ContactFlow, {
-                        prefill: { name: 'Ana Lima', phone: '' },
-                        isSpreadsheetConnected: false,
-                        findByPhone: () => undefined,
-                        isOptedOut: () => false,
-                        isEmailOptedOut,
-                        onAttempt,
-                    }),
-                ),
-            ),
-        );
-        fireEvent.click(button(/Usar e-mail/));
+        expect(screen.getByText('Este número não possui WhatsApp')).toBeTruthy();
+        expect(screen.getByText(/Deseja cadastrar um e-mail para Ana Lima\?/)).toBeTruthy();
+
+        fireEvent.click(button(/Sim, cadastrar e-mail/));
+        expect(screen.getByLabelText('E-mail do cliente')).toBeTruthy();
+    });
+
+    it('só telefone: "Não" registra sem contato, com o motivo certo', () => {
+        const onAttempt = startWhatsApp();
+        fireEvent.click(button(/Não tem WhatsApp/));
+        fireEvent.click(button(/Não, registrar sem contato/));
+
+        expect(onAttempt.mock.calls[0][0]).toMatchObject({
+            phone: PHONE,
+            status: 'Sem contato',
+            failureReason: FAILURE_REASONS[0],
+        });
+    });
+
+    it('telefone e e-mail: oferece enviar para o e-mail já informado', () => {
+        mountFlow();
+        choose(/Telefone e e-mail/);
+        type(/Telefone com DDD/, '11987654321');
+        type('E-mail', 'ana@email.com');
+        fireEvent.click(button(/Verificar no WhatsApp/));
+        fireEvent.click(button(/Não tem WhatsApp/));
+
+        expect(screen.getByText(/Deseja enviar a proposta para ana@email.com\?/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /registrar sem contato/ })).toBeNull();
+
+        fireEvent.click(button(/Sim, enviar por e-mail/));
+        expect((screen.getByLabelText('E-mail do cliente') as HTMLInputElement).value).toBe('ana@email.com');
+    });
+
+    it('"Voltar" na pergunta leva de volta à mensagem do WhatsApp', () => {
+        startWhatsApp();
+        fireEvent.click(button(/Não tem WhatsApp/));
+        fireEvent.click(button(/Voltar/));
+
+        expect(screen.getByLabelText('Mensagem que será enviada')).toBeTruthy();
+    });
+});
+
+describe('ContactFlow: só e-mail', () => {
+    const startEmail = () => {
+        const onAttempt = mountFlow();
+        choose(/Só e-mail/);
+        type('E-mail', 'ana@email.com');
+        fireEvent.click(button(/Continuar para o e-mail/));
         return onAttempt;
     };
 
-    const typeEmail = (email: string) =>
-        fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: email } });
-
-    afterEach(() => {
-        cleanup();
-        openEmail.mockClear();
-        open.mockClear();
-        localStorage.clear();
-    });
-
     it('envia por e-mail e registra o cliente sem telefone', () => {
-        const onAttempt = renderEmailFlow();
+        const onAttempt = startEmail();
 
-        typeEmail('ana@email.com');
         fireEvent.click(button(/Abrir e-mail com a proposta/));
         expect(openEmail).toHaveBeenCalledTimes(1);
         expect(open).not.toHaveBeenCalled();
@@ -148,23 +271,54 @@ describe('ContactFlow: escolher e-mail em vez do telefone', () => {
         expect(saved).not.toHaveProperty('phone');
     });
 
-    it('não oferece "Cliente sem e-mail", e "Voltar" leva de novo ao telefone', () => {
-        renderEmailFlow();
+    it('não oferece "Cliente sem e-mail", e "Voltar" leva à escolha do contato', () => {
+        startEmail();
 
         expect(screen.queryByRole('button', { name: /Cliente sem e-mail/ })).toBeNull();
-
         fireEvent.click(button(/Voltar/));
-        expect(screen.getByLabelText(/Telefone com DDD/)).toBeTruthy();
+        expect(screen.getByRole('radio', { name: /Só e-mail/ })).toBeTruthy();
     });
 
-    it('bloqueia o e-mail de quem pediu para não ser contatado (LGPD)', () => {
-        const onAttempt = renderEmailFlow((email) => email === 'ana@email.com');
+    it('copia a proposta com "Venngo" em negrito e abre o e-mail só com destinatário e assunto', async () => {
+        class FakeClipboardItem {
+            types: Record<string, Blob>;
+            constructor(types: Record<string, Blob>) {
+                this.types = types;
+            }
+        }
+        const write = vi.fn(async (items: FakeClipboardItem[]) => {
+            void items;
+        });
+        vi.stubGlobal('ClipboardItem', FakeClipboardItem);
+        Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
 
-        typeEmail('ana@email.com');
-        fireEvent.click(button(/Abrir e-mail com a proposta/));
+        try {
+            startEmail();
+            fireEvent.click(button(/Abrir e-mail com a proposta/));
 
-        expect(screen.getByRole('alert').textContent).toContain('pediu para não ser contatado');
-        expect(openEmail).not.toHaveBeenCalled();
-        expect(onAttempt).not.toHaveBeenCalled();
+            const [, content] = openEmail.mock.calls[0];
+            expect(content.body).toBe('');
+            expect(content.subject).not.toBe('');
+
+            const [[[item]]] = write.mock.calls;
+            const html = await item.types['text/html'].text();
+            expect(html).toContain('<b>Venngo</b>');
+            expect(await screen.findByText(/aperte Ctrl\+V/)).toBeTruthy();
+        } finally {
+            vi.unstubAllGlobals();
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+});
+
+describe('ContactFlow: cliente vindo da fila ou do detalhe', () => {
+    it('com nome e contato já preenchidos, começa na etapa 2 com a opção certa marcada', () => {
+        mountFlow({ prefill: { name: 'Ana Lima', phone: PHONE, email: 'ana@email.com' } });
+
+        expect(currentStep()).toContain('Contato');
+        expect((screen.getByRole('radio', { name: /Telefone e e-mail/ }) as HTMLInputElement).checked).toBe(
+            true,
+        );
+        expect((screen.getByLabelText(/Telefone com DDD/) as HTMLInputElement).value).toBe('(11) 98765-4321');
     });
 });

@@ -129,7 +129,7 @@ export const ImportCard = ({ records, onConfirm }: ImportCardProps) => {
                                         <tr>
                                             <th scope="col">Linha</th>
                                             <th scope="col">Nome</th>
-                                            <th scope="col">Telefone</th>
+                                            <th scope="col">Telefone ou e-mail</th>
                                             <th scope="col">Problema</th>
                                         </tr>
                                     </thead>

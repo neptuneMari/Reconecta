@@ -8,7 +8,8 @@ export const columns = css`
     padding: 12px 14px;
 
     @container contacts (max-width: 760px) {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
 
         & > :nth-child(2),
         & > :nth-child(5) {
@@ -88,8 +89,10 @@ export const Info = styled.div`
     small {
         display: block;
         color: ${({ theme }) => theme.colors.muted};
+        overflow: hidden;
         font-size: 0.82rem;
         white-space: nowrap;
+        text-overflow: ellipsis;
         font-variant-numeric: tabular-nums;
     }
 `;
@@ -112,9 +115,10 @@ export const Cell = styled.div`
 
 export const Mobile = styled.div`
     display: none;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-left: 48px;
 
     @container contacts (max-width: 760px) {
         display: flex;

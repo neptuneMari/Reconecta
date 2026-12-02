@@ -154,7 +154,7 @@ export const buildOperationalInsights = (records: ContactRecord[], range: DateRa
             const category =
                 proposalTemplateName ??
                 messageCategory ??
-                (type === 'email' ? 'Proposta por e-mail' : 'WhatsApp (legado)');
+                (type === 'email' ? 'Proposta por e-mail' : 'WhatsApp (antes da atualização)');
             const messageEntry = messageStats.get(category) ?? { clients: new Set(), responded: new Set() };
             messageEntry.clients.add(record.id);
             if (responded) messageEntry.responded.add(record.id);

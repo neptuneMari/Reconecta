@@ -147,3 +147,107 @@ describe('useContactRecords: cliente só com e-mail', () => {
         expect(result.current.isEmailOptedOut('outra@email.com')).toBe(false);
     });
 });
+
+describe('useContactRecords: importar clientes só com e-mail', () => {
+    afterEach(async () => {
+        await database.contacts.clear();
+    });
+
+    it('cria os novos como pendentes e ignora quem já tem aquele e-mail', async () => {
+        await database.contacts.add(makeRecord({ phone: '5511911111111', email: 'ana@email.com' }));
+        const { result } = await setup();
+
+        await act(() =>
+            result.current.importClients(
+                [
+                    { name: 'Ana de novo', email: 'ANA@email.com' },
+                    { name: 'Carla', email: 'carla@email.com' },
+                    { name: 'Bruno', phone: '5511922222222' },
+                ],
+                'clientes.xlsx',
+            ),
+        );
+
+        await waitFor(() => expect(result.current.records).toHaveLength(3));
+        const carla = result.current.findByEmail('carla@email.com');
+        expect(carla?.status).toBe('Pendente');
+        expect(carla?.phone).toBeUndefined();
+        expect(result.current.findByEmail('ana@email.com')?.phone).toBe('5511911111111');
+    });
+});
+
+describe('useContactRecords: desfazer um registro', () => {
+    afterEach(async () => {
+        await database.contacts.clear();
+    });
+
+    const attempt = {
+        name: 'Ana Lima',
+        phone: '5511911111111',
+        hasWhatsApp: true,
+        channel: 'WhatsApp' as const,
+        status: 'WhatsApp enviado' as const,
+        message: 'Olá',
+    };
+
+    it('cliente novo: desfazer apaga o cadastro criado', async () => {
+        const { result } = await setup();
+
+        await act(() => result.current.registerAttempt(attempt));
+        await waitFor(() => expect(result.current.records).toHaveLength(1));
+
+        await act(() => result.current.undoAttempt(attempt, undefined));
+        await waitFor(() => expect(result.current.records).toHaveLength(0));
+    });
+
+    it('cliente que já existia: desfazer devolve a versão anterior', async () => {
+        const before = makeRecord({ name: 'Ana Lima', phone: '5511911111111', status: 'Pendente' });
+        await database.contacts.add(before);
+        const { result } = await setup();
+
+        await act(() => result.current.registerAttempt(attempt));
+        await waitFor(() =>
+            expect(result.current.findByPhone(before.phone ?? '')?.status).toBe('WhatsApp enviado'),
+        );
+
+        await act(() => result.current.undoAttempt(attempt, before));
+        await waitFor(() => expect(result.current.findByPhone(before.phone ?? '')).toEqual(before));
+    });
+});
+
+describe('useContactRecords: avisa quem chamou se o salvamento falhou', () => {
+    afterEach(async () => {
+        vi.restoreAllMocks();
+        await database.contacts.clear();
+    });
+
+    const attempt = {
+        name: 'Ana Lima',
+        phone: '5511911111111',
+        hasWhatsApp: true,
+        channel: 'WhatsApp' as const,
+        status: 'WhatsApp enviado' as const,
+        message: 'Olá',
+    };
+
+    it('devolve true quando salvou', async () => {
+        const { result } = await setup();
+        let isSaved = false;
+        await act(async () => {
+            isSaved = await result.current.registerAttempt(attempt);
+        });
+        expect(isSaved).toBe(true);
+    });
+
+    it('devolve false quando o banco recusou', async () => {
+        const { result } = await setup();
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.spyOn(database, 'transaction').mockRejectedValue(new Error('disco cheio'));
+
+        let isSaved = true;
+        await act(async () => {
+            isSaved = await result.current.registerAttempt(attempt);
+        });
+        expect(isSaved).toBe(false);
+    });
+});

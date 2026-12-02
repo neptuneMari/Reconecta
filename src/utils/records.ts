@@ -102,9 +102,17 @@ export const applyAttempt = (
 
 export interface ImportRow {
     name: string;
-    phone: string;
+    phone?: string;
     email?: string;
 }
+
+const getKnownKeys = (records: ContactRecord[]): Set<string> =>
+    new Set(
+        records.flatMap(({ phone, email }) => [
+            ...(phone ? [phone] : []),
+            ...(email ? [`email:${normalizeEmail(email)}`] : []),
+        ]),
+    );
 
 export const applyImport = (
     records: ContactRecord[],
@@ -112,12 +120,17 @@ export const applyImport = (
     fileName: string,
     now: string = new Date().toISOString(),
 ): ContactRecord[] => {
-    const known = new Set(records.map(({ phone }) => phone));
+    const known = getKnownKeys(records);
 
     const created: ContactRecord[] = rows
-        .filter(({ phone }) => !known.has(phone))
-        .map((row) => ({
-            ...row,
+        .filter((row) => {
+            const key = getContactKey(row);
+            return key !== undefined && !known.has(key);
+        })
+        .map(({ name, phone, email }) => ({
+            name,
+            ...(phone && { phone }),
+            ...(email && { email }),
             id: crypto.randomUUID(),
             createdAt: now,
             updatedAt: now,

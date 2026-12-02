@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import styled, { css } from 'styled-components';
 
-const FLOW_STEPS = ['Nome', 'Telefone', 'Envio', 'Concluído'] as const;
+const FLOW_STEPS = ['Identificação', 'Contato', 'Envio'] as const;
 
 type StepState = 'done' | 'current' | 'upcoming';
 
@@ -85,7 +85,7 @@ const Label = styled.span<{ $state: StepState }>`
 `;
 
 const getState = (index: number, current: number): StepState => {
-    if (index < current || current >= FLOW_STEPS.length) return 'done';
+    if (index < current || current > FLOW_STEPS.length) return 'done';
     return index === current ? 'current' : 'upcoming';
 };
 

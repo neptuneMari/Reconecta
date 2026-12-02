@@ -21,7 +21,7 @@ export type SyncStatus = 'disconnected' | 'needs-permission' | 'saving' | 'saved
 interface UseSpreadsheetParams {
     records: ContactRecord[];
     isReady?: boolean;
-    onImport: (records: ContactRecord[]) => void | Promise<void>;
+    onImport: (records: ContactRecord[]) => void | Promise<unknown>;
 }
 
 interface WriteResult {

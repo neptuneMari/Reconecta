@@ -9,7 +9,7 @@ import {
     type ContactRecord,
 } from '../../types/contact';
 import { pluralize } from '../../utils/format';
-import { FORWARDED } from '../../utils/records';
+import { FORWARDED, hasEmail } from '../../utils/records';
 import { filterRecords } from '../../utils/search';
 import { ClientDetail } from '../clients/ClientDetail';
 import { ContactList } from '../clients/ContactList';
@@ -19,6 +19,7 @@ import { Notice } from '../ui/Notice';
 import {
     Layout,
     Filters,
+    SelectFilters,
     FilterGroup,
     Chip,
     SearchInfo,
@@ -185,49 +186,53 @@ export const ClientsPage = ({
                             ))}
                         </FilterGroup>
                     ))}
-                    <FilterGroup role="group" aria-label="Ordenar lista">
-                        <span>Ordenar</span>
-                        <SortSelect
-                            aria-label="Ordenar clientes"
-                            value={sort}
-                            onChange={({ target }) => setSort(target.value as SortOption)}
-                        >
-                            <option value="recent">Atualização recente</option>
-                            <option value="name">Nome A-Z</option>
-                        </SortSelect>
-                    </FilterGroup>
-                    <FilterGroup role="group" aria-label="Filtrar por canal">
-                        <span>Canal</span>
-                        <SortSelect
-                            aria-label="Filtrar por canal"
-                            value={channel}
-                            onChange={({ target }) => setChannel(target.value as ContactChannel | 'Todos')}
-                        >
-                            <option value="Todos">Todos os canais</option>
-                            <option value="WhatsApp">WhatsApp</option>
-                            <option value="E-mail">E-mail</option>
-                            <option value="Nenhum">Sem canal</option>
-                        </SortSelect>
-                    </FilterGroup>
-                    <FilterGroup role="group" aria-label="Filtrar por resposta">
-                        <span>Resposta</span>
-                        <SortSelect
-                            aria-label="Filtrar por resposta do cliente"
-                            value={responseFilter}
-                            onChange={({ target }) => {
-                                const next = target.value as ClientResponse | 'Todas';
-                                setResponseFilter(next);
-                                onFilterChange(next === 'Todas' ? statusFilter : next);
-                            }}
-                        >
-                            <option value="Todas">Todas as respostas</option>
-                            {CLIENT_RESPONSES.map((response) => (
-                                <option key={response} value={response}>
-                                    {response}
-                                </option>
-                            ))}
-                        </SortSelect>
-                    </FilterGroup>
+                    <SelectFilters>
+                        <FilterGroup role="group" aria-label="Ordenar lista">
+                            <span>Ordenar</span>
+                            <SortSelect
+                                aria-label="Ordenar clientes"
+                                value={sort}
+                                onChange={({ target }) => setSort(target.value as SortOption)}
+                            >
+                                <option value="recent">Atualização recente</option>
+                                <option value="name">Nome A-Z</option>
+                            </SortSelect>
+                        </FilterGroup>
+                        <FilterGroup role="group" aria-label="Filtrar por canal">
+                            <span>Canal</span>
+                            <SortSelect
+                                aria-label="Filtrar por canal"
+                                value={channel}
+                                onChange={({ target }) =>
+                                    setChannel(target.value as ContactChannel | 'Todos')
+                                }
+                            >
+                                <option value="Todos">Todos os canais</option>
+                                <option value="WhatsApp">WhatsApp</option>
+                                <option value="E-mail">E-mail</option>
+                                <option value="Nenhum">Sem canal</option>
+                            </SortSelect>
+                        </FilterGroup>
+                        <FilterGroup role="group" aria-label="Filtrar por resposta">
+                            <span>Resposta</span>
+                            <SortSelect
+                                aria-label="Filtrar por resposta do cliente"
+                                value={responseFilter}
+                                onChange={({ target }) => {
+                                    const next = target.value as ClientResponse | 'Todas';
+                                    setResponseFilter(next);
+                                    onFilterChange(next === 'Todas' ? statusFilter : next);
+                                }}
+                            >
+                                <option value="Todas">Todas as respostas</option>
+                                {CLIENT_RESPONSES.map((response) => (
+                                    <option key={response} value={response}>
+                                        {response}
+                                    </option>
+                                ))}
+                            </SortSelect>
+                        </FilterGroup>
+                    </SelectFilters>
                 </Filters>
 
                 <Summary aria-label="Resumo da lista">
@@ -316,7 +321,7 @@ export const ClientsPage = ({
                                 <p>
                                     Bloquear novos contatos com{' '}
                                     {pluralize(selectedNotBlocked.length, 'cliente')}? Essa ação não envia
-                                    mensagens e impedirá novos contatos para os números selecionados.
+                                    mensagens e impedirá novos contatos com os clientes selecionados.
                                 </p>
                                 <Button
                                     onClick={() => {
@@ -375,7 +380,10 @@ export const ClientsPage = ({
                     key={`${selected.id}-${selected.updatedAt}`}
                     client={selected}
                     isPhoneTaken={(phone, exceptId) =>
-                        records.some((r) => r.phone === phone && r.id !== exceptId)
+                        records.some((record) => record.phone === phone && record.id !== exceptId)
+                    }
+                    isEmailTaken={(email, exceptId) =>
+                        records.some((record) => hasEmail(record, email) && record.id !== exceptId)
                     }
                     onClose={() => onSelect(undefined)}
                     {...detailActions}

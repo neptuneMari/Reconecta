@@ -62,4 +62,6 @@ export type ContactAttempt = Pick<
     proposalTemplateName?: string;
 };
 
-export type FlowStep = 'name' | 'phone' | 'whatsapp' | 'email' | 'done';
+export type FlowStep = 'name' | 'contact' | 'whatsapp' | 'no-whatsapp' | 'email';
+
+export type ContactMode = 'phone' | 'email' | 'both';

@@ -30,8 +30,7 @@ import {
     type ImportPreview,
 } from './services/spreadsheet';
 import { useStorageFailure, useStorageReadFailure } from './services/storageHealth';
-import type { ContactRecord } from './types/contact';
-import { pluralize } from './utils/format';
+import type { ContactAttempt, ContactRecord } from './types/contact';
 import { buildNotifications, type NotificationTarget } from './utils/notifications';
 import { countSentToday } from './utils/sending';
 import { Shell, Main } from './App.styles';
@@ -70,8 +69,11 @@ const NOTIFICATION_FILTERS: Record<Exclude<NotificationTarget, 'planilhas'>, Cli
     'clientes-interessados': 'Interessado',
 };
 
-const getQueueNextLabel = (remaining: number): string =>
-    remaining ? `Próximo da fila (${pluralize(remaining, 'restante')})` : 'Concluir fila';
+interface RegisteredAttempt {
+    id: number;
+    attempt: ContactAttempt;
+    previous?: ContactRecord;
+}
 
 export const App = () => {
     const clients = useContactRecords();
@@ -92,6 +94,7 @@ export const App = () => {
     const [prefill, setPrefill] = useState<FlowPrefill>();
     const [flowKey, setFlowKey] = useState(0);
     const [deletedClient, setDeletedClient] = useState<ContactRecord | null>(null);
+    const [registered, setRegistered] = useState<RegisteredAttempt | null>(null);
     const [isBackupBannerDismissed, setIsBackupBannerDismissed] = useState(false);
 
     const sentToday = useMemo(() => countSentToday(records), [records]);
@@ -161,13 +164,26 @@ export const App = () => {
         importHistory.addLog({ fileName, totalRows, imported: valid.length, ...countIssues(issues) });
     };
 
-    const handleDelete = (id: string) => {
+    const handleDelete = async (id: string) => {
         const record = records.find((item) => item.id === id);
-        clients.deleteClient(id);
+        const isDeleted = await clients.deleteClient(id);
+        if (!isDeleted) return;
+
+        setRegistered(null);
         setDeletedClient(record ?? null);
     };
 
     const closeUndo = useCallback(() => setDeletedClient(null), []);
+
+    const handleAttempt = async (attempt: ContactAttempt, previous?: ContactRecord) => {
+        const isSaved = await clients.registerAttempt(attempt);
+        if (!isSaved) return;
+
+        setDeletedClient(null);
+        setRegistered({ id: Date.now(), attempt, previous });
+    };
+
+    const closeRegistered = useCallback(() => setRegistered(null), []);
 
     const hasStorageFailure = useStorageFailure();
     const hasStorageReadFailure = useStorageReadFailure();
@@ -277,15 +293,11 @@ export const App = () => {
                                     <ContactFlow
                                         key={flowKey}
                                         prefill={prefill}
-                                        nextLabel={
-                                            queue ? getQueueNextLabel(contactQueue.remaining) : undefined
-                                        }
-                                        isSpreadsheetConnected={Boolean(spreadsheet.fileName)}
                                         findByPhone={clients.findByPhone}
                                         isOptedOut={clients.isOptedOut}
                                         findByEmail={clients.findByEmail}
                                         isEmailOptedOut={clients.isEmailOptedOut}
-                                        onAttempt={clients.registerAttempt}
+                                        onAttempt={handleAttempt}
                                         sentToday={sentToday}
                                         onFinish={() =>
                                             queue ? contactQueue.advance() : setPrefill(undefined)
@@ -378,6 +390,18 @@ export const App = () => {
                         closeUndo();
                     }}
                     onClose={closeUndo}
+                />
+            )}
+
+            {registered && (
+                <UndoToast
+                    key={registered.id}
+                    message={`Contato registrado: ${registered.attempt.name} · ${registered.attempt.status}.`}
+                    onUndo={() => {
+                        clients.undoAttempt(registered.attempt, registered.previous);
+                        closeRegistered();
+                    }}
+                    onClose={closeRegistered}
                 />
             )}
         </Shell>

@@ -1,14 +1,23 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Mail, Send } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Mail, Send } from 'lucide-react';
 import { FAILURE_REASONS, type FailureReason } from '../../../config';
 import { useSettings } from '../../../context/useSettings';
-import { isValidEmail, openEmailCompose, renderProposal } from '../../../utils/links';
+import {
+    buildEmailHtml,
+    canCopyFormattedText,
+    copyFormattedText,
+    isValidEmail,
+    openEmailCompose,
+    renderProposal,
+} from '../../../utils/links';
 import { FieldGroup, NativeSelect } from '../../settings/formStyles';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
-import { StepCard } from '../../ui/StepCard';
+import { FlowPanel } from './FlowPanel';
 import { TextField } from '../../ui/TextField';
 import { FailureReasonPicker } from './FailureReasonPicker';
+
+type CopyState = 'in-link' | 'copied' | 'failed';
 
 interface EmailStepProps {
     name: string;
@@ -37,6 +46,19 @@ export const EmailStep = ({
     const [isSkipping, setIsSkipping] = useState(false);
     const [reason, setReason] = useState<FailureReason>(FAILURE_REASONS[0]);
     const [isBlocked, setIsBlocked] = useState(false);
+    const [copyState, setCopyState] = useState<CopyState>('in-link');
+
+    const getContent = () => {
+        const proposal = settings.proposals.find(({ id }) => id === proposalId) ?? activeProposal;
+        return renderProposal(proposal, settings.company, name);
+    };
+
+    const copyBody = (body: string) => {
+        copyFormattedText(buildEmailHtml(body, settings.company.name), body).then(
+            () => setCopyState('copied'),
+            () => setCopyState('failed'),
+        );
+    };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -52,19 +74,20 @@ export const EmailStep = ({
             return;
         }
 
-        const proposal = settings.proposals.find(({ id }) => id === proposalId) ?? activeProposal;
-        openEmailCompose(
-            email.trim(),
-            renderProposal(proposal, settings.company, name),
-            settings.emailProvider,
-        );
+        const content = getContent();
+        if (canCopyFormattedText()) {
+            copyBody(content.body);
+            openEmailCompose(email.trim(), { subject: content.subject, body: '' }, settings.emailProvider);
+        } else {
+            setCopyState('in-link');
+            openEmailCompose(email.trim(), content, settings.emailProvider);
+        }
         setIsOpened(true);
     };
 
     return (
-        <StepCard
-            step={isEmailOnly ? 2 : 3}
-            title="Qual é o e-mail do cliente?"
+        <FlowPanel
+            title={isEmailOnly ? 'Enviar a proposta por e-mail' : 'Sem WhatsApp: enviar por e-mail'}
             description={
                 isEmailOnly ? (
                     <>
@@ -79,7 +102,7 @@ export const EmailStep = ({
         >
             <form onSubmit={handleSubmit} noValidate>
                 <TextField
-                    label="E-mail"
+                    label="E-mail do cliente"
                     type="email"
                     inputMode="email"
                     placeholder="cliente@email.com"
@@ -93,7 +116,7 @@ export const EmailStep = ({
                     }}
                     error={error}
                     autoComplete="off"
-                    autoFocus
+                    autoFocus={!initialEmail}
                 />
 
                 {settings.proposals.length > 1 && (
@@ -125,9 +148,30 @@ export const EmailStep = ({
                     </Notice>
                 )}
 
-                {isOpened && (
+                {isOpened && copyState === 'in-link' && (
                     <Notice $tone="success" role="status">
                         <p>O e-mail foi aberto já preenchido. Envie por lá e depois confirme abaixo.</p>
+                    </Notice>
+                )}
+
+                {isOpened && copyState !== 'in-link' && (
+                    <Notice $tone={copyState === 'copied' ? 'success' : 'warning'} role="status">
+                        {copyState === 'copied' ? (
+                            <p>
+                                O e-mail foi aberto com o destinatário e o assunto, e o texto da proposta foi
+                                copiado. <strong>Clique no corpo do e-mail e aperte Ctrl+V</strong>. Depois,
+                                envie e confirme abaixo.
+                            </p>
+                        ) : (
+                            <p>
+                                O e-mail foi aberto, mas não consegui copiar o texto da proposta. Clique em{' '}
+                                <strong>Copiar o texto</strong> e cole no corpo do e-mail com Ctrl+V.
+                            </p>
+                        )}
+                        <Button $variant="ghost" onClick={() => copyBody(getContent().body)}>
+                            <Copy size={16} aria-hidden="true" />
+                            {copyState === 'copied' ? 'Copiar o texto de novo' : 'Copiar o texto'}
+                        </Button>
                     </Notice>
                 )}
 
@@ -180,6 +224,6 @@ export const EmailStep = ({
                     )}
                 </ButtonRow>
             </form>
-        </StepCard>
+        </FlowPanel>
     );
 };

@@ -75,7 +75,7 @@ export const ContactListItem = ({
                 <Cell>
                     <StatusBadge $status={status}>{status}</StatusBadge>
                 </Cell>
-                <Cell>{responseBadge}</Cell>
+                <Cell>{responseBadge ?? <span title="Sem resposta">—</span>}</Cell>
                 <Time dateTime={updatedAt}>{formatShortDateTime(updatedAt)}</Time>
                 <Mobile>
                     <StatusBadge $status={status}>{status}</StatusBadge>

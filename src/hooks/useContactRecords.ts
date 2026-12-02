@@ -15,7 +15,20 @@ import {
 } from '../utils/records';
 
 const STORAGE_KEY = 'indexeddb:contacts';
+const READ_KEY = 'indexeddb:contacts:leitura';
 const NO_RECORDS: ContactRecord[] = [];
+
+const loadRecords = async (): Promise<ContactRecord[] | null> => {
+    try {
+        const records = await database.contacts.orderBy('createdAt').toArray();
+        reportStorageWrite(READ_KEY, true);
+        return records;
+    } catch (error) {
+        console.error('Não foi possível ler os clientes do banco do navegador.', error);
+        reportStorageWrite(READ_KEY, false);
+        return null;
+    }
+};
 
 export type ClientEdit = Partial<
     Pick<
@@ -52,9 +65,9 @@ const uniqueByPhone = (records: ContactRecord[]): ContactRecord[] => {
 };
 
 export const useContactRecords = () => {
-    const loadedRecords = useLiveQuery(() => database.contacts.orderBy('createdAt').toArray());
+    const loadedRecords = useLiveQuery(loadRecords);
     const records = loadedRecords ?? NO_RECORDS;
-    const isLoaded = loadedRecords !== undefined;
+    const isLoaded = Array.isArray(loadedRecords);
 
     const actions = useMemo(
         () => ({

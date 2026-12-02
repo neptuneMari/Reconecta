@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { database } from '../services/database';
+import { useStorageFailure } from '../services/storageHealth';
 import { makeRecord } from '../test/factories';
 import { useContactRecords } from './useContactRecords';
 
@@ -14,7 +15,24 @@ const setup = async () => {
 
 describe('useContactRecords', () => {
     afterEach(async () => {
+        vi.restoreAllMocks();
         await database.contacts.clear();
+    });
+
+    it('não derruba a tela se o banco não conseguir ler os clientes', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        vi.spyOn(database.contacts, 'orderBy').mockImplementation(() => {
+            throw new Error('banco corrompido');
+        });
+
+        const { result } = renderHook(() => ({
+            clients: useContactRecords(),
+            hasStorageFailure: useStorageFailure(),
+        }));
+
+        await waitFor(() => expect(result.current.hasStorageFailure).toBe(true));
+        expect(result.current.clients.isLoaded).toBe(false);
+        expect(result.current.clients.records).toEqual([]);
     });
 
     it('lê os clientes que já estão no banco', async () => {

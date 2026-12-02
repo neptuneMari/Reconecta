@@ -19,6 +19,8 @@ interface ContactFlowProps {
     isSpreadsheetConnected: boolean;
     findByPhone: (phone: string) => ContactRecord | undefined;
     isOptedOut: (phone: string) => boolean;
+    findByEmail?: (email: string) => ContactRecord | undefined;
+    isEmailOptedOut?: (email: string) => boolean;
     onAttempt: (attempt: ContactAttempt) => void;
     onFinish?: () => void;
     sentToday?: number;
@@ -41,13 +43,16 @@ export const ContactFlow = ({
     isSpreadsheetConnected,
     findByPhone,
     isOptedOut,
+    findByEmail,
+    isEmailOptedOut,
     onAttempt,
     onFinish,
     sentToday = 0,
 }: ContactFlowProps) => {
     const { settings } = useSettings();
     const { state, dispatch } = useContactFlow(prefill);
-    const { step, name, phone, message } = state;
+    const { step, name, phone, email, message } = state;
+    const isEmailOnly = !phone;
 
     const lastMessageRef = useRef<string>(undefined);
 
@@ -88,7 +93,7 @@ export const ContactFlow = ({
     const save = (result: AttemptResult) => {
         onAttempt({
             name,
-            phone,
+            ...(phone && { phone }),
             message: result.channel === 'WhatsApp' ? openedMessage : '',
             messageCategory:
                 result.channel === 'WhatsApp'
@@ -100,7 +105,7 @@ export const ContactFlow = ({
                       : undefined,
             ...result,
         });
-        dispatch({ type: 'FINISH' });
+        dispatch({ type: 'FINISH', email: result.email });
     };
 
     const goBack = () => dispatch({ type: 'BACK' });
@@ -124,6 +129,7 @@ export const ContactFlow = ({
                     findByPhone={findByPhone}
                     isOptedOut={isOptedOut}
                     onCheck={handleCheck}
+                    onUseEmail={() => dispatch({ type: 'USE_EMAIL_ONLY' })}
                     onBack={goBack}
                 />
             );
@@ -151,7 +157,9 @@ export const ContactFlow = ({
             return (
                 <EmailStep
                     name={name}
-                    initialEmail={findByPhone(phone)?.email}
+                    isEmailOnly={isEmailOnly}
+                    initialEmail={email || (phone ? findByPhone(phone)?.email : undefined)}
+                    isOptedOut={isEmailOptedOut}
                     onSent={(email, proposalTemplateName) =>
                         save({
                             hasWhatsApp: false,
@@ -176,7 +184,8 @@ export const ContactFlow = ({
         case 'done':
             return (
                 <DoneStep
-                    record={findByPhone(phone)}
+                    step={isEmailOnly ? 3 : 4}
+                    record={phone ? findByPhone(phone) : findByEmail?.(email)}
                     isSpreadsheetConnected={isSpreadsheetConnected}
                     nextLabel={nextLabel}
                     onNext={() => {

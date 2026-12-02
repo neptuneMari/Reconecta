@@ -13,12 +13,22 @@ import { FailureReasonPicker } from './FailureReasonPicker';
 interface EmailStepProps {
     name: string;
     initialEmail?: string;
+    isEmailOnly?: boolean;
+    isOptedOut?: (email: string) => boolean;
     onSent: (email: string, proposalName: string) => void;
     onSkip: (reason: FailureReason) => void;
     onBack: () => void;
 }
 
-export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailStepProps) => {
+export const EmailStep = ({
+    name,
+    initialEmail,
+    isEmailOnly = false,
+    isOptedOut,
+    onSent,
+    onSkip,
+    onBack,
+}: EmailStepProps) => {
     const { settings, activeProposal } = useSettings();
     const [email, setEmail] = useState(initialEmail ?? '');
     const [proposalId, setProposalId] = useState(activeProposal.id);
@@ -26,12 +36,19 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
     const [isOpened, setIsOpened] = useState(false);
     const [isSkipping, setIsSkipping] = useState(false);
     const [reason, setReason] = useState<FailureReason>(FAILURE_REASONS[0]);
+    const [isBlocked, setIsBlocked] = useState(false);
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         if (!isValidEmail(email)) {
             setError('Digite um e-mail válido, ex.: cliente@email.com.');
+            return;
+        }
+
+        if (isOptedOut?.(email)) {
+            setIsBlocked(true);
+            setIsOpened(false);
             return;
         }
 
@@ -46,12 +63,18 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
 
     return (
         <StepCard
-            step={3}
+            step={isEmailOnly ? 2 : 3}
             title="Qual é o e-mail do cliente?"
             description={
-                <>
-                    <strong>{name}</strong> não tem WhatsApp. A proposta será enviada por e-mail.
-                </>
+                isEmailOnly ? (
+                    <>
+                        A proposta para <strong>{name}</strong> será enviada por e-mail.
+                    </>
+                ) : (
+                    <>
+                        <strong>{name}</strong> não tem WhatsApp. A proposta será enviada por e-mail.
+                    </>
+                )
             }
         >
             <form onSubmit={handleSubmit} noValidate>
@@ -66,6 +89,7 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
                         setEmail(target.value);
                         setError(undefined);
                         setIsOpened(false);
+                        setIsBlocked(false);
                     }}
                     error={error}
                     autoComplete="off"
@@ -92,6 +116,15 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
                     </FieldGroup>
                 )}
 
+                {isBlocked && (
+                    <Notice $tone="danger" role="alert">
+                        <p>
+                            <strong>Este cliente pediu para não ser contatado.</strong> Por respeito à LGPD, a
+                            ferramenta não permite um novo envio para este e-mail.
+                        </p>
+                    </Notice>
+                )}
+
                 {isOpened && (
                     <Notice $tone="success" role="status">
                         <p>O e-mail foi aberto já preenchido. Envie por lá e depois confirme abaixo.</p>
@@ -114,9 +147,11 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
                                 <ArrowLeft size={18} aria-hidden="true" />
                                 Voltar
                             </Button>
-                            <Button $variant="ghost" onClick={() => setIsSkipping(true)}>
-                                Cliente sem e-mail
-                            </Button>
+                            {!isEmailOnly && (
+                                <Button $variant="ghost" onClick={() => setIsSkipping(true)}>
+                                    Cliente sem e-mail
+                                </Button>
+                            )}
                             {isOpened ? (
                                 <>
                                     <Button type="submit" $variant="secondary">
@@ -136,7 +171,7 @@ export const EmailStep = ({ name, initialEmail, onSent, onSkip, onBack }: EmailS
                                     </Button>
                                 </>
                             ) : (
-                                <Button type="submit" $size="lg">
+                                <Button type="submit" $size="lg" disabled={isBlocked}>
                                     <Send size={18} aria-hidden="true" />
                                     Abrir e-mail com a proposta
                                 </Button>

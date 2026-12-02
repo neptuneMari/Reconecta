@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useMemo } from 'react';
 import { OPT_OUT_REASON } from '../config';
 import { database } from '../services/database';
-import { reportStorageWrite } from '../services/storageHealth';
+import { READ_FAILURE_SUFFIX, reportStorageWrite } from '../services/storageHealth';
 import type { ClientResponse, ContactAttempt, ContactEvent, ContactRecord } from '../types/contact';
 import {
     applyAttempt,
@@ -10,12 +10,14 @@ import {
     applyUpdate,
     createEvent,
     FORWARDED,
+    getContactKey,
+    hasEmail,
     normalizeRecords,
     type ImportRow,
 } from '../utils/records';
 
 const STORAGE_KEY = 'indexeddb:contacts';
-const READ_KEY = 'indexeddb:contacts:leitura';
+const READ_KEY = `indexeddb:contacts${READ_FAILURE_SUFFIX}`;
 const NO_RECORDS: ContactRecord[] = [];
 
 const loadRecords = async (): Promise<ContactRecord[] | null> => {
@@ -59,9 +61,18 @@ const updateRecord = (id: string, changes: Partial<ContactRecord>, event?: Conta
         await database.contacts.put(updated);
     });
 
-const uniqueByPhone = (records: ContactRecord[]): ContactRecord[] => {
+const findByEmails = (email: string): Promise<ContactRecord[]> =>
+    database.contacts.where('email').equalsIgnoreCase(email.trim()).toArray();
+
+const findAttemptTargets = ({ phone, email }: ContactAttempt): Promise<ContactRecord[]> =>
+    phone ? findByPhones([phone]) : email ? findByEmails(email) : Promise.resolve([]);
+
+const uniqueByKey = (records: ContactRecord[]): ContactRecord[] => {
     const seen = new Set<string>();
-    return records.filter(({ phone }) => !seen.has(phone) && Boolean(seen.add(phone)));
+    return records.filter((record) => {
+        const key = getContactKey(record) ?? record.id;
+        return !seen.has(key) && Boolean(seen.add(key));
+    });
 };
 
 export const useContactRecords = () => {
@@ -73,7 +84,7 @@ export const useContactRecords = () => {
         () => ({
             registerAttempt: (attempt: ContactAttempt) =>
                 save(async () => {
-                    const existing = await findByPhones([attempt.phone]);
+                    const existing = await findAttemptTargets(attempt);
                     await database.contacts.bulkPut(applyAttempt(existing, attempt));
                 }),
 
@@ -81,7 +92,7 @@ export const useContactRecords = () => {
                 save(async () => {
                     const existing = await findByPhones(rows.map(({ phone }) => phone));
                     const created = applyImport(existing, rows, fileName).slice(existing.length);
-                    await database.contacts.bulkAdd(uniqueByPhone(created));
+                    await database.contacts.bulkAdd(uniqueByKey(created));
                 }),
 
             setResponse: (id: string, response: ClientResponse, specialist?: string) => {
@@ -130,16 +141,19 @@ export const useContactRecords = () => {
                 save(async () => {
                     const conflicts =
                         (await database.contacts.get(record.id)) ??
-                        (await database.contacts.get({ phone: record.phone }));
+                        (record.phone
+                            ? await database.contacts.get({ phone: record.phone })
+                            : (await findByEmails(record.email ?? '')).find((item) => !item.phone));
                     if (!conflicts) await database.contacts.add(record);
                 }),
 
             mergeRecords: (incoming: ContactRecord[]) =>
                 save(async () => {
-                    const knownPhones = new Set(await database.contacts.orderBy('phone').keys());
-                    const knownIds = new Set(await database.contacts.toCollection().primaryKeys());
+                    const known = await database.contacts.toArray();
+                    const knownKeys = new Set(known.map((record) => getContactKey(record)));
+                    const knownIds = new Set(known.map(({ id }) => id));
                     const missing = normalizeRecords(incoming).filter(
-                        ({ id, phone }) => !knownPhones.has(phone) && !knownIds.has(id),
+                        (record) => !knownKeys.has(getContactKey(record)) && !knownIds.has(record.id),
                     );
                     await database.contacts.bulkAdd(missing);
                 }),
@@ -159,5 +173,16 @@ export const useContactRecords = () => {
         [findByPhone],
     );
 
-    return { records, isLoaded, ...actions, findByPhone, isOptedOut };
+    const findByEmail = useCallback(
+        (email: string): ContactRecord | undefined => records.find((record) => hasEmail(record, email)),
+        [records],
+    );
+
+    const isEmailOptedOut = useCallback(
+        (email: string): boolean =>
+            records.some((record) => hasEmail(record, email) && record.status === 'Não deseja contato'),
+        [records],
+    );
+
+    return { records, isLoaded, ...actions, findByPhone, isOptedOut, findByEmail, isEmailOptedOut };
 };

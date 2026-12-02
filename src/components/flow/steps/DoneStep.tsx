@@ -6,6 +6,7 @@ import { Notice } from '../../ui/Notice';
 import { StepCard } from '../../ui/StepCard';
 
 interface DoneStepProps {
+    step?: number;
     record?: ContactRecord;
     isSpreadsheetConnected: boolean;
     nextLabel?: string;
@@ -13,16 +14,18 @@ interface DoneStepProps {
 }
 
 export const DoneStep = ({
+    step = 4,
     record,
     isSpreadsheetConnected,
     nextLabel = 'Cadastrar próximo cliente',
     onNext,
 }: DoneStepProps) => (
-    <StepCard step={4} title="Cliente registrado">
+    <StepCard step={step} title="Cliente registrado">
         {record && (
             <Notice $tone="success" role="status">
                 <p>
-                    <strong>{record.name}</strong> · {formatNormalizedPhone(record.phone)}
+                    <strong>{record.name}</strong>
+                    {record.phone && ` · ${formatNormalizedPhone(record.phone)}`}
                 </p>
                 <p>
                     Status: <strong>{record.status}</strong>

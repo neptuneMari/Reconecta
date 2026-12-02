@@ -272,3 +272,26 @@ describe('planilha dos encaminhados', () => {
         expect(sheet.getCell(3, 1).value).toBe('Ana');
     });
 });
+
+describe('planilha com cliente só com e-mail', () => {
+    it('grava e lê de volta o cliente sem telefone, com o histórico', async () => {
+        const onlyEmail = makeRecord({
+            id: 'c',
+            createdAt,
+            name: 'Carla Dias',
+            phone: undefined,
+            email: 'carla@email.com',
+            hasWhatsApp: false,
+            channel: 'E-mail',
+            status: 'E-mail enviado',
+        });
+
+        const parsed = await parseWorkbook(await buildWorkbookBuffer([...records, onlyEmail]));
+        const carla = parsed.find(({ name }) => name === 'Carla Dias');
+
+        expect(parsed).toHaveLength(3);
+        expect(carla?.id).toBe('c');
+        expect(carla?.phone).toBeUndefined();
+        expect(carla?.email).toBe('carla@email.com');
+    });
+});

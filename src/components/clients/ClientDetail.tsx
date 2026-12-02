@@ -87,7 +87,7 @@ export const ClientDetail = ({
     const [today] = useState(() => toDateInput(new Date().toISOString()));
     const [form, setForm] = useState({
         name: client.name,
-        phone: formatPhoneMask(client.phone.slice(2)),
+        phone: client.phone ? formatPhoneMask(client.phone.slice(2)) : '',
         email: client.email ?? '',
         responsible: client.responsible ?? '',
         tags: (client.tags ?? []).join(', '),
@@ -96,6 +96,7 @@ export const ClientDetail = ({
     const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
 
     const isOptedOut = client.status === 'Não deseja contato';
+    const usesEmail = client.preferredChannel === 'E-mail' || !client.phone;
     const hasProposal = client.response !== undefined;
     const { notifications } = useSettings().settings;
     const isFollowUpLimitReached = !isOptedOut && hasReachedFollowUpLimit(client, notifications);
@@ -107,18 +108,22 @@ export const ClientDetail = ({
 
     const handleSave = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const phone =
-            normalizeBrazilianPhone(form.phone) ??
-            (normalizeStoredPhone(form.phone) === client.phone ? client.phone : null);
+        const hasPhone = form.phone.trim() !== '';
+        const phone = hasPhone
+            ? (normalizeBrazilianPhone(form.phone) ??
+              (normalizeStoredPhone(form.phone) === client.phone ? client.phone : null))
+            : undefined;
         const nextErrors: typeof errors = {};
 
         if (form.name.trim().length < 2) nextErrors.name = 'Digite o nome do cliente.';
-        if (!phone) nextErrors.phone = 'Telefone inválido.';
-        else if (isPhoneTaken(phone, client.id)) nextErrors.phone = 'Outro cliente já usa este telefone.';
+        if (phone === null) nextErrors.phone = 'Telefone inválido.';
+        else if (phone && isPhoneTaken(phone, client.id))
+            nextErrors.phone = 'Outro cliente já usa este telefone.';
+        else if (!phone && !form.email.trim()) nextErrors.phone = 'Informe o telefone ou o e-mail.';
         if (form.email.trim() && !isValidEmail(form.email)) nextErrors.email = 'E-mail inválido.';
 
         setErrors(nextErrors);
-        if (Object.keys(nextErrors).length || !phone) return;
+        if (Object.keys(nextErrors).length || phone === null) return;
 
         onEdit(client.id, {
             name: formatPersonName(form.name),
@@ -141,7 +146,7 @@ export const ClientDetail = ({
                 <Avatar name={client.name} />
                 <div>
                     <h2 id="client-title">{client.name}</h2>
-                    <p>{formatNormalizedPhone(client.phone)}</p>
+                    {client.phone && <p>{formatNormalizedPhone(client.phone)}</p>}
                     {client.email && <p>{client.email}</p>}
                     <div style={{ marginTop: 6 }}>
                         <StatusBadge $status={client.status}>{client.status}</StatusBadge>
@@ -159,12 +164,12 @@ export const ClientDetail = ({
                     onClick={() => onContact(client)}
                     disabled={isOptedOut}
                 >
-                    {client.preferredChannel === 'E-mail' ? (
+                    {usesEmail ? (
                         <Mail size={16} aria-hidden="true" />
                     ) : (
                         <MessageCircle size={16} aria-hidden="true" />
                     )}
-                    {client.preferredChannel === 'E-mail'
+                    {usesEmail
                         ? 'Contatar por e-mail'
                         : client.status === 'Pendente'
                           ? 'Iniciar contato'

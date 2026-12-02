@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import type { ContactRecord } from '../../types/contact';
-import { formatNormalizedPhone } from '../../utils/phone';
+import { formatOptionalPhone } from '../../utils/phone';
 import { getForwarded, getForwardedDate } from '../../utils/records';
 import { createSheet, toExcelUtc } from './excel';
 
@@ -22,7 +22,7 @@ export const buildForwardedBuffer = async (records: ContactRecord[]): Promise<Ar
         const forwardedAt = getForwardedDate(record);
         sheet.addRow({
             name: record.name,
-            phone: formatNormalizedPhone(record.phone),
+            phone: formatOptionalPhone(record.phone),
             email: record.email ?? '',
             channel: record.channel,
             specialist: record.specialist ?? '',

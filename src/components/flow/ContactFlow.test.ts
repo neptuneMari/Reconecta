@@ -6,12 +6,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider } from '../../context/SettingsContext';
 import { theme } from '../../styles/theme';
 import type { ContactAttempt } from '../../types/contact';
-import { openWhatsApp } from '../../utils/links';
+import { openEmailCompose, openWhatsApp } from '../../utils/links';
 import { ContactFlow } from './ContactFlow';
 
 vi.mock('../../utils/links', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../utils/links')>()),
     openWhatsApp: vi.fn(),
+    openEmailCompose: vi.fn(),
 }));
 
 const open = vi.mocked(openWhatsApp);
@@ -93,5 +94,77 @@ describe('ContactFlow: conferir o número antes de escolher a mensagem', () => {
 
         pressEnter();
         expect(onAttempt).toHaveBeenCalledWith(expect.objectContaining({ message: text }));
+    });
+});
+
+describe('ContactFlow: escolher e-mail em vez do telefone', () => {
+    const openEmail = vi.mocked(openEmailCompose);
+
+    const renderEmailFlow = (isEmailOptedOut: (email: string) => boolean = () => false) => {
+        const onAttempt = vi.fn<(attempt: ContactAttempt) => void>();
+        render(
+            createElement(
+                ThemeProvider,
+                { theme },
+                createElement(
+                    SettingsProvider,
+                    null,
+                    createElement(ContactFlow, {
+                        prefill: { name: 'Ana Lima', phone: '' },
+                        isSpreadsheetConnected: false,
+                        findByPhone: () => undefined,
+                        isOptedOut: () => false,
+                        isEmailOptedOut,
+                        onAttempt,
+                    }),
+                ),
+            ),
+        );
+        fireEvent.click(button(/Usar e-mail/));
+        return onAttempt;
+    };
+
+    const typeEmail = (email: string) =>
+        fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: email } });
+
+    afterEach(() => {
+        cleanup();
+        openEmail.mockClear();
+        open.mockClear();
+        localStorage.clear();
+    });
+
+    it('envia por e-mail e registra o cliente sem telefone', () => {
+        const onAttempt = renderEmailFlow();
+
+        typeEmail('ana@email.com');
+        fireEvent.click(button(/Abrir e-mail com a proposta/));
+        expect(openEmail).toHaveBeenCalledTimes(1);
+        expect(open).not.toHaveBeenCalled();
+
+        fireEvent.click(button(/E-mail enviado/));
+        const [saved] = onAttempt.mock.calls[0];
+        expect(saved).toMatchObject({ email: 'ana@email.com', channel: 'E-mail', status: 'E-mail enviado' });
+        expect(saved).not.toHaveProperty('phone');
+    });
+
+    it('não oferece "Cliente sem e-mail", e "Voltar" leva de novo ao telefone', () => {
+        renderEmailFlow();
+
+        expect(screen.queryByRole('button', { name: /Cliente sem e-mail/ })).toBeNull();
+
+        fireEvent.click(button(/Voltar/));
+        expect(screen.getByLabelText(/Telefone com DDD/)).toBeTruthy();
+    });
+
+    it('bloqueia o e-mail de quem pediu para não ser contatado (LGPD)', () => {
+        const onAttempt = renderEmailFlow((email) => email === 'ana@email.com');
+
+        typeEmail('ana@email.com');
+        fireEvent.click(button(/Abrir e-mail com a proposta/));
+
+        expect(screen.getByRole('alert').textContent).toContain('pediu para não ser contatado');
+        expect(openEmail).not.toHaveBeenCalled();
+        expect(onAttempt).not.toHaveBeenCalled();
     });
 });

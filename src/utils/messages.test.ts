@@ -7,6 +7,7 @@ import {
     generateWhatsAppMessage,
     getFirstName,
 } from './messages';
+import { renderProposal } from './links';
 
 const { messages, company } = DEFAULT_SETTINGS;
 const generate = (name: string, previous?: string) =>
@@ -103,5 +104,22 @@ describe('generateFollowUpMessage', () => {
 
     it('sem mensagens de retorno, devolve vazio', () => {
         expect(generateFollowUpMessage('Ana', [], company)).toBe('');
+    });
+});
+
+describe('negrito no nome da empresa', () => {
+    it('a mensagem do WhatsApp destaca a empresa em negrito', () => {
+        expect(generate('ana')).toContain('*Venngo*');
+    });
+
+    it('a mensagem de retorno também destaca a empresa', () => {
+        expect(generateFollowUpMessage('ana', DEFAULT_SETTINGS.followUpMessages, company)).toContain(
+            '*Venngo*',
+        );
+    });
+
+    it('o e-mail continua sem asteriscos, porque não tem como mostrar negrito', () => {
+        const { subject, body } = renderProposal(DEFAULT_SETTINGS.proposals[0], company, 'ana');
+        expect(`${subject}\n${body}`).not.toContain('*');
     });
 });

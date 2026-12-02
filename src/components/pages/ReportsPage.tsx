@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { CLIENT_RESPONSES, type ContactRecord } from '../../types/contact';
 import { formatRelativeTime } from '../../utils/format';
-import { formatNormalizedPhone } from '../../utils/phone';
+import { formatOptionalPhone } from '../../utils/phone';
 import {
     buildDailySeries,
     buildSummary,
@@ -64,7 +64,7 @@ const periodLabel = (period: Period, range: DateRange): string =>
 
 const REPORT_EXPORT_FIELDS = [
     { id: 'name', label: 'Nome', value: (record: ContactRecord) => record.name },
-    { id: 'phone', label: 'Telefone', value: (record: ContactRecord) => record.phone },
+    { id: 'phone', label: 'Telefone', value: (record: ContactRecord) => record.phone ?? '' },
     { id: 'email', label: 'E-mail', value: (record: ContactRecord) => record.email ?? '' },
     { id: 'channel', label: 'Canal', value: (record: ContactRecord) => record.channel },
     { id: 'status', label: 'Status', value: (record: ContactRecord) => record.status },
@@ -581,7 +581,7 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                                                         {record.name}
                                                     </LinkButton>
                                                 </td>
-                                                <td>{formatNormalizedPhone(record.phone)}</td>
+                                                <td>{formatOptionalPhone(record.phone, 'Sem telefone')}</td>
                                                 <td>{record.channel}</td>
                                                 <td>{formatRelativeTime(last)}</td>
                                             </tr>

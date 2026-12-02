@@ -20,4 +20,9 @@ const subscribe = (listener: () => void) => {
     return () => listeners.delete(listener);
 };
 
+export const READ_FAILURE_SUFFIX = ':leitura';
+
 export const useStorageFailure = (): boolean => useSyncExternalStore(subscribe, () => failingKeys.size > 0);
+
+export const useStorageReadFailure = (): boolean =>
+    useSyncExternalStore(subscribe, () => [...failingKeys].some((key) => key.endsWith(READ_FAILURE_SUFFIX)));

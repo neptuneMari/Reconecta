@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, MessageCircle, Phone } from 'lucide-react';
+import { ArrowLeft, Mail, MessageCircle, Phone } from 'lucide-react';
 import type { ContactRecord } from '../../../types/contact';
 import { formatDateTime } from '../../../utils/format';
 import { formatPhoneMask, normalizeBrazilianPhone } from '../../../utils/phone';
@@ -14,6 +14,7 @@ interface PhoneStepProps {
     findByPhone: (phone: string) => ContactRecord | undefined;
     isOptedOut: (phone: string) => boolean;
     onCheck: (phone: string) => void;
+    onUseEmail: () => void;
     onBack: () => void;
 }
 
@@ -23,6 +24,7 @@ export const PhoneStep = ({
     findByPhone,
     isOptedOut,
     onCheck,
+    onUseEmail,
     onBack,
 }: PhoneStepProps) => {
     const [phone, setPhone] = useState(initialPhone ? formatPhoneMask(initialPhone.slice(2)) : '');
@@ -62,10 +64,11 @@ export const PhoneStep = ({
     return (
         <StepCard
             step={2}
-            title="Qual é o telefone?"
+            title="Telefone ou e-mail?"
             description={
                 <>
-                    Cliente: <strong>{name}</strong>
+                    Cliente: <strong>{name}</strong>. Digite o telefone para conferir o WhatsApp ou, se você
+                    só tiver o e-mail, envie a proposta por e-mail.
                 </>
             }
         >
@@ -112,6 +115,10 @@ export const PhoneStep = ({
                     <Button $variant="ghost" onClick={onBack}>
                         <ArrowLeft size={18} aria-hidden="true" />
                         Voltar
+                    </Button>
+                    <Button $variant="secondary" onClick={onUseEmail}>
+                        <Mail size={18} aria-hidden="true" />
+                        Usar e-mail
                     </Button>
                     <Button type="submit" $variant="whatsapp" $size="lg" disabled={isBlocked}>
                         <MessageCircle size={20} aria-hidden="true" />

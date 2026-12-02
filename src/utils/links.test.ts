@@ -83,3 +83,24 @@ describe('renderProposal com nome e telefone', () => {
         expect(body).not.toMatch(/\n{3,}/);
     });
 });
+
+describe('assinatura do e-mail padrão', () => {
+    const [proposal] = DEFAULT_SETTINGS.proposals;
+
+    it('termina com o telefone das configurações', () => {
+        const { body } = renderProposal(
+            proposal,
+            { ...DEFAULT_SETTINGS.company, contactPhone: '5511987654321' },
+            'ana',
+        );
+        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.\nTelefone e WhatsApp: (11) 98765-4321')).toBe(
+            true,
+        );
+    });
+
+    it('sem telefone nas configurações, a linha some (sem "Telefone e WhatsApp:" vazio)', () => {
+        const { body } = renderProposal(proposal, { ...DEFAULT_SETTINGS.company, contactPhone: '' }, 'ana');
+        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.')).toBe(true);
+        expect(body).not.toContain('Telefone e WhatsApp');
+    });
+});

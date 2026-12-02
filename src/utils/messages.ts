@@ -20,6 +20,13 @@ export const getFirstName = (fullName: string): string => {
     return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
 };
 
+export const boldForWhatsApp = (text: string): string => (text.trim() ? `*${text.trim()}*` : '');
+
+const buildWhatsAppVars = (company: CompanySettings, fullName: string) => ({
+    ...buildTemplateVars(company, getFirstName(fullName)),
+    empresa: boldForWhatsApp(company.name),
+});
+
 const pickRandom = (items: string[]): string =>
     items.length ? items[Math.floor(Math.random() * items.length)] : '';
 
@@ -43,7 +50,7 @@ export const generateWhatsAppMessage = (
     company: CompanySettings,
     previous?: string,
 ): string => {
-    const vars = buildTemplateVars(company, getFirstName(fullName));
+    const vars = buildWhatsAppVars(company, fullName);
     const render = () => renderTemplate(composeMessage(blocks), vars);
     let message = render();
 
@@ -62,7 +69,7 @@ export const generateFollowUpMessage = (
 ): string => {
     if (!templates.length) return '';
 
-    const vars = buildTemplateVars(company, getFirstName(fullName));
+    const vars = buildWhatsAppVars(company, fullName);
     const render = () => renderTemplate(pickRandom(templates), vars);
     let message = render();
 

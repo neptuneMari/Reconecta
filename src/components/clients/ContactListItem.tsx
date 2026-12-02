@@ -1,7 +1,7 @@
 import { Mail, MessageCircle, PhoneOff, Send } from 'lucide-react';
 import type { ContactChannel, ContactRecord } from '../../types/contact';
 import { formatShortDateTime } from '../../utils/format';
-import { formatNormalizedPhone } from '../../utils/phone';
+import { formatOptionalPhone } from '../../utils/phone';
 import { Avatar } from '../ui/Avatar';
 import { ResponseBadge, StatusBadge } from '../ui/Badge';
 import {
@@ -40,7 +40,7 @@ export const ContactListItem = ({
     onToggle,
     onContact,
 }: ContactListItemProps) => {
-    const { id, name, phone, status, response, channel, updatedAt } = record;
+    const { id, name, phone, email, status, response, channel, updatedAt } = record;
     const ChannelIcon = CHANNEL_ICONS[channel];
     const responseBadge = response && <ResponseBadge $response={response}>{response}</ResponseBadge>;
 
@@ -65,7 +65,7 @@ export const ContactListItem = ({
                     <Avatar name={name} />
                     <Info>
                         <strong>{name}</strong>
-                        <small>{formatNormalizedPhone(phone)}</small>
+                        <small>{formatOptionalPhone(phone, email ?? '')}</small>
                     </Info>
                 </Person>
                 <Channel>

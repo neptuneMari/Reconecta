@@ -29,7 +29,7 @@ import {
     downloadTemplate,
     type ImportPreview,
 } from './services/spreadsheet';
-import { useStorageFailure } from './services/storageHealth';
+import { useStorageFailure, useStorageReadFailure } from './services/storageHealth';
 import type { ContactRecord } from './types/contact';
 import { pluralize } from './utils/format';
 import { buildNotifications, type NotificationTarget } from './utils/notifications';
@@ -170,6 +170,7 @@ export const App = () => {
     const closeUndo = useCallback(() => setDeletedClient(null), []);
 
     const hasStorageFailure = useStorageFailure();
+    const hasStorageReadFailure = useStorageReadFailure();
 
     const showBackupBanner =
         !hasStorageFailure &&
@@ -229,6 +230,7 @@ export const App = () => {
                 <Main>
                     {hasStorageFailure && (
                         <StorageErrorBanner
+                            isReadFailure={hasStorageReadFailure}
                             isSpreadsheetConnected={Boolean(spreadsheet.fileName)}
                             isSupported={spreadsheet.isSupported}
                             onOpenSpreadsheets={() => navigate('planilhas')}
@@ -281,6 +283,8 @@ export const App = () => {
                                         isSpreadsheetConnected={Boolean(spreadsheet.fileName)}
                                         findByPhone={clients.findByPhone}
                                         isOptedOut={clients.isOptedOut}
+                                        findByEmail={clients.findByEmail}
+                                        isEmailOptedOut={clients.isEmailOptedOut}
                                         onAttempt={clients.registerAttempt}
                                         sentToday={sentToday}
                                         onFinish={() =>

@@ -1,4 +1,3 @@
-import { DEFAULT_SETTINGS } from '../config';
 import type { MessageBlocks } from '../types/settings';
 
 export const LEGACY_PROPOSAL_BODIES: Record<string, string[]> = {
@@ -69,6 +68,12 @@ export const LEGACY_OFFERS: string[][] = [
         'Atualizamos as condições do plano de carro por assinatura e gostaríamos de saber se você tem interesse em voltar a ser nosso cliente.',
         'Você já utilizou nossos serviços e, por isso, gostaríamos de apresentar as condições atuais do plano de carro por assinatura.',
         'Gostaríamos de saber se, neste momento, faz sentido para você retomar o plano de carro por assinatura.',
+    ],
+    [
+        'Verificamos que você já utilizou carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Se sim, temos ótimas opções para lhe oferecer!',
+        'Sabemos que você já utilizou carro por assinatura no passado e gostaríamos de saber se está buscando alguma opção nova para rodar. Caso queira conhecer, temos ótimos modelos para apresentar.',
+        'Vi que você já teve experiência com carro por assinatura e queria saber se você tem interesse em avaliar um novo modelo agora. Temos condições bem legais disponíveis!',
+        'Como você já conhece o serviço de assinatura, entrei em contato para saber se tem planos de pegar um carro novo em breve. Temos ótimas alternativas por aqui!',
     ],
 ];
 
@@ -152,7 +157,22 @@ const mapMessages = (map: (text: string) => string): MessageBlocks =>
         Object.entries(WITHOUT_EMOJI_MESSAGES).map(([key, items]) => [key, items.map(map)]),
     ) as unknown as MessageBlocks;
 
-LEGACY_PROPOSAL_BODIES['retomar-assinatura'].push(withFixedName(DEFAULT_SETTINGS.proposals[0].body));
+const SIGNATURE_WITHOUT_PHONE_BODY = `Olá, {nome}! Tudo bem?
+Meu nome é {remetente} e falo em nome da {empresa} (especialista em carros por assinatura).
+
+Verificamos que você já utilizou o serviço de carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Caso esteja avaliando voltar a assinar, temos ótimas opções e condições disponíveis para lhe apresentar.
+Se fizer sentido para o seu momento atual, basta responder este e-mail informando o melhor número para contato, que já direciono você para um de nossos especialistas montar uma proposta personalizada e sem compromisso.
+
+Caso não tenha interesse no momento ou prefira não receber nossas comunicações, basta responder avisando para que possamos remover o seu contato da nossa base imediatamente.
+
+Atenciosamente,
+{remetente}
+Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.`;
+
+LEGACY_PROPOSAL_BODIES['retomar-assinatura'].push(
+    SIGNATURE_WITHOUT_PHONE_BODY,
+    withFixedName(SIGNATURE_WITHOUT_PHONE_BODY),
+);
 
 export const LEGACY_MESSAGE_SETS: MessageBlocks[] = [
     EQUIPE_MESSAGES,

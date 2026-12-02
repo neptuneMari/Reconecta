@@ -178,11 +178,11 @@ describe('migrateSettings', () => {
     it('troca a versão com "Pamela" escrito no texto pela que usa {remetente}', () => {
         const fixed = (text: string) => text.replaceAll('{remetente}', 'Pamela');
 
+        const bodyBeforePhoneLine = DEFAULT_SETTINGS.proposals[0].body.replace('\n{linhaTelefone}', '');
+
         const migrated = migrateSettings({
             messages: oldMessages((text) => fixed(cotacao(text))),
-            proposals: [
-                { ...DEFAULT_SETTINGS.proposals[0], body: fixed(DEFAULT_SETTINGS.proposals[0].body) },
-            ],
+            proposals: [{ ...DEFAULT_SETTINGS.proposals[0], body: fixed(bodyBeforePhoneLine) }],
         });
 
         expect(migrated.messages).toEqual(DEFAULT_SETTINGS.messages);
@@ -210,5 +210,35 @@ describe('migrateSettings', () => {
         const { company } = migrateSettings(savedWith(OLD_BODY));
         expect(company.senderName).toBe('Bia');
         expect(company.contactPhone).toBe('');
+    });
+});
+
+describe('textos revisados (assinatura do e-mail e "te" no WhatsApp)', () => {
+    const [proposal] = DEFAULT_SETTINGS.proposals;
+    const previousBody = proposal.body.replace('\n{linhaTelefone}', '');
+    const previousOffers = DEFAULT_SETTINGS.messages.offers.map((offer) =>
+        offer.replace('para te oferecer!', 'para lhe oferecer!'),
+    );
+
+    it('quem tinha o e-mail padrão anterior recebe a assinatura nova', () => {
+        const migrated = migrateSettings({ proposals: [{ ...proposal, body: previousBody }] });
+        expect(migrated.proposals[0].body).toBe(proposal.body);
+    });
+
+    it('quem tinha as ofertas padrão anteriores recebe a versão com "te"', () => {
+        const migrated = migrateSettings({
+            messages: { ...DEFAULT_SETTINGS.messages, offers: previousOffers },
+        });
+        expect(migrated.messages.offers).toEqual(DEFAULT_SETTINGS.messages.offers);
+    });
+
+    it('um e-mail editado pela pessoa não é trocado', () => {
+        const custom = `${previousBody}\nObrigada!`;
+        const migrated = migrateSettings({ proposals: [{ ...proposal, body: custom }] });
+        expect(migrated.proposals[0].body).toBe(custom);
+    });
+
+    it('as ofertas do WhatsApp não usam mais "lhe"', () => {
+        expect(DEFAULT_SETTINGS.messages.offers.join(' ')).not.toMatch(/\blhe\b/);
     });
 });

@@ -17,7 +17,7 @@ export const migrateFromLocalStorage = async (): Promise<number> => {
 
     const migrated = await database.transaction('rw', database.contacts, async () => {
         const knownPhones = new Set(await database.contacts.orderBy('phone').keys());
-        const missing = records.filter(({ phone }) => !knownPhones.has(phone));
+        const missing = records.filter(({ phone }) => !phone || !knownPhones.has(phone));
 
         await database.contacts.bulkAdd(missing);
         return missing.length;

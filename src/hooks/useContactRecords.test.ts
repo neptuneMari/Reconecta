@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { database } from '../services/database';
-import { useStorageFailure } from '../services/storageHealth';
+import { useStorageFailure, useStorageReadFailure } from '../services/storageHealth';
 import { makeRecord } from '../test/factories';
 import { useContactRecords } from './useContactRecords';
 
@@ -28,9 +28,11 @@ describe('useContactRecords', () => {
         const { result } = renderHook(() => ({
             clients: useContactRecords(),
             hasStorageFailure: useStorageFailure(),
+            hasReadFailure: useStorageReadFailure(),
         }));
 
         await waitFor(() => expect(result.current.hasStorageFailure).toBe(true));
+        expect(result.current.hasReadFailure).toBe(true);
         expect(result.current.clients.isLoaded).toBe(false);
         expect(result.current.clients.records).toEqual([]);
     });
@@ -72,11 +74,11 @@ describe('useContactRecords', () => {
         await act(() => result.current.setResponse(ana.id, 'Interessado'));
         await act(() => result.current.optOut(bruno.id));
 
-        await waitFor(() => expect(result.current.isOptedOut(bruno.phone)).toBe(true));
-        const saved = result.current.findByPhone(ana.phone);
+        await waitFor(() => expect(result.current.isOptedOut('5511922222222')).toBe(true));
+        const saved = result.current.findByPhone('5511911111111');
         expect(saved?.response).toBe('Interessado');
         expect(saved?.history.at(-1)?.type).toBe('resposta');
-        expect(result.current.isOptedOut(ana.phone)).toBe(false);
+        expect(result.current.isOptedOut('5511911111111')).toBe(false);
     });
 
     it('exclui um cliente e desfaz a exclusão', async () => {
@@ -89,5 +91,59 @@ describe('useContactRecords', () => {
 
         await act(() => result.current.restoreClient(ana));
         await waitFor(() => expect(result.current.records.map(({ id }) => id)).toEqual([ana.id]));
+    });
+});
+
+describe('useContactRecords: cliente só com e-mail', () => {
+    afterEach(async () => {
+        await database.contacts.clear();
+    });
+
+    it('registra dois envios para o mesmo e-mail como um cliente só', async () => {
+        const { result } = await setup();
+        const sendTo = (email: string) =>
+            result.current.registerAttempt({
+                name: 'Carla Dias',
+                email,
+                hasWhatsApp: false,
+                channel: 'E-mail',
+                status: 'E-mail enviado',
+                message: '',
+            });
+
+        await act(() => sendTo('carla@email.com'));
+        await act(() => sendTo('Carla@Email.com'));
+
+        await waitFor(() => expect(result.current.findByEmail('carla@email.com')?.history).toHaveLength(3));
+        expect(result.current.records).toHaveLength(1);
+        expect(result.current.records[0].phone).toBeUndefined();
+    });
+
+    it('vários clientes sem telefone convivem no banco', async () => {
+        const { result } = await setup();
+        const sendTo = (email: string) =>
+            result.current.registerAttempt({
+                name: 'Cliente',
+                email,
+                hasWhatsApp: false,
+                channel: 'E-mail',
+                status: 'E-mail enviado',
+                message: '',
+            });
+
+        await act(() => sendTo('a@email.com'));
+        await act(() => sendTo('b@email.com'));
+
+        await waitFor(() => expect(result.current.records).toHaveLength(2));
+    });
+
+    it('reconhece quem pediu para não receber, pelo e-mail', async () => {
+        await database.contacts.add(
+            makeRecord({ phone: undefined, email: 'carla@email.com', status: 'Não deseja contato' }),
+        );
+        const { result } = await setup();
+
+        await waitFor(() => expect(result.current.isEmailOptedOut('CARLA@email.com')).toBe(true));
+        expect(result.current.isEmailOptedOut('outra@email.com')).toBe(false);
     });
 });

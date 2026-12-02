@@ -14,6 +14,6 @@ export const filterRecords = (records: ContactRecord[], query: string): ContactR
         ({ name, phone, email }) =>
             normalizeText(name).includes(text) ||
             normalizeText(email ?? '').includes(text) ||
-            (digits.length >= 3 && phone.includes(digits)),
+            (digits.length >= 3 && Boolean(phone?.includes(digits))),
     );
 };

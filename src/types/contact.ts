@@ -37,7 +37,7 @@ export interface ContactRecord {
     createdAt: string;
     updatedAt: string;
     name: string;
-    phone: string;
+    phone?: string;
     hasWhatsApp: boolean;
     email?: string;
     channel: ContactChannel;

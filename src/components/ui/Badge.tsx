@@ -6,8 +6,8 @@ export const StatusBadge = styled.span<{ $status: ContactStatus }>`
     align-items: center;
     gap: 6px;
     padding: 3px 10px 3px 8px;
-    border-radius: 999px;
-    font-size: 0.75rem;
+    border-radius: ${({ theme }) => theme.radius.pill};
+    font-size: ${({ theme }) => theme.fontSize.xs};
     font-weight: 700;
     line-height: 1.4;
     white-space: nowrap;

@@ -1,5 +1,6 @@
 import type { ContactRecord } from '../../types/contact';
-import { buildWorkbookBuffer, parseWorkbook } from './controlSheet';
+import { buildWorkbookInBackground } from './buildInBackground';
+import { parseWorkbook } from './controlSheet';
 import { toInputDate } from '../../utils/reports';
 import { XLSX_MIME } from './excel';
 import { buildForwardedBuffer } from './forwardedSheet';
@@ -26,14 +27,14 @@ export const readSpreadsheet = async (handle: FileSystemFileHandle): Promise<Con
 };
 
 export const writeSpreadsheet = async (handle: FileSystemFileHandle, records: ContactRecord[]) => {
-    const buffer = await buildWorkbookBuffer(records);
+    const buffer = await buildWorkbookInBackground(records);
     const writable = await handle.createWritable();
     await writable.write(buffer);
     await writable.close();
 };
 
-const downloadBuffer = (buffer: ArrayBuffer, fileName: string) => {
-    const url = URL.createObjectURL(new Blob([buffer], { type: XLSX_MIME }));
+const downloadBlob = (blob: Blob, fileName: string) => {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
@@ -41,8 +42,16 @@ const downloadBuffer = (buffer: ArrayBuffer, fileName: string) => {
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
+const downloadBuffer = (buffer: ArrayBuffer, fileName: string) =>
+    downloadBlob(new Blob([buffer], { type: XLSX_MIME }), fileName);
+
+const UTF8_BOM = '﻿';
+
+export const downloadCsv = (csv: string, fileName: string) =>
+    downloadBlob(new Blob([UTF8_BOM, csv], { type: 'text/csv;charset=utf-8' }), fileName);
+
 export const downloadSpreadsheet = async (records: ContactRecord[]) =>
-    downloadBuffer(await buildWorkbookBuffer(records), 'clientes-venngo.xlsx');
+    downloadBuffer(await buildWorkbookInBackground(records), 'clientes-venngo.xlsx');
 
 export const downloadTemplate = async () =>
     downloadBuffer(await buildTemplateBuffer(), 'modelo-importacao-clientes.xlsx');

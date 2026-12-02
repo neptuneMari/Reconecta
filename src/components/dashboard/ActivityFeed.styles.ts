@@ -8,7 +8,7 @@ export const SeeAllButton = styled.button`
     border: 0;
     background: transparent;
     color: ${({ theme }) => theme.colors.primary};
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -48,21 +48,21 @@ export const Row = styled.button`
 
     strong {
         display: block;
-        font-size: 0.9rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         font-weight: 600;
     }
 
     div > span {
         display: block;
         overflow: hidden;
-        font-size: 0.85rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
         white-space: nowrap;
         text-overflow: ellipsis;
     }
 
     time {
-        font-size: 0.75rem;
+        font-size: ${({ theme }) => theme.fontSize.xs};
         color: ${({ theme }) => theme.colors.muted};
         white-space: nowrap;
     }

@@ -8,7 +8,7 @@ export const Header = styled.header`
 
     h1 {
         margin: 0;
-        font-size: 1.6rem;
+        font-size: ${({ theme }) => theme.fontSize.xl};
         font-weight: 800;
         line-height: 1.2;
         letter-spacing: -0.02em;
@@ -17,7 +17,7 @@ export const Header = styled.header`
     p {
         margin: 2px 0 0;
         color: ${({ theme }) => theme.colors.muted};
-        font-size: 0.95rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 `;
 
@@ -28,9 +28,9 @@ export const Tile = styled.span`
     flex-shrink: 0;
     width: 52px;
     height: 52px;
-    border-radius: 14px;
+    border-radius: ${({ theme }) => theme.radius.md};
     background: linear-gradient(135deg, ${({ theme }) => theme.colors.primary}, #8f0d11);
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
     box-shadow: 0 8px 20px rgba(215, 20, 26, 0.25);
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {

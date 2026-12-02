@@ -32,7 +32,7 @@ export const Switch = styled.input.attrs({ type: 'checkbox', role: 'switch' })`
     position: relative;
     width: 48px;
     height: 28px;
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme }) => theme.colors.borderStrong};
     cursor: pointer;
     transition: background 0.15s ease;
@@ -45,7 +45,7 @@ export const Switch = styled.input.attrs({ type: 'checkbox', role: 'switch' })`
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: #fff;
+        background: ${({ theme }) => theme.colors.surface};
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
         transition: transform 0.15s ease;
     }

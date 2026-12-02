@@ -6,8 +6,8 @@ import type {
     ContactRecord,
     ContactStatus,
 } from '../../types/contact';
-import { formatNormalizedPhone, normalizeStoredPhone } from '../../utils/phone';
-import { normalizeRecords } from '../../utils/records';
+import { formatOptionalPhone, normalizeStoredPhone } from '../../utils/phone';
+import { getContactKey, normalizeRecords } from '../../utils/records';
 import { cellText, createSheet, loadWorkbook, toExcelUtc } from './excel';
 
 const HEADERS = {
@@ -94,22 +94,23 @@ const addDataSheet = (workbook: ExcelJS.Workbook, records: ContactRecord[]) => {
 };
 
 const readDataSheet = (workbook: ExcelJS.Workbook): Map<string, ContactRecord> => {
-    const byPhone = new Map<string, ContactRecord>();
+    const byKey = new Map<string, ContactRecord>();
     const data = workbook.getWorksheet(DATA_SHEET_NAME);
-    if (!data || cellText(data.getCell(1, 1).value) !== DATA_SHEET_VERSION) return byPhone;
+    if (!data || cellText(data.getCell(1, 1).value) !== DATA_SHEET_VERSION) return byKey;
 
     data.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
         try {
             const record = JSON.parse(cellText(row.getCell(1).value)) as ContactRecord;
-            const phone = record?.phone && normalizeStoredPhone(record.phone);
-            if (phone) byPhone.set(phone, { ...record, phone });
+            const phone = (record?.phone && normalizeStoredPhone(record.phone)) || undefined;
+            const key = getContactKey({ phone, email: record?.email });
+            if (key) byKey.set(key, { ...record, phone });
         } catch {
             return;
         }
     });
 
-    return byPhone;
+    return byKey;
 };
 
 export const buildWorkbookBuffer = async (records: ContactRecord[]): Promise<ArrayBuffer> => {
@@ -120,7 +121,7 @@ export const buildWorkbookBuffer = async (records: ContactRecord[]): Promise<Arr
         const lastContact = getLastContactDate(record);
         sheet.addRow({
             name: record.name,
-            phone: formatNormalizedPhone(record.phone),
+            phone: formatOptionalPhone(record.phone),
             hasWhatsApp: record.hasWhatsApp ? 'Sim' : 'Não',
             email: record.email ?? '',
             channel: record.channel,
@@ -167,11 +168,13 @@ export const parseWorkbook = async (buffer: ArrayBuffer): Promise<ContactRecord[
     sheet.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return;
 
-        const phone = normalizeStoredPhone(read(row, HEADERS.phone));
+        const phone = normalizeStoredPhone(read(row, HEADERS.phone)) || undefined;
+        const email = read(row, HEADERS.email) || undefined;
         const name = read(row, HEADERS.name);
-        if (!phone || !name) return;
+        const key = getContactKey({ phone, email: email?.includes('@') ? email : undefined });
+        if (!key || !name) return;
 
-        const saved = full.get(phone);
+        const saved = full.get(key);
         const createdAt =
             saved?.createdAt ?? fromExcelDateTime(rawCell(row, HEADERS.date), rawCell(row, HEADERS.time));
         const nextFollowUpValue = rawCell(row, HEADERS.nextFollowUpAt);
@@ -183,9 +186,9 @@ export const parseWorkbook = async (buffer: ArrayBuffer): Promise<ContactRecord[
             createdAt,
             updatedAt: saved?.updatedAt ?? createdAt,
             name,
-            phone,
+            ...(phone && { phone }),
             hasWhatsApp: read(row, HEADERS.hasWhatsApp) === 'Sim',
-            email: read(row, HEADERS.email) || undefined,
+            email,
             channel: (read(row, HEADERS.channel) || 'Nenhum') as ContactChannel,
             status: (read(row, HEADERS.status) || 'Sem contato') as ContactStatus,
             failureReason: read(row, HEADERS.failureReason) || undefined,

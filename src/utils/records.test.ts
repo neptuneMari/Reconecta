@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeRecord } from '../test/factories';
 import type { ContactAttempt } from '../types/contact';
-import { applyAttempt, applyImport, getPendingQueue, mergeRecordVersions, normalizeRecords } from './records';
+import { applyAttempt, applyImport, getPendingQueue, normalizeRecords } from './records';
 
 const attempt = (overrides: Partial<ContactAttempt> = {}): ContactAttempt => ({
     name: 'Ana Lima',
@@ -76,33 +76,6 @@ describe('applyImport', () => {
 
         expect(result).toHaveLength(2);
         expect(result[1]).toMatchObject({ name: 'Novo', status: 'Pendente' });
-    });
-});
-
-describe('mergeRecordVersions', () => {
-    it('mantém os campos mais recentes, inclusive remoções, e une históricos', () => {
-        const left = makeRecord({
-            id: 'a',
-            createdAt: '2026-12-01T10:00:00.000Z',
-            updatedAt: '2026-12-01T10:00:00.000Z',
-            notes: 'Observação antiga',
-            tags: ['indicação'],
-            history: [
-                { id: 'h1', date: '2026-12-01T10:00:00.000Z', type: 'cadastro', description: 'Cadastro' },
-            ],
-        });
-        const right = makeRecord({
-            id: 'a',
-            createdAt: '2026-12-01T10:00:00.000Z',
-            updatedAt: '2026-12-02T10:00:00.000Z',
-            history: [{ id: 'h2', date: '2026-12-02T10:00:00.000Z', type: 'edicao', description: 'Editado' }],
-        });
-
-        const merged = mergeRecordVersions(left, right);
-
-        expect(merged.notes).toBeUndefined();
-        expect(merged.tags).toBeUndefined();
-        expect(merged.history.map(({ id }) => id)).toEqual(['h1', 'h2']);
     });
 });
 
@@ -203,5 +176,55 @@ describe('getPendingQueue', () => {
         const queue = getPendingQueue([newer, contacted, older, skipped], new Set(['c']));
 
         expect(queue.map(({ id }) => id)).toEqual(['a', 'b']);
+    });
+});
+
+describe('cliente só com e-mail', () => {
+    const byEmail = (overrides: Partial<ContactAttempt> = {}) =>
+        attempt({
+            phone: undefined,
+            email: 'ana@email.com',
+            hasWhatsApp: false,
+            channel: 'E-mail',
+            status: 'E-mail enviado',
+            message: '',
+            ...overrides,
+        });
+
+    it('cria o cliente sem telefone', () => {
+        const [record] = applyAttempt([], byEmail());
+
+        expect(record.phone).toBeUndefined();
+        expect(record.email).toBe('ana@email.com');
+        expect(record.status).toBe('E-mail enviado');
+    });
+
+    it('não duplica: reconhece o mesmo e-mail, mesmo com maiúsculas', () => {
+        const first = applyAttempt([], byEmail());
+        const second = applyAttempt(first, byEmail({ email: 'ANA@Email.com' }));
+
+        expect(second).toHaveLength(1);
+        expect(second[0].history.filter(({ type }) => type === 'email')).toHaveLength(2);
+    });
+
+    it('se o e-mail já é de um cliente com telefone, entra no histórico dele sem apagar o telefone', () => {
+        const existing = makeRecord({ phone: '5511987654321', email: 'ana@email.com' });
+
+        const [updated, ...rest] = applyAttempt([existing], byEmail());
+
+        expect(rest).toHaveLength(0);
+        expect(updated.id).toBe(existing.id);
+        expect(updated.phone).toBe('5511987654321');
+    });
+
+    it('normalizeRecords mantém quem só tem e-mail e descarta quem não tem nem telefone nem e-mail', () => {
+        const records = normalizeRecords([
+            { ...makeRecord({ name: 'Ana', email: 'ana@email.com' }), phone: undefined },
+            { ...makeRecord({ name: 'Ana de novo', email: 'ANA@email.com' }), phone: undefined },
+            { ...makeRecord({ name: 'Sem nada' }), phone: undefined, email: undefined },
+        ]);
+
+        expect(records).toHaveLength(1);
+        expect(records[0].phone).toBeUndefined();
     });
 });

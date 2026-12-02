@@ -30,10 +30,10 @@ export const Count = styled.span`
     height: 20px;
     padding: 0 5px;
     border: 2px solid ${({ theme }) => theme.colors.background};
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme }) => theme.colors.primary};
-    color: #fff;
-    font-size: 0.7rem;
+    color: ${({ theme }) => theme.colors.inverse};
+    font-size: ${({ theme }) => theme.fontSize.xs};
     font-weight: 700;
     line-height: 16px;
 `;
@@ -52,7 +52,7 @@ export const Panel = styled.div`
 
     h2 {
         margin: 8px 10px 6px;
-        font-size: 0.95rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 `;
 
@@ -63,7 +63,7 @@ export const Item = styled.button`
     width: 100%;
     padding: 10px;
     border: 0;
-    border-radius: 10px;
+    border-radius: ${({ theme }) => theme.radius.sm};
     background: transparent;
     text-align: left;
     cursor: pointer;
@@ -74,11 +74,11 @@ export const Item = styled.button`
 
     strong {
         display: block;
-        font-size: 0.9rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 
     span {
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
     }
 
@@ -92,6 +92,6 @@ export const Item = styled.button`
 export const Empty = styled.p`
     margin: 0;
     padding: 10px;
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;

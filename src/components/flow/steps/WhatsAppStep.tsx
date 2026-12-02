@@ -1,9 +1,9 @@
-import { ArrowLeft, Check, ExternalLink, Mail, Shuffle } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Shuffle, UserX } from 'lucide-react';
 import { useKeyDown } from '../../../hooks/useKeyDown';
 import { formatNormalizedPhone } from '../../../utils/phone';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
-import { StepCard } from '../../ui/StepCard';
+import { FlowPanel } from './FlowPanel';
 import { Chat, Bubble, NoWrap, PreviewActions, Kbd, SectionLabel, Shortcuts } from './WhatsAppStep.styles';
 
 export type TextInWhatsApp = 'none' | 'current' | 'outdated';
@@ -60,8 +60,7 @@ export const WhatsAppStep = ({
     });
 
     return (
-        <StepCard
-            step={3}
+        <FlowPanel
             title="Tem WhatsApp?"
             description={
                 <>
@@ -88,12 +87,8 @@ export const WhatsAppStep = ({
 
             <Notice>
                 <p>
-                    <strong>Abriu a conversa?</strong> O cliente tem WhatsApp: escolha a mensagem abaixo e
-                    clique em “Usar este texto no WhatsApp”.
-                </p>
-                <p>
-                    <strong>Apareceu aviso de número inválido?</strong> O cliente não tem WhatsApp: clique em
-                    “Sem WhatsApp”.
+                    <strong>A conversa abriu?</strong> Escolha a mensagem e use no WhatsApp.{' '}
+                    <strong>Apareceu “número inválido”?</strong> Clique em “Não tem WhatsApp”.
                 </p>
             </Notice>
 
@@ -139,8 +134,8 @@ export const WhatsAppStep = ({
                     Voltar
                 </Button>
                 <Button $variant="secondary" onClick={onNoWhatsApp} aria-keyshortcuts="E">
-                    <Mail size={18} aria-hidden="true" />
-                    Sem WhatsApp → e-mail
+                    <UserX size={18} aria-hidden="true" />
+                    Não tem WhatsApp
                     <Kbd aria-hidden="true">E</Kbd>
                 </Button>
                 <Button
@@ -157,9 +152,9 @@ export const WhatsAppStep = ({
             </ButtonRow>
             <Shortcuts>
                 Atalhos: <strong>Enter</strong> = usar este texto e, depois, mensagem enviada ·{' '}
-                <strong>E</strong> = sem WhatsApp.
+                <strong>E</strong> = não tem WhatsApp.
                 {dailyLimit > 0 && ` · Mensagens hoje: ${sentToday} de ${dailyLimit}.`}
             </Shortcuts>
-        </StepCard>
+        </FlowPanel>
     );
 };

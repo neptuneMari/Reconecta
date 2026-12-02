@@ -13,7 +13,7 @@ export const Banner = styled.section`
     background:
         radial-gradient(circle at 92% 110%, rgba(215, 20, 26, 0.85) 0, rgba(215, 20, 26, 0) 42%),
         linear-gradient(120deg, ${({ theme }) => theme.colors.ink} 55%, #23060a 100%);
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         padding: 28px 24px;
@@ -35,7 +35,7 @@ export const Content = styled.div`
     p {
         margin: 0 0 22px;
         color: rgba(255, 255, 255, 0.82);
-        font-size: 1.05rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 `;
 
@@ -50,9 +50,9 @@ export const Cta = styled.button`
     min-height: 46px;
     padding: 10px 22px;
     border: 0;
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme }) => theme.colors.primary};
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
     font-weight: 700;
     cursor: pointer;
     transition: background 0.15s ease;
@@ -62,7 +62,7 @@ export const Cta = styled.button`
     }
 
     &:focus-visible {
-        outline-color: #fff;
+        outline-color: ${({ theme }) => theme.colors.inverse};
     }
 `;
 
@@ -86,7 +86,7 @@ export const Tile = styled.span<{ $color: string }>`
     justify-content: center;
     width: 72px;
     height: 72px;
-    border-radius: 18px;
+    border-radius: ${({ theme }) => theme.radius.lg};
     background: ${({ $color }) => $color};
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
 

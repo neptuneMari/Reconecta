@@ -38,12 +38,27 @@ const describeAttempt = ({
     return ['sem-contato', `Sem envio: ${failureReason ?? 'motivo não informado'}`];
 };
 
+export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+export const getContactKey = ({ phone, email }: Pick<ContactRecord, 'phone' | 'email'>): string | undefined =>
+    phone || (email?.trim() ? `email:${normalizeEmail(email)}` : undefined);
+
+export const hasEmail = (record: Pick<ContactRecord, 'email'>, email: string): boolean =>
+    Boolean(record.email) && normalizeEmail(record.email ?? '') === normalizeEmail(email);
+
+const findAttemptTarget = (records: ContactRecord[], { phone, email }: ContactAttempt) =>
+    phone
+        ? records.find((record) => record.phone === phone)
+        : email
+          ? records.find((record) => hasEmail(record, email))
+          : undefined;
+
 export const applyAttempt = (
     records: ContactRecord[],
     attempt: ContactAttempt,
     now: string = new Date().toISOString(),
 ): ContactRecord[] => {
-    const existing = records.find(({ phone }) => phone === attempt.phone);
+    const existing = findAttemptTarget(records, attempt);
     const [type, description] = describeAttempt(attempt);
     const event = {
         ...createEvent(type, description, now),
@@ -74,6 +89,7 @@ export const applyAttempt = (
             ? {
                   ...record,
                   ...attempt,
+                  phone: attempt.phone || record.phone,
                   email: attempt.email ?? record.email,
                   response,
                   ...(isProposalStatus(attempt.status) && { nextFollowUpAt: undefined }),
@@ -86,9 +102,17 @@ export const applyAttempt = (
 
 export interface ImportRow {
     name: string;
-    phone: string;
+    phone?: string;
     email?: string;
 }
+
+const getKnownKeys = (records: ContactRecord[]): Set<string> =>
+    new Set(
+        records.flatMap(({ phone, email }) => [
+            ...(phone ? [phone] : []),
+            ...(email ? [`email:${normalizeEmail(email)}`] : []),
+        ]),
+    );
 
 export const applyImport = (
     records: ContactRecord[],
@@ -96,12 +120,17 @@ export const applyImport = (
     fileName: string,
     now: string = new Date().toISOString(),
 ): ContactRecord[] => {
-    const known = new Set(records.map(({ phone }) => phone));
+    const known = getKnownKeys(records);
 
     const created: ContactRecord[] = rows
-        .filter(({ phone }) => !known.has(phone))
-        .map((row) => ({
-            ...row,
+        .filter((row) => {
+            const key = getContactKey(row);
+            return key !== undefined && !known.has(key);
+        })
+        .map(({ name, phone, email }) => ({
+            name,
+            ...(phone && { phone }),
+            ...(email && { email }),
             id: crypto.randomUUID(),
             createdAt: now,
             updatedAt: now,
@@ -132,23 +161,6 @@ export const applyUpdate = (
               }
             : record,
     );
-
-export const mergeRecordVersions = (left: ContactRecord, right: ContactRecord): ContactRecord => {
-    const leftSerialized = JSON.stringify(left);
-    const rightSerialized = JSON.stringify(right);
-    const preferred =
-        right.updatedAt > left.updatedAt ||
-        (right.updatedAt === left.updatedAt && rightSerialized > leftSerialized)
-            ? right
-            : left;
-    const history = new Map([...left.history, ...right.history].map((event) => [event.id, event]));
-
-    return {
-        ...preferred,
-        createdAt: left.createdAt < right.createdAt ? left.createdAt : right.createdAt,
-        history: [...history.values()].sort((a, b) => a.date.localeCompare(b.date)),
-    };
-};
 
 const RENAMED_RESPONSES: Record<string, ClientResponse> = {
     Respondeu: 'Interessado',
@@ -224,8 +236,9 @@ const normalizeOne = (raw: unknown): ContactRecord | null => {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
     const data = raw as Record<string, unknown>;
     const phone = typeof data.phone === 'string' ? normalizeStoredPhone(data.phone) : null;
+    const email = typeof data.email === 'string' && data.email ? data.email : undefined;
     const name = typeof data.name === 'string' ? data.name.trim() : '';
-    if (!phone || !name) return null;
+    if (!name || (!phone && !email?.includes('@'))) return null;
 
     const createdAt = typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString();
     const status = normalizeStatus(data.status);
@@ -235,9 +248,9 @@ const normalizeOne = (raw: unknown): ContactRecord | null => {
         createdAt,
         updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : createdAt,
         name,
-        phone,
+        ...(phone && { phone }),
         hasWhatsApp: data.hasWhatsApp === true,
-        email: typeof data.email === 'string' && data.email ? data.email : undefined,
+        email,
         channel: normalizeChannel(data.channel),
         status,
         failureReason:
@@ -274,16 +287,17 @@ const normalizeOne = (raw: unknown): ContactRecord | null => {
 export const normalizeRecords = (raw: unknown): ContactRecord[] => {
     if (!Array.isArray(raw)) return [];
 
-    const byPhone = new Map<string, ContactRecord>();
+    const byKey = new Map<string, ContactRecord>();
 
     raw.map((item) => normalizeOne(item))
         .filter((record): record is ContactRecord => record !== null)
         .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
         .forEach((record) => {
-            const previous = byPhone.get(record.phone);
+            const key = getContactKey(record) ?? record.id;
+            const previous = byKey.get(key);
 
-            byPhone.set(
-                record.phone,
+            byKey.set(
+                key,
                 previous
                     ? {
                           ...record,
@@ -300,7 +314,7 @@ export const normalizeRecords = (raw: unknown): ContactRecord[] => {
             );
         });
 
-    return [...byPhone.values()];
+    return [...byKey.values()];
 };
 
 export const FORWARDED: ClientResponse = 'Encaminhado ao especialista';

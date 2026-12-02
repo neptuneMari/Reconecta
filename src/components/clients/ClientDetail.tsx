@@ -1,23 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Ban, Mail, MessageCircle, PencilLine, Save, Trash2, UserCheck, X } from 'lucide-react';
+import { useState } from 'react';
+import { Ban, Mail, MessageCircle, PencilLine, Save, Trash2, UserCheck, X } from 'lucide-react';
 import { useSettings } from '../../context/useSettings';
 import type { ClientEdit } from '../../hooks/useContactRecords';
-import {
-    CLIENT_RESPONSES,
-    type ClientResponse,
-    type ContactChannel,
-    type ContactRecord,
-} from '../../types/contact';
+import { CLIENT_RESPONSES, type ClientResponse, type ContactRecord } from '../../types/contact';
 import { formatDateTime, formatRelativeTime, pluralize } from '../../utils/format';
-import { isValidEmail } from '../../utils/links';
-import { formatPersonName } from '../../utils/messages';
 import { countFollowUps, hasReachedFollowUpLimit } from '../../utils/followUps';
-import {
-    formatNormalizedPhone,
-    formatPhoneMask,
-    normalizeBrazilianPhone,
-    normalizeStoredPhone,
-} from '../../utils/phone';
+import { formatNormalizedPhone } from '../../utils/phone';
+import { ClientEditForm } from './ClientEditForm';
 import { EventIcon } from '../ui/EventIcon';
 import { Avatar } from '../ui/Avatar';
 import { StatusBadge } from '../ui/Badge';
@@ -25,7 +14,6 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
 import { TextField } from '../ui/TextField';
-import { FieldGroup, NativeSelect } from '../settings/formStyles';
 import {
     Header,
     CloseButton,
@@ -45,6 +33,7 @@ import {
 interface ClientDetailProps {
     client: ContactRecord;
     isPhoneTaken: (phone: string, exceptId: string) => boolean;
+    isEmailTaken: (email: string, exceptId: string) => boolean;
     onClose: () => void;
     onContact: (client: ContactRecord) => void;
     onEdit: (id: string, changes: ClientEdit) => void;
@@ -71,6 +60,7 @@ const fromDateInput = (value: string): string | undefined => {
 export const ClientDetail = ({
     client,
     isPhoneTaken,
+    isEmailTaken,
     onClose,
     onContact,
     onEdit,
@@ -85,17 +75,14 @@ export const ClientDetail = ({
     const [specialist, setSpecialist] = useState(client.specialist ?? '');
     const [followUpDate, setFollowUpDate] = useState(toDateInput(client.nextFollowUpAt));
     const [today] = useState(() => toDateInput(new Date().toISOString()));
-    const [form, setForm] = useState({
-        name: client.name,
-        phone: formatPhoneMask(client.phone.slice(2)),
-        email: client.email ?? '',
-        responsible: client.responsible ?? '',
-        tags: (client.tags ?? []).join(', '),
-        preferredChannel: client.preferredChannel ?? 'Nenhum',
-    });
-    const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
-
     const isOptedOut = client.status === 'Não deseja contato';
+    const usesEmail = client.preferredChannel === 'E-mail' || !client.phone;
+    const blockedContactLabel =
+        client.phone && client.email
+            ? 'este número e este e-mail'
+            : client.phone
+              ? 'este número'
+              : 'este e-mail';
     const hasProposal = client.response !== undefined;
     const { notifications } = useSettings().settings;
     const isFollowUpLimitReached = !isOptedOut && hasReachedFollowUpLimit(client, notifications);
@@ -103,37 +90,6 @@ export const ClientDetail = ({
     const lastContact = [...client.history]
         .reverse()
         .find(({ type }) => type === 'whatsapp' || type === 'email');
-    const lastProposal = lastContact;
-
-    const handleSave = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const phone =
-            normalizeBrazilianPhone(form.phone) ??
-            (normalizeStoredPhone(form.phone) === client.phone ? client.phone : null);
-        const nextErrors: typeof errors = {};
-
-        if (form.name.trim().length < 2) nextErrors.name = 'Digite o nome do cliente.';
-        if (!phone) nextErrors.phone = 'Telefone inválido.';
-        else if (isPhoneTaken(phone, client.id)) nextErrors.phone = 'Outro cliente já usa este telefone.';
-        if (form.email.trim() && !isValidEmail(form.email)) nextErrors.email = 'E-mail inválido.';
-
-        setErrors(nextErrors);
-        if (Object.keys(nextErrors).length || !phone) return;
-
-        onEdit(client.id, {
-            name: formatPersonName(form.name),
-            phone,
-            email: form.email.trim() || undefined,
-            responsible: form.responsible.trim() || undefined,
-            tags: form.tags
-                .split(',')
-                .map((tag) => tag.trim())
-                .filter(Boolean),
-            preferredChannel:
-                form.preferredChannel === 'Nenhum' ? undefined : (form.preferredChannel as ContactChannel),
-        });
-        setIsEditing(false);
-    };
 
     return (
         <Card aria-labelledby="client-title">
@@ -141,7 +97,7 @@ export const ClientDetail = ({
                 <Avatar name={client.name} />
                 <div>
                     <h2 id="client-title">{client.name}</h2>
-                    <p>{formatNormalizedPhone(client.phone)}</p>
+                    {client.phone && <p>{formatNormalizedPhone(client.phone)}</p>}
                     {client.email && <p>{client.email}</p>}
                     <div style={{ marginTop: 6 }}>
                         <StatusBadge $status={client.status}>{client.status}</StatusBadge>
@@ -159,12 +115,12 @@ export const ClientDetail = ({
                     onClick={() => onContact(client)}
                     disabled={isOptedOut}
                 >
-                    {client.preferredChannel === 'E-mail' ? (
+                    {usesEmail ? (
                         <Mail size={16} aria-hidden="true" />
                     ) : (
                         <MessageCircle size={16} aria-hidden="true" />
                     )}
-                    {client.preferredChannel === 'E-mail'
+                    {usesEmail
                         ? 'Contatar por e-mail'
                         : client.status === 'Pendente'
                           ? 'Iniciar contato'
@@ -199,10 +155,10 @@ export const ClientDetail = ({
                     <span>Cadastro</span>
                     <strong>{formatRelativeTime(client.createdAt)}</strong>
                 </SummaryItem>
-                {client.response === 'Aguardando resposta' && lastProposal && (
+                {client.response === 'Aguardando resposta' && lastContact && (
                     <SummaryItem>
                         <span>Aguardando há</span>
-                        <strong>{formatRelativeTime(lastProposal.date)}</strong>
+                        <strong>{formatRelativeTime(lastContact.date)}</strong>
                     </SummaryItem>
                 )}
             </SummaryGrid>
@@ -222,7 +178,7 @@ export const ClientDetail = ({
                     <p>
                         {confirm === 'delete'
                             ? `Excluir ${client.name}? O cliente sai da lista e da planilha conectada. Você terá alguns segundos para desfazer.`
-                            : `Bloquear novos contatos com ${client.name}? A ferramenta não vai permitir novos envios para este número.`}
+                            : `Bloquear novos contatos com ${client.name}? A ferramenta não vai permitir novos envios para ${blockedContactLabel}.`}
                     </p>
                     <Row>
                         <Button $variant="ghost" onClick={() => setConfirm(null)}>
@@ -242,72 +198,16 @@ export const ClientDetail = ({
             )}
 
             {isEditing && (
-                <Section>
-                    <h3>Editar dados</h3>
-                    <Form onSubmit={handleSave} noValidate>
-                        <TextField
-                            label="Nome"
-                            value={form.name}
-                            error={errors.name}
-                            onChange={({ target }) => setForm({ ...form, name: target.value })}
-                        />
-                        <TextField
-                            label="Telefone"
-                            type="tel"
-                            value={form.phone}
-                            error={errors.phone}
-                            onChange={({ target }) =>
-                                setForm({ ...form, phone: formatPhoneMask(target.value) })
-                            }
-                        />
-                        <TextField
-                            label="E-mail"
-                            type="email"
-                            value={form.email}
-                            error={errors.email}
-                            onChange={({ target }) => setForm({ ...form, email: target.value })}
-                        />
-                        <TextField
-                            label="Responsável pelo contato"
-                            placeholder="Ex.: Mariana"
-                            value={form.responsible}
-                            onChange={({ target }) => setForm({ ...form, responsible: target.value })}
-                        />
-                        <TextField
-                            label="Tags (separadas por vírgula)"
-                            placeholder="Ex.: indicação, São Paulo"
-                            value={form.tags}
-                            onChange={({ target }) => setForm({ ...form, tags: target.value })}
-                        />
-                        <FieldGroup>
-                            <label htmlFor="preferred-channel">Canal preferido</label>
-                            <NativeSelect
-                                id="preferred-channel"
-                                value={form.preferredChannel}
-                                onChange={({ target }) =>
-                                    setForm({
-                                        ...form,
-                                        preferredChannel: target.value as ContactChannel,
-                                    })
-                                }
-                            >
-                                <option value="Nenhum">Sem preferência</option>
-                                <option value="WhatsApp">WhatsApp</option>
-                                <option value="E-mail">E-mail</option>
-                            </NativeSelect>
-                        </FieldGroup>
-                        <Row>
-                            <Button $variant="ghost" onClick={() => setIsEditing(false)}>
-                                <ArrowLeft size={16} aria-hidden="true" />
-                                Cancelar
-                            </Button>
-                            <Button type="submit">
-                                <Save size={16} aria-hidden="true" />
-                                Salvar
-                            </Button>
-                        </Row>
-                    </Form>
-                </Section>
+                <ClientEditForm
+                    client={client}
+                    isPhoneTaken={isPhoneTaken}
+                    isEmailTaken={isEmailTaken}
+                    onSave={(changes) => {
+                        onEdit(client.id, changes);
+                        setIsEditing(false);
+                    }}
+                    onCancel={() => setIsEditing(false)}
+                />
             )}
 
             <Section aria-labelledby="response-title">

@@ -222,6 +222,32 @@ describe('importação', () => {
         const preview = await parseImportFile(await buildTemplateBuffer(), 'modelo.xlsx', []);
         expect(preview).toMatchObject({ totalRows: 0, valid: [], issues: [] });
     });
+
+    it('aceita linhas só com e-mail, com as mesmas regras de duplicado e LGPD', async () => {
+        const existing = [
+            makeRecord({ phone: undefined, email: 'ja@email.com' }),
+            makeRecord({ phone: '5511922222222', email: 'saiu@email.com', status: 'Não deseja contato' }),
+        ];
+        const buffer = await buildImportFile([
+            ['Só E-mail', '', 'novo@email.com'],
+            ['Só E-mail Repetido', '', 'NOVO@email.com'],
+            ['Sem Nada', '', ''],
+            ['Telefone Errado', '123', 'outro@email.com'],
+            ['Já Existe', '', 'Ja@Email.com'],
+            ['Saiu', '', 'saiu@email.com'],
+        ]);
+
+        const preview = await parseImportFile(buffer, 'teste.xlsx', existing);
+
+        expect(preview.valid).toEqual([{ name: 'Só E-mail', email: 'novo@email.com' }]);
+        expect(preview.issues.map(({ type, phone }) => [type, phone])).toEqual([
+            ['Duplicado na planilha', 'NOVO@email.com'],
+            ['Sem telefone e sem e-mail', '—'],
+            ['Telefone inválido', '123'],
+            ['Já cadastrado', 'Ja@Email.com'],
+            ['Pediu para sair', 'saiu@email.com'],
+        ]);
+    });
 });
 
 describe('countIssues', () => {
@@ -270,5 +296,28 @@ describe('planilha dos encaminhados', () => {
         expect(sheet.getCell(2, 1).value).toBe('Carla');
         expect(sheet.getCell(2, 5).value).toBe('Carlos');
         expect(sheet.getCell(3, 1).value).toBe('Ana');
+    });
+});
+
+describe('planilha com cliente só com e-mail', () => {
+    it('grava e lê de volta o cliente sem telefone, com o histórico', async () => {
+        const onlyEmail = makeRecord({
+            id: 'c',
+            createdAt,
+            name: 'Carla Dias',
+            phone: undefined,
+            email: 'carla@email.com',
+            hasWhatsApp: false,
+            channel: 'E-mail',
+            status: 'E-mail enviado',
+        });
+
+        const parsed = await parseWorkbook(await buildWorkbookBuffer([...records, onlyEmail]));
+        const carla = parsed.find(({ name }) => name === 'Carla Dias');
+
+        expect(parsed).toHaveLength(3);
+        expect(carla?.id).toBe('c');
+        expect(carla?.phone).toBeUndefined();
+        expect(carla?.email).toBe('carla@email.com');
     });
 });

@@ -1,13 +1,14 @@
 import type { ChartOption } from './Chart';
+import { theme } from '../../styles/theme';
 
 const FONT = 'Inter, system-ui, sans-serif';
-const MUTED = '#5E6370';
+const MUTED = theme.colors.muted;
 const GRID_LINE = '#ECEDF0';
 
 const tooltip = {
-    backgroundColor: '#101114',
+    backgroundColor: theme.colors.ink,
     borderWidth: 0,
-    textStyle: { color: '#fff', fontFamily: FONT, fontSize: 12 },
+    textStyle: { color: theme.colors.inverse, fontFamily: FONT, fontSize: 12 },
     padding: [8, 12],
 };
 
@@ -45,7 +46,7 @@ export const buildLineOption = (labels: string[], series: LineSeries[]): ChartOp
         symbolSize: 7,
         showSymbol: data.length <= 31,
         lineStyle: { width: 2.5, color },
-        itemStyle: { color, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { color, borderColor: theme.colors.inverse, borderWidth: 2 },
         areaStyle: {
             color: {
                 type: 'linear',
@@ -107,14 +108,14 @@ export const buildDonutOption = (data: SliceData[], centerLabel: string): ChartO
             radius: ['58%', '80%'],
             center: ['50%', '44%'],
             avoidLabelOverlap: true,
-            itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: 6 },
+            itemStyle: { borderColor: theme.colors.inverse, borderWidth: 3, borderRadius: 6 },
             label: {
                 show: true,
                 position: 'center',
                 formatter: () => centerLabel,
                 fontSize: 15,
                 fontWeight: 700,
-                color: '#15161A',
+                color: theme.colors.text,
             },
             labelLine: { show: false },
             data: data.map(({ name, value, color }) => ({ name, value, itemStyle: { color } })),
@@ -138,7 +139,7 @@ export const buildBarOption = (categories: string[], values: number[], colors: s
         inverse: true,
         axisTick: { show: false },
         axisLine: { show: false },
-        axisLabel: { color: '#15161A', fontSize: 12 },
+        axisLabel: { color: theme.colors.text, fontSize: 12 },
     },
     series: [
         {

@@ -12,7 +12,7 @@ const tones = {
         border-color: ${({ theme }) => theme.colors.warning};
     `,
     danger: css`
-        background: #fdecec;
+        background: ${({ theme }) => theme.colors.primarySoft};
         border-color: ${({ theme }) => theme.colors.danger};
     `,
     success: css`

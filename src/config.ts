@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
             'Aqui é a {remetente}, da {empresa} (carros por assinatura).',
         ],
         offers: [
-            'Verificamos que você já utilizou carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Se sim, temos ótimas opções para lhe oferecer!',
+            'Verificamos que você já utilizou carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Se sim, temos ótimas opções para te oferecer!',
             'Sabemos que você já utilizou carro por assinatura no passado e gostaríamos de saber se está buscando alguma opção nova para rodar. Caso queira conhecer, temos ótimos modelos para apresentar.',
             'Vi que você já teve experiência com carro por assinatura e queria saber se você tem interesse em avaliar um novo modelo agora. Temos condições bem legais disponíveis!',
             'Como você já conhece o serviço de assinatura, entrei em contato para saber se tem planos de pegar um carro novo em breve. Temos ótimas alternativas por aqui!',
@@ -61,7 +61,8 @@ Caso não tenha interesse no momento ou prefira não receber nossas comunicaçõ
 
 Atenciosamente,
 {remetente}
-Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.`,
+Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.
+{linhaTelefone}`,
         },
     ],
     activeProposalId: 'retomar-assinatura',

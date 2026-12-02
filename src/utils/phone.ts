@@ -57,3 +57,6 @@ export const formatPhoneMask = (raw: string): string => {
 
 export const formatNormalizedPhone = (normalized: string): string =>
     `+55 ${formatPhoneMask(normalized.slice(2))}`;
+
+export const formatOptionalPhone = (normalized?: string, fallback = ''): string =>
+    normalized ? formatNormalizedPhone(normalized) : fallback;

@@ -1,312 +1,113 @@
-import { useMemo, useState } from 'react';
-import {
-    CalendarRange,
-    Clock3,
-    Download,
-    MessageSquareReply,
-    PieChart,
-    Send,
-    TrendingUp,
-    Users,
-    type LucideIcon,
-} from 'lucide-react';
+import { useState } from 'react';
+import { Clock3, MessageSquareReply, PieChart, Send, TrendingUp, Users } from 'lucide-react';
 import { CLIENT_RESPONSES, type ContactRecord } from '../../types/contact';
 import { formatRelativeTime } from '../../utils/format';
-import { formatNormalizedPhone } from '../../utils/phone';
+import { formatOptionalPhone } from '../../utils/phone';
 import {
-    buildDailySeries,
-    buildSummary,
+    describePeriod,
     getPresetRange,
-    parseInputDate,
-    PERIOD_LABELS,
-    toCumulative,
     toInputDate,
-    type DateRange,
-    type PeriodPreset,
-    buildOperationalInsights,
+    type NotRespondedItem,
+    type OperationalInsights,
+    type ReportPeriod,
 } from '../../utils/reports';
 import { Chart } from '../charts/Chart';
-import { buildBarOption, buildDonutOption, buildLineOption } from '../charts/chartOptions';
 import { ModeToggle, type SeriesMode } from '../charts/ModeToggle';
-import { Table } from '../spreadsheets/ImportCard.styles';
+import { ExportCsvButton } from '../reports/ExportCsvButton';
+import { PeriodFilter, type CustomRange } from '../reports/PeriodFilter';
+import { ReportKpis } from '../reports/ReportKpis';
+import { ReportTableCard, type TableColumn } from '../reports/ReportTableCard';
+import { Empty } from '../reports/ReportTableCard.styles';
+import { useReport } from '../reports/useReport';
 import { Card, CardHeader, IconTile } from '../ui/Card';
-import { Button } from '../ui/Button';
-import {
-    Toolbar,
-    Chip,
-    DateInputs,
-    KpiGrid,
-    Kpi,
-    Grid,
-    Wide,
-    Scroll,
-    LinkButton,
-    Empty,
-    ExportOptions,
-    type KpiTone,
-} from './ReportsPage.styles';
+import { Grid, LinkButton, Toolbar, Wide } from './ReportsPage.styles';
 
 interface ReportsPageProps {
     records: ContactRecord[];
     onOpenClient: (id: string) => void;
 }
 
-type Period = PeriodPreset | 'personalizado';
+type ChannelRow = OperationalInsights['channels'][number];
+type MessageTypeRow = OperationalInsights['messageTypes'][number];
+type SpecialistRow = OperationalInsights['specialists'][number];
+type ResponsibleRow = OperationalInsights['responsibles'][number];
 
-const PRESETS: Period[] = ['7d', '30d', '90d', 'mes', 'tudo', 'personalizado'];
+const MAX_NOT_RESPONDED_ROWS = 20;
 
-const RESPONSE_COLORS = ['#8C909A', '#F28B8E', '#1B6E3C', '#B3261E'];
+const rateColumns = <Row extends { sent: number; responded: number; rate: number }>(): TableColumn<Row>[] => [
+    { label: 'Clientes', render: ({ sent }) => sent },
+    { label: 'Responderam', render: ({ responded }) => responded },
+    { label: 'Taxa', render: ({ rate }) => `${rate}%` },
+];
 
-const periodLabel = (period: Period, range: DateRange): string =>
-    period === 'personalizado'
-        ? `${range.start.toLocaleDateString('pt-BR')} a ${range.end.toLocaleDateString('pt-BR')}`
-        : PERIOD_LABELS[period].toLowerCase();
+const CHANNEL_COLUMNS: TableColumn<ChannelRow>[] = [
+    { label: 'Canal', render: ({ channel }) => channel },
+    ...rateColumns<ChannelRow>(),
+];
 
-const REPORT_EXPORT_FIELDS = [
-    { id: 'name', label: 'Nome', value: (record: ContactRecord) => record.name },
-    { id: 'phone', label: 'Telefone', value: (record: ContactRecord) => record.phone },
-    { id: 'email', label: 'E-mail', value: (record: ContactRecord) => record.email ?? '' },
-    { id: 'channel', label: 'Canal', value: (record: ContactRecord) => record.channel },
-    { id: 'status', label: 'Status', value: (record: ContactRecord) => record.status },
-    { id: 'response', label: 'Resposta', value: (record: ContactRecord) => record.response ?? '' },
-    { id: 'specialist', label: 'Especialista', value: (record: ContactRecord) => record.specialist ?? '' },
-    { id: 'responsible', label: 'Responsável', value: (record: ContactRecord) => record.responsible ?? '' },
-    { id: 'createdAt', label: 'Cadastro', value: (record: ContactRecord) => record.createdAt },
-    {
-        id: 'nextFollowUpAt',
-        label: 'Próximo retorno',
-        value: (record: ContactRecord) => record.nextFollowUpAt ?? '',
-    },
-] as const;
-type ExportField = (typeof REPORT_EXPORT_FIELDS)[number]['id'];
+const MESSAGE_TYPE_COLUMNS: TableColumn<MessageTypeRow>[] = [
+    { label: 'Tipo', render: ({ name }) => name },
+    ...rateColumns<MessageTypeRow>(),
+];
 
-const exportPeriodCsv = (records: ContactRecord[], range: DateRange, selectedFields: ExportField[]) => {
-    const fields = REPORT_EXPORT_FIELDS.filter(({ id }) => selectedFields.includes(id));
-    const rows = records
-        .filter(({ history }) =>
-            history.some(({ date }) => new Date(date) >= range.start && new Date(date) <= range.end),
-        )
-        .map((record) => fields.map(({ value }) => value(record)));
-    const csvCell = (value: string) => {
-        const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-        return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const csv = [fields.map(({ label }) => label), ...rows]
-        .map((row) => row.map(csvCell).join(';'))
-        .join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `relatorio-clientes-${toInputDate(range.start)}-${toInputDate(range.end)}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-};
+const SPECIALIST_COLUMNS: TableColumn<SpecialistRow>[] = [
+    { label: 'Especialista', render: ({ name }) => name },
+    { label: 'Encaminhados', render: ({ forwarded }) => forwarded },
+];
+
+const RESPONSIBLE_COLUMNS: TableColumn<ResponsibleRow>[] = [
+    { label: 'Responsável', render: ({ name }) => name },
+    { label: 'Clientes com proposta', render: ({ clients }) => clients },
+];
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const formatHour = (hour?: number) => (hour === undefined ? '—' : `${String(hour).padStart(2, '0')}:00`);
 
 export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
-    const [period, setPeriod] = useState<Period>('30d');
+    const [period, setPeriod] = useState<ReportPeriod>('30d');
     const [mode, setMode] = useState<SeriesMode>('acumulado');
-    const [exportFields, setExportFields] = useState<ExportField[]>(() =>
-        REPORT_EXPORT_FIELDS.map(({ id }) => id),
-    );
-    const [custom, setCustom] = useState(() => {
-        const range = getPresetRange('30d', records);
-        return { start: toInputDate(range.start), end: toInputDate(range.end) };
+    const [custom, setCustom] = useState<CustomRange>(() => {
+        const { start, end } = getPresetRange('30d', records);
+        return { start: toInputDate(start), end: toInputDate(end) };
     });
 
-    const range = useMemo<DateRange>(() => {
-        if (period !== 'personalizado') return getPresetRange(period, records);
-        const start = parseInputDate(custom.start);
-        const end = parseInputDate(custom.end, true);
-        return start <= end
-            ? { start, end }
-            : { start: parseInputDate(custom.end), end: parseInputDate(custom.start, true) };
-    }, [period, custom, records]);
+    const { range, summary, previousSummary, insights, notResponded, line, donut, bar } = useReport(
+        records,
+        period,
+        custom,
+        mode,
+    );
+    const label = describePeriod(period, range);
+    const { byChannel, byResponse } = summary;
+    const hasAnyContact = summary.clientsWithProposal + byChannel.noContact + byChannel.optOut > 0;
+    const busiestWeekday = insights.responseWeekdays[0];
 
-    const report = useMemo(() => {
-        const summary = buildSummary(records, range);
-        const periodLength = range.end.getTime() - range.start.getTime() + 1;
-        const previousEnd = new Date(range.start.getTime() - 1);
-        const previousStart = new Date(previousEnd.getTime() - periodLength + 1);
-        const previousSummary =
-            period === 'tudo' ? undefined : buildSummary(records, { start: previousStart, end: previousEnd });
-        const series = buildDailySeries(records, range);
-        const insights = buildOperationalInsights(records, range);
-        const { byChannel, byResponse } = summary;
-        const shape = (values: number[]) => (mode === 'acumulado' ? toCumulative(values) : values);
-
-        const notResponded = records
-            .filter(
-                ({ response, history }) =>
-                    response === 'Aguardando resposta' &&
-                    history.some(
-                        ({ type, date }) =>
-                            (type === 'whatsapp' || type === 'email') &&
-                            new Date(date) >= range.start &&
-                            new Date(date) <= range.end,
-                    ),
-            )
-            .map((record) => ({
-                record,
-                last: record.history.findLast(({ type }) => type === 'whatsapp' || type === 'email')!.date,
-            }))
-            .sort((a, b) => a.last.localeCompare(b.last));
-
-        return {
-            summary,
-            previousSummary,
-            insights,
-            notResponded,
-            line: buildLineOption(series.labels, [
-                { name: 'Clientes', data: shape(series.clients), color: '#101114' },
-                { name: 'Propostas', data: shape(series.proposals), color: '#D7141A' },
-                { name: 'Respostas', data: shape(series.responses), color: '#1B6E3C' },
-            ]),
-            donut: buildDonutOption(
-                [
-                    { name: 'WhatsApp', value: byChannel.whatsapp, color: '#D7141A' },
-                    { name: 'E-mail', value: byChannel.email, color: '#101114' },
-                    { name: 'Sem contato', value: byChannel.noContact, color: '#C9CCD3' },
-                    { name: 'Pediu para sair', value: byChannel.optOut, color: '#F28B8E' },
-                ].filter(({ value }) => value > 0),
-                `${summary.clientsWithProposal}\ncom proposta`,
+    const notRespondedColumns: TableColumn<NotRespondedItem>[] = [
+        {
+            label: 'Cliente',
+            render: ({ record }) => (
+                <LinkButton onClick={() => onOpenClient(record.id)}>{record.name}</LinkButton>
             ),
-            bar: buildBarOption(
-                [...CLIENT_RESPONSES],
-                CLIENT_RESPONSES.map((response) => byResponse[response]),
-                RESPONSE_COLORS,
-            ),
-        };
-    }, [records, range, mode, period]);
-
-    const { summary, previousSummary } = report;
-    const label = periodLabel(period, range);
-    const changeNote = (current: number, previous?: number) => {
-        if (previous === undefined) return undefined;
-        const delta = current - previous;
-        return `${delta > 0 ? '+' : ''}${delta} vs período anterior`;
-    };
-
-    const responseRateDelta = previousSummary
-        ? summary.responseRate - previousSummary.responseRate
-        : undefined;
-    const kpis: { label: string; value: number; icon: LucideIcon; tone: KpiTone; note?: string }[] = [
-        {
-            label: 'Clientes cadastrados',
-            value: summary.newClients,
-            icon: Users,
-            tone: 'dark',
-            note: changeNote(summary.newClients, previousSummary?.newClients),
         },
-        {
-            label: 'Propostas enviadas',
-            value: summary.proposalsSent,
-            icon: Send,
-            tone: 'red',
-            note: changeNote(summary.proposalsSent, previousSummary?.proposalsSent),
-        },
-        {
-            label: 'Responderam',
-            value: summary.responded,
-            icon: MessageSquareReply,
-            tone: 'green',
-            note: `${summary.responseRate}% de resposta${
-                responseRateDelta !== undefined
-                    ? ` · ${responseRateDelta > 0 ? '+' : ''}${responseRateDelta} p.p. vs anterior`
-                    : ''
-            }`,
-        },
-        {
-            label: 'Não responderam',
-            value: summary.notResponded,
-            icon: Clock3,
-            tone: 'amber',
-            note: changeNote(summary.notResponded, previousSummary?.notResponded),
-        },
+        { label: 'Telefone', render: ({ record }) => formatOptionalPhone(record.phone, 'Sem telefone') },
+        { label: 'Canal', render: ({ record }) => record.channel },
+        { label: 'Última proposta', render: ({ lastProposalAt }) => formatRelativeTime(lastProposalAt) },
     ];
 
     return (
         <>
             <Toolbar as="div" role="group" aria-label="Período do relatório">
-                <CalendarRange size={20} aria-hidden="true" />
-                {PRESETS.map((item) => (
-                    <Chip
-                        key={item}
-                        $active={period === item}
-                        aria-pressed={period === item}
-                        onClick={() => setPeriod(item)}
-                    >
-                        {item === 'personalizado' ? 'Personalizado' : PERIOD_LABELS[item]}
-                    </Chip>
-                ))}
-                {period === 'personalizado' && (
-                    <DateInputs>
-                        <label>
-                            De
-                            <input
-                                type="date"
-                                value={custom.start}
-                                onChange={({ target }) =>
-                                    target.value && setCustom({ ...custom, start: target.value })
-                                }
-                            />
-                        </label>
-                        <label>
-                            até
-                            <input
-                                type="date"
-                                value={custom.end}
-                                onChange={({ target }) =>
-                                    target.value && setCustom({ ...custom, end: target.value })
-                                }
-                            />
-                        </label>
-                    </DateInputs>
-                )}
-                <ExportOptions>
-                    <summary>Campos do CSV</summary>
-                    <div>
-                        {REPORT_EXPORT_FIELDS.map(({ id, label }) => (
-                            <label key={id}>
-                                <input
-                                    type="checkbox"
-                                    checked={exportFields.includes(id)}
-                                    onChange={({ target }) =>
-                                        setExportFields((fields) =>
-                                            target.checked
-                                                ? [...fields, id]
-                                                : fields.filter((field) => field !== id),
-                                        )
-                                    }
-                                />
-                                {label}
-                            </label>
-                        ))}
-                    </div>
-                </ExportOptions>
-                <Button
-                    $variant="secondary"
-                    onClick={() => exportPeriodCsv(records, range, exportFields)}
-                    disabled={records.length === 0 || exportFields.length === 0}
-                >
-                    <Download size={16} aria-hidden="true" />
-                    Exportar período (.csv)
-                </Button>
+                <PeriodFilter
+                    period={period}
+                    custom={custom}
+                    onPeriodChange={setPeriod}
+                    onCustomChange={setCustom}
+                />
+                <ExportCsvButton records={records} range={range} />
             </Toolbar>
 
-            <KpiGrid aria-label={`Indicadores: ${label}`}>
-                {kpis.map(({ label: kpiLabel, value, icon: Icon, tone, note }) => (
-                    <Kpi key={kpiLabel} $tone={tone}>
-                        <i aria-hidden="true">
-                            <Icon size={22} />
-                        </i>
-                        <div>
-                            <strong>{value.toLocaleString('pt-BR')}</strong>
-                            <span>{kpiLabel}</span>
-                            {note && <small>{note}</small>}
-                        </div>
-                    </Kpi>
-                ))}
-            </KpiGrid>
+            <ReportKpis summary={summary} previousSummary={previousSummary} periodLabel={label} />
 
             <Grid>
                 <Wide>
@@ -314,7 +115,7 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                         <CardHeader
                             titleId="report-evolution"
                             title={mode === 'acumulado' ? 'Evolução acumulada' : 'Evolução por dia'}
-                            subtitle={label.charAt(0).toUpperCase() + label.slice(1)}
+                            subtitle={capitalize(label)}
                             action={<ModeToggle value={mode} onChange={setMode} />}
                             icon={
                                 <IconTile $tone="soft">
@@ -323,7 +124,7 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                             }
                         />
                         <Chart
-                            option={report.line}
+                            option={line}
                             height={300}
                             ariaLabel={`Evolução por dia, ${label}: ${summary.newClients} clientes, ${summary.proposalsSent} propostas.`}
                         />
@@ -341,15 +142,14 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                             </IconTile>
                         }
                     />
-                    {summary.clientsWithProposal + summary.byChannel.noContact + summary.byChannel.optOut ===
-                    0 ? (
-                        <Empty>Nenhum contato neste período.</Empty>
-                    ) : (
+                    {hasAnyContact ? (
                         <Chart
-                            option={report.donut}
+                            option={donut}
                             height={280}
-                            ariaLabel={`Canais: ${summary.byChannel.whatsapp} por WhatsApp, ${summary.byChannel.email} por e-mail, ${summary.byChannel.noContact} sem contato.`}
+                            ariaLabel={`Canais: ${byChannel.whatsapp} por WhatsApp, ${byChannel.email} por e-mail, ${byChannel.noContact} sem contato.`}
                         />
+                    ) : (
+                        <Empty>Nenhum contato neste período.</Empty>
                     )}
                 </Card>
 
@@ -365,89 +165,33 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                         }
                     />
                     <Chart
-                        option={report.bar}
+                        option={bar}
                         height={280}
-                        ariaLabel={`Respostas: ${CLIENT_RESPONSES.map((r) => `${r} ${summary.byResponse[r]}`).join(', ')}.`}
+                        ariaLabel={`Respostas: ${CLIENT_RESPONSES.map((response) => `${response} ${byResponse[response]}`).join(', ')}.`}
                     />
                 </Card>
 
-                <Card aria-labelledby="report-channel-conversion">
-                    <CardHeader
-                        titleId="report-channel-conversion"
-                        title="Conversão por canal"
-                        subtitle="Clientes que responderam após receber proposta"
-                        icon={
-                            <IconTile $tone="soft">
-                                <MessageSquareReply size={22} aria-hidden="true" />
-                            </IconTile>
-                        }
-                    />
-                    {report.insights.channels.length === 0 ? (
-                        <Empty>Não há propostas neste período.</Empty>
-                    ) : (
-                        <Scroll>
-                            <Table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Canal</th>
-                                        <th scope="col">Clientes</th>
-                                        <th scope="col">Responderam</th>
-                                        <th scope="col">Taxa</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {report.insights.channels.map(({ channel, sent, responded, rate }) => (
-                                        <tr key={channel}>
-                                            <td>{channel}</td>
-                                            <td>{sent}</td>
-                                            <td>{responded}</td>
-                                            <td>{rate}%</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </Scroll>
-                    )}
-                </Card>
+                <ReportTableCard
+                    id="report-channel-conversion"
+                    title="Conversão por canal"
+                    subtitle="Clientes que responderam após receber proposta"
+                    icon={MessageSquareReply}
+                    emptyMessage="Não há propostas neste período."
+                    columns={CHANNEL_COLUMNS}
+                    rows={insights.channels}
+                    rowKey={({ channel }) => channel}
+                />
 
-                <Card aria-labelledby="report-message-type">
-                    <CardHeader
-                        titleId="report-message-type"
-                        title="Resultados por tipo de mensagem"
-                        subtitle="Primeiro contato, retorno e proposta por e-mail"
-                        icon={
-                            <IconTile $tone="soft">
-                                <Send size={22} aria-hidden="true" />
-                            </IconTile>
-                        }
-                    />
-                    {report.insights.messageTypes.length === 0 ? (
-                        <Empty>Não há mensagens enviadas neste período.</Empty>
-                    ) : (
-                        <Scroll>
-                            <Table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Tipo</th>
-                                        <th scope="col">Clientes</th>
-                                        <th scope="col">Responderam</th>
-                                        <th scope="col">Taxa</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {report.insights.messageTypes.map(({ name, sent, responded, rate }) => (
-                                        <tr key={name}>
-                                            <td>{name}</td>
-                                            <td>{sent}</td>
-                                            <td>{responded}</td>
-                                            <td>{rate}%</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </Scroll>
-                    )}
-                </Card>
+                <ReportTableCard
+                    id="report-message-type"
+                    title="Resultados por tipo de mensagem"
+                    subtitle="Primeiro contato, retorno e proposta por e-mail"
+                    icon={Send}
+                    emptyMessage="Não há mensagens enviadas neste período."
+                    columns={MESSAGE_TYPE_COLUMNS}
+                    rows={insights.messageTypes}
+                    rowKey={({ name }) => name}
+                />
 
                 <Card aria-labelledby="report-patterns">
                     <CardHeader
@@ -462,135 +206,49 @@ export const ReportsPage = ({ records, onOpenClient }: ReportsPageProps) => {
                     />
                     <p>
                         Dia com mais respostas:{' '}
-                        <strong>
-                            {report.insights.responseWeekdays[0]?.responses
-                                ? report.insights.responseWeekdays[0].name
-                                : '—'}
-                        </strong>
+                        <strong>{busiestWeekday?.responses ? busiestWeekday.name : '—'}</strong>
                     </p>
                     <p>
-                        Horário de maior volume:{' '}
-                        <strong>
-                            {report.insights.bestResponseHour === undefined
-                                ? '—'
-                                : `${String(report.insights.bestResponseHour).padStart(2, '0')}:00`}
-                        </strong>
+                        Horário de maior volume: <strong>{formatHour(insights.bestResponseHour)}</strong>
                     </p>
                 </Card>
 
-                <Card aria-labelledby="report-specialists">
-                    <CardHeader
-                        titleId="report-specialists"
-                        title="Encaminhamentos por especialista"
-                        subtitle="Encaminhamentos registrados no período"
-                        icon={
-                            <IconTile $tone="dark">
-                                <Users size={22} aria-hidden="true" />
-                            </IconTile>
-                        }
-                    />
-                    {report.insights.specialists.length === 0 ? (
-                        <Empty>Nenhum encaminhamento neste período.</Empty>
-                    ) : (
-                        <Scroll>
-                            <Table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Especialista</th>
-                                        <th scope="col">Encaminhados</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {report.insights.specialists.map(({ name, forwarded }) => (
-                                        <tr key={name}>
-                                            <td>{name}</td>
-                                            <td>{forwarded}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </Scroll>
-                    )}
-                </Card>
+                <ReportTableCard
+                    id="report-specialists"
+                    title="Encaminhamentos por especialista"
+                    subtitle="Encaminhamentos registrados no período"
+                    icon={Users}
+                    tone="dark"
+                    emptyMessage="Nenhum encaminhamento neste período."
+                    columns={SPECIALIST_COLUMNS}
+                    rows={insights.specialists}
+                    rowKey={({ name }) => name}
+                />
 
-                <Card aria-labelledby="report-responsibles">
-                    <CardHeader
-                        titleId="report-responsibles"
-                        title="Clientes por responsável"
-                        subtitle="Responsáveis atribuídos nos dados de cada cliente"
-                        icon={
-                            <IconTile $tone="dark">
-                                <Users size={22} aria-hidden="true" />
-                            </IconTile>
-                        }
-                    />
-                    {report.insights.responsibles.length === 0 ? (
-                        <Empty>Não há propostas neste período.</Empty>
-                    ) : (
-                        <Scroll>
-                            <Table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Responsável</th>
-                                        <th scope="col">Clientes com proposta</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {report.insights.responsibles.map(({ name, clients }) => (
-                                        <tr key={name}>
-                                            <td>{name}</td>
-                                            <td>{clients}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </Scroll>
-                    )}
-                </Card>
+                <ReportTableCard
+                    id="report-responsibles"
+                    title="Clientes por responsável"
+                    subtitle="Responsáveis atribuídos nos dados de cada cliente"
+                    icon={Users}
+                    tone="dark"
+                    emptyMessage="Não há propostas neste período."
+                    columns={RESPONSIBLE_COLUMNS}
+                    rows={insights.responsibles}
+                    rowKey={({ name }) => name}
+                />
 
                 <Wide>
-                    <Card aria-labelledby="report-pending">
-                        <CardHeader
-                            titleId="report-pending"
-                            title="Clientes que não responderam"
-                            subtitle="Do contato mais antigo para o mais recente"
-                            icon={
-                                <IconTile $tone="dark">
-                                    <Clock3 size={22} aria-hidden="true" />
-                                </IconTile>
-                            }
-                        />
-                        {report.notResponded.length === 0 ? (
-                            <Empty>Ninguém aguardando resposta neste período.</Empty>
-                        ) : (
-                            <Scroll>
-                                <Table>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Cliente</th>
-                                            <th scope="col">Telefone</th>
-                                            <th scope="col">Canal</th>
-                                            <th scope="col">Última proposta</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {report.notResponded.slice(0, 20).map(({ record, last }) => (
-                                            <tr key={record.id}>
-                                                <td>
-                                                    <LinkButton onClick={() => onOpenClient(record.id)}>
-                                                        {record.name}
-                                                    </LinkButton>
-                                                </td>
-                                                <td>{formatNormalizedPhone(record.phone)}</td>
-                                                <td>{record.channel}</td>
-                                                <td>{formatRelativeTime(last)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </Scroll>
-                        )}
-                    </Card>
+                    <ReportTableCard
+                        id="report-pending"
+                        title="Clientes que não responderam"
+                        subtitle="Do contato mais antigo para o mais recente"
+                        icon={Clock3}
+                        tone="dark"
+                        emptyMessage="Ninguém aguardando resposta neste período."
+                        columns={notRespondedColumns}
+                        rows={notResponded.slice(0, MAX_NOT_RESPONDED_ROWS)}
+                        rowKey={({ record }) => record.id}
+                    />
                 </Wide>
             </Grid>
         </>

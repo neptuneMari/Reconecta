@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { writeSpreadsheet } from '../services/spreadsheet';
+import { loadHandle } from '../services/handleStorage';
+import { supportsFileSystemAccess, writeSpreadsheet } from '../services/spreadsheet';
 import { makeRecord } from '../test/factories';
 import type { ContactRecord } from '../types/contact';
 import { useSpreadsheet } from './useSpreadsheet';
@@ -9,7 +10,7 @@ import { useSpreadsheet } from './useSpreadsheet';
 const fakeHandle = { name: 'clientes.xlsx' } as FileSystemFileHandle;
 
 vi.mock('../services/spreadsheet', () => ({
-    supportsFileSystemAccess: () => false,
+    supportsFileSystemAccess: vi.fn(() => false),
     pickNewSpreadsheet: vi.fn(async () => fakeHandle),
     pickExistingSpreadsheet: vi.fn(),
     readSpreadsheet: vi.fn(async () => []),
@@ -26,6 +27,8 @@ vi.mock('../services/handleStorage', () => ({
 }));
 
 const write = vi.mocked(writeSpreadsheet);
+const supports = vi.mocked(supportsFileSystemAccess);
+const load = vi.mocked(loadHandle);
 
 const deferredWrite = () => {
     let finish!: () => void;
@@ -49,7 +52,11 @@ describe('useSpreadsheet', () => {
         write.mockReset();
         write.mockResolvedValue(undefined);
     });
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+        vi.useRealTimers();
+        supports.mockReturnValue(false);
+        load.mockClear();
+    });
 
     it('junta mudanças seguidas em uma gravação só', async () => {
         const { result, rerender } = await setup();
@@ -110,5 +117,42 @@ describe('useSpreadsheet', () => {
         await act(() => vi.advanceTimersByTimeAsync(400));
 
         expect(result.current.status).toBe('error');
+    });
+
+    it('não grava a planilha enquanto os clientes ainda não carregaram', async () => {
+        const hook = renderHook(
+            ({ records, isReady }) => useSpreadsheet({ records, isReady, onImport: () => undefined }),
+            { initialProps: { records: [] as ContactRecord[], isReady: false } },
+        );
+        await act(() => hook.result.current.connectNew());
+
+        await act(() => vi.advanceTimersByTimeAsync(1000));
+        expect(write).not.toHaveBeenCalled();
+
+        const loaded = list('A', 'B');
+        hook.rerender({ records: loaded, isReady: true });
+        await act(() => vi.advanceTimersByTimeAsync(400));
+
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(write).toHaveBeenCalledWith(fakeHandle, loaded);
+    });
+
+    it('só reconecta a planilha lembrada depois que os clientes carregaram', async () => {
+        supports.mockReturnValue(true);
+        load.mockResolvedValueOnce(fakeHandle);
+        const onImport = vi.fn();
+
+        const hook = renderHook(({ isReady }) => useSpreadsheet({ records: list('A'), isReady, onImport }), {
+            initialProps: { isReady: false },
+        });
+        await act(() => vi.advanceTimersByTimeAsync(1000));
+        expect(load).not.toHaveBeenCalled();
+
+        hook.rerender({ isReady: true });
+        await act(() => vi.advanceTimersByTimeAsync(0));
+
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(onImport).toHaveBeenCalledTimes(1);
+        expect(hook.result.current.fileName).toBe('clientes.xlsx');
     });
 });

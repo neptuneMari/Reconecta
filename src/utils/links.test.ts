@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../config';
-import { buildEmailComposeLink, buildWhatsAppLink, isValidEmail, renderProposal } from './links';
+import {
+    buildEmailComposeLink,
+    buildEmailHtml,
+    buildWhatsAppLink,
+    isValidEmail,
+    renderProposal,
+} from './links';
 
 describe('buildWhatsAppLink', () => {
     it('sem mensagem, abre só a conversa (para conferir o número)', () => {
@@ -81,5 +87,52 @@ describe('renderProposal com nome e telefone', () => {
 
         expect(body).not.toContain('WhatsApp');
         expect(body).not.toMatch(/\n{3,}/);
+    });
+});
+
+describe('assinatura do e-mail padrão', () => {
+    const [proposal] = DEFAULT_SETTINGS.proposals;
+
+    it('termina com o telefone das configurações', () => {
+        const { body } = renderProposal(
+            proposal,
+            { ...DEFAULT_SETTINGS.company, contactPhone: '5511987654321' },
+            'ana',
+        );
+        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.\nTelefone e WhatsApp: (11) 98765-4321')).toBe(
+            true,
+        );
+    });
+
+    it('sem telefone nas configurações, a linha some (sem "Telefone e WhatsApp:" vazio)', () => {
+        const { body } = renderProposal(proposal, { ...DEFAULT_SETTINGS.company, contactPhone: '' }, 'ana');
+        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.')).toBe(true);
+        expect(body).not.toContain('Telefone e WhatsApp');
+    });
+});
+
+describe('e-mail com "Venngo" em negrito', () => {
+    it('deixa em negrito só a primeira vez que o nome aparece, no começo', () => {
+        const html = buildEmailHtml('falo em nome da Venngo.\n\nAtendimento | Venngo Gestão', 'Venngo');
+        expect(html).toBe('falo em nome da <b>Venngo</b>.<br><br>Atendimento | Venngo Gestão');
+    });
+
+    it('não deixa o texto virar código (protege < > & e aspas)', () => {
+        expect(buildEmailHtml('Ana <ana@email.com> & "Venngo"', 'Venngo')).toBe(
+            'Ana &lt;ana@email.com&gt; &amp; &quot;<b>Venngo</b>&quot;',
+        );
+    });
+
+    it('sem corpo, o link abre só com destinatário e assunto', () => {
+        const url = buildEmailComposeLink('ana@email.com', { subject: 'Assunto', body: '' }, 'gmail');
+        expect(url).not.toContain('body=');
+        expect(url).toContain('su=Assunto');
+    });
+});
+
+describe('link do app de e-mail (mailto)', () => {
+    it('codifica o endereço, como nos links do Gmail e do Outlook', () => {
+        const url = buildEmailComposeLink('ana+teste@email.com', { subject: 'Oi', body: '' }, 'app');
+        expect(url.startsWith('mailto:ana%2Bteste%40email.com?')).toBe(true);
     });
 });

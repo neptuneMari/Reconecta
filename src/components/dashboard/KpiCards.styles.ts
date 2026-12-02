@@ -48,13 +48,13 @@ export const Icon = styled.span<{ $background: string; $color: string }>`
 
 export const Value = styled.strong`
     display: block;
-    font-size: 1.85rem;
+    font-size: ${({ theme }) => theme.fontSize.xl};
     font-weight: 800;
     line-height: 1.1;
 `;
 
 export const Label = styled.span`
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;
 
@@ -71,7 +71,7 @@ export const Trend = styled.p<{ $up: boolean }>`
     align-items: center;
     gap: 2px;
     margin: 0;
-    font-size: 0.8rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 700;
     color: ${({ theme, $up }) => ($up ? theme.colors.success : theme.colors.muted)};
 
@@ -79,6 +79,10 @@ export const Trend = styled.p<{ $up: boolean }>`
         font-weight: 500;
         color: ${({ theme }) => theme.colors.muted};
         margin-left: 4px;
+    }
+
+    span:not(:only-child) {
+        white-space: nowrap;
     }
 `;
 

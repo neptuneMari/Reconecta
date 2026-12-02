@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { Card, CardHeader, IconTile } from '../ui/Card';
 import { Notice } from '../ui/Notice';
 import { Dropzone, Summary, TableWrapper, Table, Actions, IconLine } from './ImportCard.styles';
+import { theme } from '../../styles/theme';
 
 interface ImportCardProps {
     records: ContactRecord[];
@@ -120,7 +121,7 @@ export const ImportCard = ({ records, onConfirm }: ImportCardProps) => {
                     {preview.issues.length > 0 ? (
                         <>
                             <IconLine>
-                                <AlertTriangle size={16} color="#8A5A00" aria-hidden="true" />
+                                <AlertTriangle size={16} color={theme.colors.warning} aria-hidden="true" />
                                 Linhas que não serão importadas:
                             </IconLine>
                             <TableWrapper>
@@ -129,7 +130,7 @@ export const ImportCard = ({ records, onConfirm }: ImportCardProps) => {
                                         <tr>
                                             <th scope="col">Linha</th>
                                             <th scope="col">Nome</th>
-                                            <th scope="col">Telefone</th>
+                                            <th scope="col">Telefone ou e-mail</th>
                                             <th scope="col">Problema</th>
                                         </tr>
                                     </thead>
@@ -148,7 +149,7 @@ export const ImportCard = ({ records, onConfirm }: ImportCardProps) => {
                         </>
                     ) : (
                         <IconLine>
-                            <CheckCircle2 size={16} color="#1B6E3C" aria-hidden="true" />
+                            <CheckCircle2 size={16} color={theme.colors.success} aria-hidden="true" />
                             Nenhum erro ou duplicado encontrado.
                         </IconLine>
                     )}

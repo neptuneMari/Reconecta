@@ -91,16 +91,27 @@ Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a 
 
 ```mermaid
 flowchart LR
-    A[Nome] --> B[Telefone]
-    B --> C{Verificar no<br/>WhatsApp}
+    A[Nome] --> B{Telefone<br/>ou e-mail?}
+    B -- telefone --> C{Verificar no<br/>WhatsApp}
+    B -- só tenho o e-mail --> E
     C -- abriu a conversa --> D[Escolher a mensagem<br/>e enviar]
     C -- número inválido --> E[Enviar a proposta<br/>por e-mail]
     D --> F[Contato registrado]
     E --> F
 ```
 
-Comece pela página **Início**. Digite o **nome**, depois o **telefone**, e clique em
-**Verificar no WhatsApp**. A conversa abre vazia, só para você ver se o número existe.
+Comece pela página **Início**, no cartão **Novo contato**. À esquerda fica a ficha do cliente;
+à direita, a mensagem. Preencha o **nome** e o **telefone** e clique em **Verificar no
+WhatsApp**. A conversa abre vazia, só para você ver se o número existe, e a mensagem pronta
+aparece ao lado. Precisa corrigir algo? Clique em **Alterar dados**.
+
+> [!NOTE]
+> Por que abrir o WhatsApp para conferir? Porque o WhatsApp não permite que sites perguntem se
+> um número tem conta. Ferramentas que prometem fazer isso vão contra as regras do WhatsApp e
+> podem fazer o número ser bloqueado.
+
+**Só tem o e-mail do cliente?** Deixe o telefone em branco, preencha o e-mail e clique em
+**Enviar por e-mail**. O cliente fica cadastrado só com o e-mail.
 
 **Se a conversa abriu**, a ferramenta mostra uma mensagem pronta. Não gostou do texto? Clique em
 **Gerar outra versão** quantas vezes quiser. Quando achar a certa, clique em **Usar este texto no
@@ -108,23 +119,29 @@ WhatsApp**, aperte _Enviar_ lá no WhatsApp e volte para clicar em **Mensagem en
 <kbd>Enter</kbd> faz esses dois passos, um de cada vez.) Daí em diante, a conversa é com você.
 
 **Se apareceu "número inválido"**, clique em **Sem WhatsApp → e-mail** (ou aperte <kbd>E</kbd>),
-digite o e-mail do cliente e clique em **Abrir e-mail com a proposta**. Envie e confirme em
+digite o e-mail do cliente e clique em **Abrir e-mail com a proposta**. O e-mail abre com o
+destinatário e o assunto, e o texto da proposta já fica copiado, com o nome da empresa em
+negrito: clique no corpo do e-mail e aperte <kbd>Ctrl</kbd> + <kbd>V</kbd>. Envie e confirme em
 **E-mail enviado**.
 
-Se o telefone já estiver cadastrado, não tem problema: o novo contato entra no histórico da
-mesma pessoa, sem criar um cadastro duplicado.
+Depois de registrar, a ficha fica limpa para o próximo cliente, e um aviso no rodapé confirma o
+registro. Registrou errado? Clique em **Desfazer** nesse aviso, que fica alguns segundos na tela.
+
+Se o telefone ou o e-mail já estiver cadastrado, não tem problema: o novo contato entra no
+histórico da mesma pessoa, sem criar um cadastro duplicado.
 
 ### Trabalhando uma lista inteira
 
 Tem uma lista grande? Em **Planilhas**, clique em **Baixar modelo de importação**, preencha com
-nome e telefone (o e-mail é opcional) e arraste o arquivo para **Importar clientes**.
+o nome e o telefone, o e-mail ou os dois, e arraste o arquivo para **Importar clientes**.
 
-Antes de importar, a ferramenta mostra o que ficou de fora e por quê: telefones inválidos,
-nomes em branco, números repetidos, gente que já está cadastrada e quem pediu para não ser
-mais contatado. O resto entra como **Pendente**.
+Antes de importar, a ferramenta mostra o que ficou de fora e por quê: telefones ou e-mails
+inválidos, nomes em branco, linhas sem telefone e sem e-mail, repetidos, gente que já está
+cadastrada e quem pediu para não ser mais contatado. O resto entra como **Pendente**.
 
 Depois, na página **Início**, clique em **Contatar pendentes em sequência**. A ferramenta abre um
-cliente depois do outro, do mais antigo para o mais novo, já com nome e telefone preenchidos.
+cliente depois do outro, do mais antigo para o mais novo, já com os dados preenchidos (quem só
+tem e-mail vai direto para o envio por e-mail).
 Uma barrinha mostra em que ponto você está ("cliente 3 de 20"). Dá para **pular** alguém (ele
 continua na lista) ou **sair da fila** a qualquer momento.
 
@@ -214,7 +231,7 @@ cliente · Observações · Especialista · Responsável · Próximo retorno
 Toda mensagem traz uma forma simples de o cliente dizer que não quer mais ser contatado.
 Quando isso acontece, abra o cliente em **Clientes** e clique em **Bloquear**. Ele passa a
 aparecer como **Não deseja contato**, e a ferramenta não deixa mais ninguém enviar mensagem
-para aquele número, nem sem querer.
+para aquele número ou e-mail, nem sem querer. Isso vale também na importação de planilhas.
 
 Se o computador for compartilhado, use **Configurações → Privacidade → Limpar dados** ao
 terminar. Na mesma tela dá para baixar uma cópia de segurança, e a ferramenta lembra você se já
@@ -252,9 +269,11 @@ npm run build     # gera dist/index.html, um arquivo único que abre com dois cl
 
 React 19 com TypeScript e styled-components, empacotado pelo Vite. O
 `vite-plugin-singlefile` junta tudo em um único `.html`, o que permite usar a ferramenta até
-sem internet. Os gráficos são do ECharts (importado por partes, para ficar leve), as planilhas
-são lidas e gravadas com o ExcelJS, e o visual usa ícones Lucide e a fonte Inter. Os testes
-rodam no Vitest com a Testing Library.
+sem internet. Os clientes ficam no IndexedDB do navegador, pelo Dexie. Os gráficos são do
+ECharts (importado por partes, para ficar leve), as planilhas são lidas e gravadas com o
+ExcelJS, em segundo plano (Web Worker) para a tela não travar com listas grandes, e o visual
+usa ícones Lucide e a fonte Inter. Os testes rodam no Vitest com a Testing Library e o
+fake-indexeddb.
 
 ### Como o código está organizado
 
@@ -263,8 +282,13 @@ Algumas combinações que seguimos:
 - As regras de negócio ficam em `utils/`, como **funções puras**, e cada arquivo tem o seu
   `.test.ts` ao lado.
 - Cada componente `X.tsx` tem os estilos em `X.styles.ts`, na mesma pasta.
-- Não há backend: os dados vivem no `localStorage` e no IndexedDB do navegador, e na planilha
-  conectada.
+- Não há backend. Os clientes vivem no IndexedDB (banco `venngo-contatos-clientes`), as
+  configurações e o histórico de importações no `localStorage`, e tudo é copiado para a
+  planilha conectada.
+- Mudou a estrutura do banco? Crie uma nova `database.version(n)` em `services/database.ts`.
+  Nunca edite uma versão que já foi publicada.
+- Um cliente é identificado pelo telefone ou, se não tiver, pelo e-mail (`getContactKey`, em
+  `utils/records.ts`).
 
 <details>
 <summary>Ver a árvore de pastas</summary>
@@ -286,21 +310,24 @@ src/
 │   └── phone.ts, links.ts, search.ts, format.ts
 ├── services/
 │   ├── spreadsheet/           Excel: excel.ts (comum), controlSheet.ts (planilha de controle),
-│   │                          importSheet.ts (modelo e importação), files.ts (abrir, gravar, baixar)
-│   ├── handleStorage.ts       lembrar a planilha (IndexedDB)
-│   └── storageHealth.ts       aviso quando o navegador não consegue salvar
+│   │                          importSheet.ts (modelo e importação), files.ts (abrir, gravar, baixar),
+│   │                          controlSheet.worker.ts (gera a planilha em segundo plano)
+│   ├── database.ts            banco dos clientes (IndexedDB com Dexie)
+│   ├── legacyMigration.ts     leva os clientes do localStorage antigo para o banco
+│   ├── handleStorage.ts       lembrar a planilha (IndexedDB, banco separado)
+│   └── storageHealth.ts       aviso quando o navegador não consegue salvar ou ler
 ├── hooks/                     useStoredState, useContactRecords, useContactQueue (filas),
 │                              useContactFlow, useSpreadsheet, useImportHistory, useKeyDown, useSavedFlag
 ├── components/                cada componente X.tsx tem os estilos em X.styles.ts
 │   ├── layout/                Sidebar, Topbar, NotificationsMenu, avisos do topo
 │   ├── pages/                 Home, Clients, Spreadsheets, Reports, Settings
 │   ├── dashboard/             Hero, QuickActions, KpiCards, EvolutionChart, ActivityFeed, QueueCard, QueueBar
-│   ├── flow/                  ContactFlow e as telas do cadastro (steps/)
+│   ├── flow/                  ContactFlow: ficha do cliente (ClientForm) e painéis de WhatsApp e e-mail (steps/)
 │   ├── clients/               ClientDetail, ContactList, ContactListItem
 │   ├── spreadsheets/          ImportCard, SpreadsheetPanel
 │   ├── settings/              formulários de cada aba e DataPanel
 │   ├── charts/                Chart (embrulho do ECharts), chartOptions, ModeToggle
-│   └── ui/                    peças básicas: Button, TextField, Card, Badge, Avatar, EventIcon, Stepper...
+│   └── ui/                    peças básicas: Button, TextField, Card, Badge, Avatar, EventIcon, UndoToast...
 └── styles/                    tema (vermelho, preto e branco) e estilos globais
 ```
 

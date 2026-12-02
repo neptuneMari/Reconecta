@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import styled, { css } from 'styled-components';
 
-const FLOW_STEPS = ['Nome', 'Telefone', 'Envio', 'Concluído'] as const;
+const FLOW_STEPS = ['Identificação', 'Contato', 'Envio'] as const;
 
 type StepState = 'done' | 'current' | 'upcoming';
 
@@ -47,11 +47,11 @@ const Step = styled.div`
 const circleStyles = {
     done: css`
         background: ${({ theme }) => theme.colors.ink};
-        color: #fff;
+        color: ${({ theme }) => theme.colors.inverse};
     `,
     current: css`
         background: ${({ theme }) => theme.colors.primary};
-        color: #fff;
+        color: ${({ theme }) => theme.colors.inverse};
         box-shadow: 0 0 0 5px ${({ theme }) => theme.colors.primarySoft};
     `,
     upcoming: css`
@@ -68,14 +68,14 @@ const Circle = styled.span<{ $state: StepState }>`
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 700;
 
     ${({ $state }) => circleStyles[$state]}
 `;
 
 const Label = styled.span<{ $state: StepState }>`
-    font-size: 0.8rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: ${({ $state }) => ($state === 'current' ? 700 : 500)};
     color: ${({ theme, $state }) => ($state === 'upcoming' ? theme.colors.muted : theme.colors.text)};
 
@@ -85,7 +85,7 @@ const Label = styled.span<{ $state: StepState }>`
 `;
 
 const getState = (index: number, current: number): StepState => {
-    if (index < current || current >= FLOW_STEPS.length) return 'done';
+    if (index < current || current > FLOW_STEPS.length) return 'done';
     return index === current ? 'current' : 'upcoming';
 };
 

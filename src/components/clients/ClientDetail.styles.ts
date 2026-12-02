@@ -9,13 +9,13 @@ export const Header = styled.div`
 
     h2 {
         margin: 0 0 2px;
-        font-size: 1.25rem;
+        font-size: ${({ theme }) => theme.fontSize.lg};
     }
 
     p {
         margin: 0;
         color: ${({ theme }) => theme.colors.muted};
-        font-size: 0.9rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         overflow-wrap: anywhere;
     }
 `;
@@ -35,7 +35,7 @@ export const Actions = styled.div`
     button {
         min-height: 38px;
         padding: 6px 12px;
-        font-size: 0.875rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 
     button:first-child {
@@ -64,7 +64,7 @@ export const SummaryItem = styled.div`
 
     span {
         color: ${({ theme }) => theme.colors.muted};
-        font-size: 0.72rem;
+        font-size: ${({ theme }) => theme.fontSize.xs};
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
@@ -72,7 +72,7 @@ export const SummaryItem = styled.div`
     strong {
         margin-top: 4px;
         overflow-wrap: anywhere;
-        font-size: 0.84rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 `;
 
@@ -82,7 +82,7 @@ export const Section = styled.section`
 
     h3 {
         margin: 0 0 10px;
-        font-size: 0.95rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 `;
 
@@ -96,10 +96,10 @@ export const Chip = styled.button<{ $active: boolean }>`
     min-height: 34px;
     padding: 4px 12px;
     border: 1px solid ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border)};
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.surface)};
-    color: ${({ theme, $active }) => ($active ? '#fff' : theme.colors.text)};
-    font-size: 0.8rem;
+    color: ${({ theme, $active }) => ($active ? theme.colors.inverse : theme.colors.text)};
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 600;
     cursor: pointer;
 
@@ -116,7 +116,7 @@ export const Textarea = styled.textarea`
     border: 1.5px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.sm};
     font: inherit;
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     resize: vertical;
 
     &:focus {
@@ -154,18 +154,18 @@ export const Timeline = styled.ol`
 
     strong {
         display: block;
-        font-size: 0.875rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         font-weight: 600;
     }
 
     time {
-        font-size: 0.75rem;
+        font-size: ${({ theme }) => theme.fontSize.xs};
         color: ${({ theme }) => theme.colors.muted};
     }
 
     details {
         margin-top: 6px;
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 
     summary {
@@ -184,6 +184,6 @@ export const Timeline = styled.ol`
 
 export const Muted = styled.p`
     margin: 0;
-    font-size: 0.85rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;

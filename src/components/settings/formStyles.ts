@@ -16,7 +16,7 @@ export const FieldGroup = styled.div`
     }
 
     small {
-        font-size: 0.85rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
     }
 `;
@@ -28,7 +28,7 @@ export const Textarea = styled.textarea<{ $hasError?: boolean }>`
     border: 1.5px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
     border-radius: ${({ theme }) => theme.radius.sm};
     font: inherit;
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     line-height: 1.5;
     resize: vertical;
 
@@ -63,7 +63,7 @@ export const FormActions = styled.div`
 
 export const Saved = styled.span`
     margin-right: auto;
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 600;
     color: ${({ theme }) => theme.colors.success};
 `;
@@ -78,7 +78,7 @@ export const Preview = styled.pre`
     border-radius: ${({ theme }) => theme.radius.sm};
     background: #efeae2;
     font-family: inherit;
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     white-space: pre-wrap;
 `;
 
@@ -91,7 +91,7 @@ export const Placeholders = styled.ul`
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme }) => theme.colors.background};
     list-style: none;
-    font-size: 0.8rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 
     code {

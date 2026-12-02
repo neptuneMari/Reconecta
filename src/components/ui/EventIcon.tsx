@@ -11,16 +11,17 @@ import {
 } from 'lucide-react';
 import styled from 'styled-components';
 import type { ContactEventType } from '../../types/contact';
+import { theme } from '../../styles/theme';
 
 const EVENT_STYLES: Record<ContactEventType, { icon: LucideIcon; background: string; color: string }> = {
-    cadastro: { icon: UserPlus, background: '#ECEDF0', color: '#101114' },
-    importacao: { icon: FileSpreadsheet, background: '#E8F5EE', color: '#1D6F42' },
-    whatsapp: { icon: MessageCircle, background: '#E3F5EA', color: '#128C4A' },
-    email: { icon: Mail, background: '#FDECEC', color: '#D7141A' },
-    'sem-contato': { icon: XCircle, background: '#F3F4F6', color: '#5E6370' },
-    resposta: { icon: MessageSquareReply, background: '#FFF4D6', color: '#8A5A00' },
-    edicao: { icon: PencilLine, background: '#F3F4F6', color: '#5E6370' },
-    bloqueio: { icon: Ban, background: '#FDECEC', color: '#B3261E' },
+    cadastro: { icon: UserPlus, background: '#ECEDF0', color: theme.colors.ink },
+    importacao: { icon: FileSpreadsheet, background: '#E8F5EE', color: theme.colors.excel },
+    whatsapp: { icon: MessageCircle, background: theme.colors.successBg, color: theme.colors.whatsapp },
+    email: { icon: Mail, background: theme.colors.primarySoft, color: theme.colors.primary },
+    'sem-contato': { icon: XCircle, background: '#F3F4F6', color: theme.colors.muted },
+    resposta: { icon: MessageSquareReply, background: theme.colors.warningBg, color: theme.colors.warning },
+    edicao: { icon: PencilLine, background: '#F3F4F6', color: theme.colors.muted },
+    bloqueio: { icon: Ban, background: theme.colors.primarySoft, color: '#B3261E' },
 };
 
 const Circle = styled.span<{ $background: string; $color: string }>`

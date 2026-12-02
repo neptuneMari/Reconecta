@@ -18,14 +18,14 @@ const Header = styled.div`
 
     h2 {
         margin: 0;
-        font-size: 1.05rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
         font-weight: 700;
         white-space: nowrap;
     }
 
     p {
         margin: 2px 0 0;
-        font-size: 0.875rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
     }
 `;
@@ -41,7 +41,7 @@ export const IconTile = styled.span<{ $tone?: 'red' | 'green' | 'dark' | 'soft' 
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $tone = 'soft' }) =>
         ({
             red: theme.colors.primary,
@@ -49,7 +49,7 @@ export const IconTile = styled.span<{ $tone?: 'red' | 'green' | 'dark' | 'soft' 
             dark: theme.colors.ink,
             soft: theme.colors.primarySoft,
         })[$tone]};
-    color: ${({ theme, $tone = 'soft' }) => ($tone === 'soft' ? theme.colors.primary : '#fff')};
+    color: ${({ theme, $tone = 'soft' }) => ($tone === 'soft' ? theme.colors.primary : theme.colors.inverse)};
 `;
 
 interface CardHeaderProps {

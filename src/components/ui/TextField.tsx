@@ -17,7 +17,7 @@ const Field = styled.div`
 
 const Label = styled.label`
     font-weight: 700;
-    font-size: 1rem;
+    font-size: ${({ theme }) => theme.fontSize.md};
 `;
 
 const InputWrapper = styled.div`
@@ -40,7 +40,7 @@ const Input = styled.input<{ $hasError: boolean; $hasIcon: boolean }>`
     padding: 12px 14px 12px ${({ $hasIcon }) => ($hasIcon ? '44px' : '14px')};
     border: 1.5px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
     border-radius: ${({ theme }) => theme.radius.sm};
-    font-size: 1rem;
+    font-size: ${({ theme }) => theme.fontSize.md};
     color: ${({ theme }) => theme.colors.text};
     background: ${({ theme }) => theme.colors.surface};
     transition:
@@ -62,7 +62,7 @@ const Hint = styled.small<{ $isError?: boolean }>`
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.85rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme, $isError }) => ($isError ? theme.colors.danger : theme.colors.muted)};
 `;
 

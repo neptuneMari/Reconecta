@@ -1,6 +1,7 @@
 import { ArrowRight, FileSpreadsheet, Mail, MessageCircle, Rocket } from 'lucide-react';
 import { useSettings } from '../../context/useSettings';
 import { Banner, Content, Highlight, Cta, Illustration, Tile } from './Hero.styles';
+import { theme } from '../../styles/theme';
 
 interface HeroProps {
     onStart: () => void;
@@ -27,13 +28,13 @@ export const Hero = ({ onStart }: HeroProps) => {
             </Content>
 
             <Illustration aria-hidden="true">
-                <Tile $color="#128C4A">
+                <Tile $color={theme.colors.whatsapp}>
                     <MessageCircle size={34} />
                 </Tile>
-                <Tile $color="#D7141A">
+                <Tile $color={theme.colors.primary}>
                     <Mail size={34} />
                 </Tile>
-                <Tile $color="#1D6F42">
+                <Tile $color={theme.colors.excel}>
                     <FileSpreadsheet size={34} />
                 </Tile>
             </Illustration>

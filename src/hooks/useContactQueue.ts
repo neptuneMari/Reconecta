@@ -34,7 +34,7 @@ export const useContactQueue = (
         const [next] = listFor(kind, passedIds);
         setQueue(next ? { kind, currentId: next.id, passedIds } : null);
         setFinished(next ? null : { kind, count: passedIds.size });
-        onOpen(next && { name: next.name, phone: next.phone });
+        onOpen(next && { name: next.name, phone: next.phone, email: next.email });
     };
 
     const passed = new Set(queue ? [...queue.passedIds, queue.currentId] : []);

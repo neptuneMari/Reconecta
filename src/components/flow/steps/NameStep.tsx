@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, RotateCcw, User } from 'lucide-react';
+import { ArrowRight, User } from 'lucide-react';
 import { formatPersonName } from '../../../utils/messages';
 import { Button, ButtonRow } from '../../ui/Button';
-import { StepCard } from '../../ui/StepCard';
 import { TextField } from '../../ui/TextField';
+import { FlowPanel } from './FlowPanel';
 
 interface NameStepProps {
     initialName: string;
     onSubmit: (name: string) => void;
 }
+
+const MIN_NAME_LENGTH = 2;
 
 export const NameStep = ({ initialName, onSubmit }: NameStepProps) => {
     const [name, setName] = useState(initialName);
@@ -16,18 +18,18 @@ export const NameStep = ({ initialName, onSubmit }: NameStepProps) => {
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const formatted = formatPersonName(name);
+        const formattedName = formatPersonName(name);
 
-        if (formatted.length < 2) {
+        if (formattedName.length < MIN_NAME_LENGTH) {
             setError('Digite o nome do cliente.');
             return;
         }
 
-        onSubmit(formatted);
+        onSubmit(formattedName);
     };
 
     return (
-        <StepCard step={1} title="Qual é o nome do cliente?">
+        <FlowPanel title="Qual é o nome do cliente?" autoFocusTitle={false}>
             <form onSubmit={handleSubmit} noValidate>
                 <TextField
                     label="Nome completo"
@@ -44,23 +46,12 @@ export const NameStep = ({ initialName, onSubmit }: NameStepProps) => {
                     autoFocus
                 />
                 <ButtonRow>
-                    <Button
-                        $variant="secondary"
-                        onClick={() => {
-                            setName('');
-                            setError(undefined);
-                        }}
-                        disabled={!name}
-                    >
-                        <RotateCcw size={18} aria-hidden="true" />
-                        Limpar
-                    </Button>
                     <Button type="submit" $size="lg">
                         Continuar
                         <ArrowRight size={20} aria-hidden="true" />
                     </Button>
                 </ButtonRow>
             </form>
-        </StepCard>
+        </FlowPanel>
     );
 };

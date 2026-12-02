@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { useSettings } from '../../context/useSettings';
 import { useKeyDown } from '../../hooks/useKeyDown';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { theme } from '../../styles/theme';
 import type { AppNotification, NotificationTarget } from '../../utils/notifications';
 import { getInitials } from '../../utils/format';
 import { NotificationsMenu } from './NotificationsMenu';
@@ -17,6 +19,7 @@ interface TopbarProps {
 }
 
 export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: TopbarProps) => {
+    const isPhone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const inputRef = useRef<HTMLInputElement>(null);
     const { company } = useSettings().settings;
     const userName = company.senderName.trim() || `Equipe ${company.name}`;
@@ -36,7 +39,7 @@ export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: To
                     type="search"
                     value={query}
                     onChange={({ target }) => onQueryChange(target.value)}
-                    placeholder="Buscar clientes, e-mails ou telefones…"
+                    placeholder={isPhone ? 'Buscar' : 'Buscar clientes, e-mails ou telefones…'}
                     aria-label="Buscar clientes"
                 />
                 {query ? (

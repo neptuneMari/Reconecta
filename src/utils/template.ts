@@ -31,12 +31,17 @@ export const getContactPhoneLabel = ({ contactPhone }: CompanySettings): string 
 export const getContactWhatsAppLink = ({ contactPhone }: CompanySettings): string =>
     contactPhone ? `https://wa.me/${contactPhone}` : '';
 
+export const getPhoneLine = (company: CompanySettings): string => {
+    const phone = getContactPhoneLabel(company);
+    return phone ? `Telefone e WhatsApp: ${phone}` : '';
+};
+
 export const getSignature = (company: CompanySettings): string => {
     const { name, senderName } = company;
     const signature = senderName.trim() ? `${senderName.trim()} · ${name}` : `Equipe ${name}`;
-    const phone = getContactPhoneLabel(company);
+    const phoneLine = getPhoneLine(company);
 
-    return phone ? `${signature}\nTelefone e WhatsApp: ${phone}` : signature;
+    return phoneLine ? `${signature}\n${phoneLine}` : signature;
 };
 
 export const getIntroduction = ({ name, senderName }: CompanySettings): string =>
@@ -63,6 +68,7 @@ export const buildTemplateVars = (
     apresentacao: getIntroduction(company),
     assinatura: getSignature(company),
     telefone: getContactPhoneLabel(company),
+    linhaTelefone: getPhoneLine(company),
     contato: getContactSentence(company),
     site: company.website,
     saudacao: getPeriodGreeting(date),
@@ -74,6 +80,7 @@ export const TEMPLATE_PLACEHOLDERS = [
     { key: '{remetente}', description: 'quem envia' },
     { key: '{apresentacao}', description: '"Meu nome é… e faço parte da equipe…"' },
     { key: '{telefone}', description: 'telefone/WhatsApp de contato' },
+    { key: '{linhaTelefone}', description: '"Telefone e WhatsApp: …" (some se não houver telefone)' },
     { key: '{contato}', description: 'frase com telefone e link do WhatsApp' },
     { key: '{assinatura}', description: 'assinatura completa (com telefone)' },
     { key: '{saudacao}', description: 'Bom dia, Boa tarde ou Boa noite' },

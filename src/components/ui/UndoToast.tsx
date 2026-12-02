@@ -17,7 +17,7 @@ const Toast = styled.div`
     padding: 10px 10px 10px 18px;
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.ink};
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     transform: translateX(-50%);
 

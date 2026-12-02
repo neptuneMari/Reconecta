@@ -1,44 +1,27 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Ban, FileDown, Send, UserPlus, Users, X } from 'lucide-react';
+import { FileDown, UserPlus, Users } from 'lucide-react';
 import type { ClientEdit } from '../../hooks/useContactRecords';
+import type { ClientResponse, ContactRecord } from '../../types/contact';
 import {
-    CLIENT_RESPONSES,
-    CONTACT_STATUSES,
-    type ContactChannel,
-    type ClientResponse,
-    type ContactRecord,
-} from '../../types/contact';
+    countByStatusFilter,
+    filterAndSortClients,
+    isResponseFilter,
+    type ChannelFilter,
+    type ClientsFilter,
+    type ResponseFilter,
+    type SortOption,
+} from '../../utils/clientFilters';
 import { pluralize } from '../../utils/format';
 import { FORWARDED, hasEmail } from '../../utils/records';
 import { filterRecords } from '../../utils/search';
+import { BulkActions } from '../clients/BulkActions';
 import { ClientDetail } from '../clients/ClientDetail';
+import { ClientsFilters } from '../clients/ClientsFilters';
+import { ClientsSummary } from '../clients/ClientsSummary';
 import { ContactList } from '../clients/ContactList';
 import { Button } from '../ui/Button';
 import { Card, CardHeader, IconTile } from '../ui/Card';
-import { Notice } from '../ui/Notice';
-import {
-    Layout,
-    Filters,
-    SelectFilters,
-    FilterGroup,
-    Chip,
-    SearchInfo,
-    Summary,
-    SummaryItem,
-    SortSelect,
-    BulkBar,
-    SelectControl,
-} from './ClientsPage.styles';
-
-const RESPONSE_FILTER_LIST = CLIENT_RESPONSES;
-
-export type ClientsFilter = 'Todos' | ContactRecord['status'] | (typeof RESPONSE_FILTER_LIST)[number];
-
-const FILTER_GROUPS: { label: string; items: ClientsFilter[] }[] = [
-    { label: 'Status', items: ['Todos', ...CONTACT_STATUSES] },
-];
-
-const FILTERS = FILTER_GROUPS.flatMap(({ items }) => items);
+import { Layout, SearchInfo } from './ClientsPage.styles';
 
 interface ClientsPageProps {
     records: ContactRecord[];
@@ -60,12 +43,6 @@ interface ClientsPageProps {
     onDelete: (id: string) => void;
 }
 
-const RESPONSE_FILTERS = new Set<ClientsFilter>(RESPONSE_FILTER_LIST);
-type SortOption = 'recent' | 'name';
-
-const matchesFilter = (record: ContactRecord, filter: ClientsFilter): boolean =>
-    filter === 'Todos' || (RESPONSE_FILTERS.has(filter) ? record.response : record.status) === filter;
-
 export const ClientsPage = ({
     records,
     query,
@@ -83,40 +60,20 @@ export const ClientsPage = ({
 }: ClientsPageProps) => {
     const deferredQuery = useDeferredValue(query);
     const [sort, setSort] = useState<SortOption>('recent');
-    const [channel, setChannel] = useState<ContactChannel | 'Todos'>('Todos');
+    const [channel, setChannel] = useState<ChannelFilter>('Todos');
     const [statusFilter, setStatusFilter] = useState<ClientsFilter>(
-        RESPONSE_FILTERS.has(filter) ? 'Todos' : filter,
+        isResponseFilter(filter) ? 'Todos' : filter,
     );
-    const [responseFilter, setResponseFilter] = useState<ClientResponse | 'Todas'>(
-        RESPONSE_FILTERS.has(filter) ? (filter as ClientResponse) : 'Todas',
+    const [responseFilter, setResponseFilter] = useState<ResponseFilter>(
+        isResponseFilter(filter) ? filter : 'Todas',
     );
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const [bulkResponse, setBulkResponse] = useState<ClientResponse>('Não interessado');
-    const [confirmBulkOptOut, setConfirmBulkOptOut] = useState(false);
-    const counts = useMemo(
-        () =>
-            Object.fromEntries(
-                FILTERS.map((item) => [item, records.filter((r) => matchesFilter(r, item)).length]),
-            ),
-        [records],
-    );
+    const counts = useMemo(() => countByStatusFilter(records), [records]);
 
     const visible = useMemo(
         () =>
             filterRecords(
-                records
-                    .filter(
-                        (record) =>
-                            matchesFilter(record, statusFilter) &&
-                            (responseFilter === 'Todas' || record.response === responseFilter) &&
-                            (channel === 'Todos' || record.channel === channel),
-                    )
-                    .slice()
-                    .sort((a, b) =>
-                        sort === 'name'
-                            ? a.name.localeCompare(b.name, 'pt-BR')
-                            : b.updatedAt.localeCompare(a.updatedAt),
-                    ),
+                filterAndSortClients(records, { statusFilter, responseFilter, channel, sort }),
                 deferredQuery,
             ),
         [records, statusFilter, responseFilter, deferredQuery, sort, channel],
@@ -124,17 +81,6 @@ export const ClientsPage = ({
 
     const selected = records.find(({ id }) => id === selectedId);
     const selectedRecords = records.filter(({ id }) => selectedIds.has(id));
-    const selectedWithoutProposal = selectedRecords.some(({ response }) => response === undefined);
-    const selectedNotBlocked = selectedRecords.filter(({ status }) => status !== 'Não deseja contato');
-    const summary = useMemo(
-        () => ({
-            pending: records.filter(({ status }) => status === 'Pendente').length,
-            waiting: records.filter(({ response }) => response === 'Aguardando resposta').length,
-            interested: records.filter(({ response }) => response === 'Interessado').length,
-            notInterested: records.filter(({ response }) => response === 'Não interessado').length,
-        }),
-        [records],
-    );
 
     return (
         <Layout $hasDetail={Boolean(selected)}>
@@ -163,96 +109,25 @@ export const ClientsPage = ({
                     }
                 />
 
-                <Filters>
-                    {FILTER_GROUPS.map(({ label, items }) => (
-                        <FilterGroup
-                            key={label}
-                            role="group"
-                            aria-label={`Filtrar por ${label.toLowerCase()}`}
-                        >
-                            <span>{label}</span>
-                            {items.map((item) => (
-                                <Chip
-                                    key={item}
-                                    $active={statusFilter === item}
-                                    aria-pressed={statusFilter === item}
-                                    onClick={() => {
-                                        setStatusFilter(item);
-                                        onFilterChange(item);
-                                    }}
-                                >
-                                    {item} <small>{counts[item]}</small>
-                                </Chip>
-                            ))}
-                        </FilterGroup>
-                    ))}
-                    <SelectFilters>
-                        <FilterGroup role="group" aria-label="Ordenar lista">
-                            <span>Ordenar</span>
-                            <SortSelect
-                                aria-label="Ordenar clientes"
-                                value={sort}
-                                onChange={({ target }) => setSort(target.value as SortOption)}
-                            >
-                                <option value="recent">Atualização recente</option>
-                                <option value="name">Nome A-Z</option>
-                            </SortSelect>
-                        </FilterGroup>
-                        <FilterGroup role="group" aria-label="Filtrar por canal">
-                            <span>Canal</span>
-                            <SortSelect
-                                aria-label="Filtrar por canal"
-                                value={channel}
-                                onChange={({ target }) =>
-                                    setChannel(target.value as ContactChannel | 'Todos')
-                                }
-                            >
-                                <option value="Todos">Todos os canais</option>
-                                <option value="WhatsApp">WhatsApp</option>
-                                <option value="E-mail">E-mail</option>
-                                <option value="Nenhum">Sem canal</option>
-                            </SortSelect>
-                        </FilterGroup>
-                        <FilterGroup role="group" aria-label="Filtrar por resposta">
-                            <span>Resposta</span>
-                            <SortSelect
-                                aria-label="Filtrar por resposta do cliente"
-                                value={responseFilter}
-                                onChange={({ target }) => {
-                                    const next = target.value as ClientResponse | 'Todas';
-                                    setResponseFilter(next);
-                                    onFilterChange(next === 'Todas' ? statusFilter : next);
-                                }}
-                            >
-                                <option value="Todas">Todas as respostas</option>
-                                {CLIENT_RESPONSES.map((response) => (
-                                    <option key={response} value={response}>
-                                        {response}
-                                    </option>
-                                ))}
-                            </SortSelect>
-                        </FilterGroup>
-                    </SelectFilters>
-                </Filters>
+                <ClientsFilters
+                    statusFilter={statusFilter}
+                    counts={counts}
+                    sort={sort}
+                    channel={channel}
+                    responseFilter={responseFilter}
+                    onStatusChange={(next) => {
+                        setStatusFilter(next);
+                        onFilterChange(next);
+                    }}
+                    onSortChange={setSort}
+                    onChannelChange={setChannel}
+                    onResponseChange={(next) => {
+                        setResponseFilter(next);
+                        onFilterChange(next === 'Todas' ? statusFilter : next);
+                    }}
+                />
 
-                <Summary aria-label="Resumo da lista">
-                    <SummaryItem>
-                        <strong>{summary.pending}</strong>
-                        <span>Pendentes</span>
-                    </SummaryItem>
-                    <SummaryItem>
-                        <strong>{summary.waiting}</strong>
-                        <span>Aguardando resposta</span>
-                    </SummaryItem>
-                    <SummaryItem>
-                        <strong>{summary.interested}</strong>
-                        <span>Interessados</span>
-                    </SummaryItem>
-                    <SummaryItem>
-                        <strong>{summary.notInterested}</strong>
-                        <span>Não interessados</span>
-                    </SummaryItem>
-                </Summary>
+                <ClientsSummary records={records} />
 
                 {query.trim() && (
                     <SearchInfo role="status">
@@ -264,80 +139,13 @@ export const ClientsPage = ({
                 )}
 
                 {selectedRecords.length > 0 && (
-                    <>
-                        <BulkBar aria-label="Ações em lote">
-                            <strong>{pluralize(selectedRecords.length, 'cliente selecionado')}</strong>
-                            <Button $variant="secondary" onClick={() => onExportSelected(selectedRecords)}>
-                                <FileDown size={16} aria-hidden="true" />
-                                Exportar
-                            </Button>
-                            <SelectControl
-                                aria-label="Resposta para os clientes selecionados"
-                                value={bulkResponse}
-                                disabled={selectedWithoutProposal}
-                                onChange={({ target }) => setBulkResponse(target.value as ClientResponse)}
-                            >
-                                {CLIENT_RESPONSES.map((response) => (
-                                    <option key={response} value={response}>
-                                        {response}
-                                    </option>
-                                ))}
-                            </SelectControl>
-                            {selectedWithoutProposal && (
-                                <small>Registre resposta só para clientes que já receberam proposta.</small>
-                            )}
-                            <Button
-                                $variant="secondary"
-                                disabled={selectedWithoutProposal}
-                                onClick={() => {
-                                    onSetResponseMany(
-                                        selectedRecords.map(({ id }) => id),
-                                        bulkResponse,
-                                    );
-                                    setSelectedIds(new Set());
-                                }}
-                            >
-                                <Send size={16} aria-hidden="true" />
-                                Aplicar resposta
-                            </Button>
-                            <Button
-                                $variant="ghost"
-                                disabled={selectedNotBlocked.length === 0}
-                                onClick={() => setConfirmBulkOptOut(true)}
-                            >
-                                <Ban size={16} aria-hidden="true" />
-                                Bloquear
-                            </Button>
-                            <Button
-                                $variant="ghost"
-                                aria-label="Limpar seleção"
-                                onClick={() => setSelectedIds(new Set())}
-                            >
-                                <X size={16} aria-hidden="true" />
-                            </Button>
-                        </BulkBar>
-                        {confirmBulkOptOut && (
-                            <Notice $tone="danger" role="alert">
-                                <p>
-                                    Bloquear novos contatos com{' '}
-                                    {pluralize(selectedNotBlocked.length, 'cliente')}? Essa ação não envia
-                                    mensagens e impedirá novos contatos com os clientes selecionados.
-                                </p>
-                                <Button
-                                    onClick={() => {
-                                        onOptOutMany(selectedNotBlocked.map(({ id }) => id));
-                                        setSelectedIds(new Set());
-                                        setConfirmBulkOptOut(false);
-                                    }}
-                                >
-                                    Confirmar bloqueio
-                                </Button>
-                                <Button $variant="ghost" onClick={() => setConfirmBulkOptOut(false)}>
-                                    Cancelar
-                                </Button>
-                            </Notice>
-                        )}
-                    </>
+                    <BulkActions
+                        selected={selectedRecords}
+                        onExport={onExportSelected}
+                        onSetResponse={onSetResponseMany}
+                        onOptOut={onOptOutMany}
+                        onClear={() => setSelectedIds(new Set())}
+                    />
                 )}
 
                 <ContactList

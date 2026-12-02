@@ -15,7 +15,7 @@ export const Bubble = styled.blockquote`
     background: #d9fdd3;
     box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
     white-space: pre-wrap;
-    font-size: 0.95rem;
+    font-size: ${({ theme }) => theme.fontSize.md};
 `;
 
 export const NoWrap = styled.span`
@@ -35,17 +35,17 @@ export const Kbd = styled.kbd`
     border: 1px solid currentColor;
     border-radius: 4px;
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: ${({ theme }) => theme.fontSize.xs};
     opacity: 0.7;
 `;
 
 export const SectionLabel = styled.h3`
     margin: 16px 0 8px;
-    font-size: 1rem;
+    font-size: ${({ theme }) => theme.fontSize.md};
 `;
 
 export const Shortcuts = styled.p`
     margin: 12px 0 0;
-    font-size: 0.85rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;

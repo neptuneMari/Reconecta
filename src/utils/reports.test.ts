@@ -6,6 +6,7 @@ import {
     buildDailySeries,
     buildOperationalInsights,
     buildSummary,
+    getNotResponded,
     getPresetRange,
     getRecentActivity,
     toCumulative,
@@ -196,5 +197,31 @@ describe('hasReceivedProposal', () => {
         expect(hasReceivedProposal(records[1])).toBe(true);
         expect(hasReceivedProposal(records[2])).toBe(false);
         expect(hasReceivedProposal(undefined)).toBe(false);
+    });
+});
+
+describe('getNotResponded', () => {
+    const range = { start: new Date(2026, 11, 1), end: new Date(2026, 11, 31, 23, 59, 59) };
+    const proposal = (date: string) => ({
+        id: date,
+        date,
+        type: 'whatsapp' as const,
+        description: 'Proposta',
+    });
+
+    it('lista quem aguarda resposta e recebeu proposta no período, do mais antigo ao mais recente', () => {
+        const recent = makeRecord({ name: 'Recente', history: [proposal('2026-12-20T10:00:00.000Z')] });
+        const older = makeRecord({ name: 'Antigo', history: [proposal('2026-12-05T10:00:00.000Z')] });
+        const answered = makeRecord({
+            name: 'Respondeu',
+            response: 'Interessado',
+            history: [proposal('2026-12-06T10:00:00.000Z')],
+        });
+        const outOfRange = makeRecord({ name: 'Fora', history: [proposal('2026-10-01T10:00:00.000Z')] });
+
+        const result = getNotResponded([recent, older, answered, outOfRange], range);
+
+        expect(result.map(({ record }) => record.name)).toEqual(['Antigo', 'Recente']);
+        expect(result[0].lastProposalAt).toBe('2026-12-05T10:00:00.000Z');
     });
 });

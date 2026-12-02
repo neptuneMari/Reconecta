@@ -12,11 +12,11 @@ export const Box = styled.section`
     background:
         radial-gradient(circle at 110% 110%, rgba(215, 20, 26, 0.9) 0, rgba(215, 20, 26, 0) 45%),
         ${({ theme }) => theme.colors.ink};
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
 
     h2 {
         margin: 0;
-        font-size: 1.3rem;
+        font-size: ${({ theme }) => theme.fontSize.lg};
         font-weight: 800;
         line-height: 1.25;
     }
@@ -34,18 +34,18 @@ export const Numbers = styled.dl`
 
     div {
         padding: 12px;
-        border-radius: 12px;
+        border-radius: ${({ theme }) => theme.radius.sm};
         background: rgba(255, 255, 255, 0.07);
     }
 
     dt {
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: rgba(255, 255, 255, 0.7);
     }
 
     dd {
         margin: 2px 0 0;
-        font-size: 1.6rem;
+        font-size: ${({ theme }) => theme.fontSize.xl};
         font-weight: 800;
     }
 `;
@@ -65,9 +65,9 @@ export const Cta = styled.button<{ $outline?: boolean }>`
     min-height: 46px;
     padding: 10px 20px;
     border: ${({ $outline }) => ($outline ? '1.5px solid rgba(255, 255, 255, 0.6)' : '0')};
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme, $outline }) => ($outline ? 'transparent' : theme.colors.primary)};
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
     font-weight: 700;
     cursor: pointer;
 
@@ -77,7 +77,7 @@ export const Cta = styled.button<{ $outline?: boolean }>`
     }
 
     &:focus-visible {
-        outline-color: #fff;
+        outline-color: ${({ theme }) => theme.colors.inverse};
     }
 `;
 
@@ -86,7 +86,7 @@ export const Link = styled.button`
     border: 0;
     background: transparent;
     color: rgba(255, 255, 255, 0.85);
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     text-decoration: underline;
     cursor: pointer;
 `;

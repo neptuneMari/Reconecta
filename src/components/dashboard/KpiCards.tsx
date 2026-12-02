@@ -20,6 +20,7 @@ import {
 import { Chart } from '../charts/Chart';
 import { buildSparklineOption } from '../charts/chartOptions';
 import { Grid, Kpi, Top, Icon, Value, Label, Bottom, Trend, Spark } from './KpiCards.styles';
+import { theme } from '../../styles/theme';
 
 interface KpiCardsProps {
     records: ContactRecord[];
@@ -46,8 +47,8 @@ export const KpiCards = ({ records }: KpiCardsProps) => {
                 label: 'Total de clientes',
                 value: records.length.toLocaleString('pt-BR'),
                 icon: Users,
-                background: '#101114',
-                color: '#fff',
+                background: theme.colors.ink,
+                color: theme.colors.inverse,
                 spark: toCumulative(series.clients),
                 trend: compareWithPrevious(series.clients),
             },
@@ -55,8 +56,8 @@ export const KpiCards = ({ records }: KpiCardsProps) => {
                 label: 'Propostas enviadas',
                 value: summary.proposalsSent.toLocaleString('pt-BR'),
                 icon: Send,
-                background: '#FDECEC',
-                color: '#D7141A',
+                background: theme.colors.primarySoft,
+                color: theme.colors.primary,
                 spark: toCumulative(series.proposals),
                 trend: compareWithPrevious(series.proposals),
             },
@@ -64,8 +65,8 @@ export const KpiCards = ({ records }: KpiCardsProps) => {
                 label: 'Respostas',
                 value: summary.responded.toLocaleString('pt-BR'),
                 icon: MessageSquareReply,
-                background: '#E3F5EA',
-                color: '#1B6E3C',
+                background: theme.colors.successBg,
+                color: theme.colors.success,
                 spark: toCumulative(series.responses),
                 trend: compareWithPrevious(series.responses),
             },
@@ -73,8 +74,8 @@ export const KpiCards = ({ records }: KpiCardsProps) => {
                 label: 'Taxa de resposta',
                 value: `${summary.responseRate}%`,
                 icon: Percent,
-                background: '#D7141A',
-                color: '#fff',
+                background: theme.colors.primary,
+                color: theme.colors.inverse,
                 note: `${summary.responded} de ${summary.clientsWithProposal} clientes com proposta responderam`,
             },
         ];
@@ -122,7 +123,7 @@ export const KpiCards = ({ records }: KpiCardsProps) => {
                                     <Chart
                                         option={buildSparklineOption(
                                             spark,
-                                            label === 'Total de clientes' ? '#101114' : color,
+                                            label === 'Total de clientes' ? theme.colors.ink : color,
                                         )}
                                         height={44}
                                         ariaLabel={`Tendência de ${label.toLowerCase()} nos últimos 30 dias`}

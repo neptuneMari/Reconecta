@@ -1,23 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Ban, Mail, MessageCircle, PencilLine, Save, Trash2, UserCheck, X } from 'lucide-react';
+import { useState } from 'react';
+import { Ban, Mail, MessageCircle, PencilLine, Save, Trash2, UserCheck, X } from 'lucide-react';
 import { useSettings } from '../../context/useSettings';
 import type { ClientEdit } from '../../hooks/useContactRecords';
-import {
-    CLIENT_RESPONSES,
-    type ClientResponse,
-    type ContactChannel,
-    type ContactRecord,
-} from '../../types/contact';
+import { CLIENT_RESPONSES, type ClientResponse, type ContactRecord } from '../../types/contact';
 import { formatDateTime, formatRelativeTime, pluralize } from '../../utils/format';
-import { isValidEmail } from '../../utils/links';
-import { formatPersonName } from '../../utils/messages';
 import { countFollowUps, hasReachedFollowUpLimit } from '../../utils/followUps';
-import {
-    formatNormalizedPhone,
-    formatPhoneMask,
-    normalizeBrazilianPhone,
-    normalizeStoredPhone,
-} from '../../utils/phone';
+import { formatNormalizedPhone } from '../../utils/phone';
+import { ClientEditForm } from './ClientEditForm';
 import { EventIcon } from '../ui/EventIcon';
 import { Avatar } from '../ui/Avatar';
 import { StatusBadge } from '../ui/Badge';
@@ -25,7 +14,6 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
 import { TextField } from '../ui/TextField';
-import { FieldGroup, NativeSelect } from '../settings/formStyles';
 import {
     Header,
     CloseButton,
@@ -87,16 +75,6 @@ export const ClientDetail = ({
     const [specialist, setSpecialist] = useState(client.specialist ?? '');
     const [followUpDate, setFollowUpDate] = useState(toDateInput(client.nextFollowUpAt));
     const [today] = useState(() => toDateInput(new Date().toISOString()));
-    const [form, setForm] = useState({
-        name: client.name,
-        phone: client.phone ? formatPhoneMask(client.phone.slice(2)) : '',
-        email: client.email ?? '',
-        responsible: client.responsible ?? '',
-        tags: (client.tags ?? []).join(', '),
-        preferredChannel: client.preferredChannel ?? 'Nenhum',
-    });
-    const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
-
     const isOptedOut = client.status === 'Não deseja contato';
     const usesEmail = client.preferredChannel === 'E-mail' || !client.phone;
     const blockedContactLabel =
@@ -112,42 +90,6 @@ export const ClientDetail = ({
     const lastContact = [...client.history]
         .reverse()
         .find(({ type }) => type === 'whatsapp' || type === 'email');
-
-    const handleSave = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const hasPhone = form.phone.trim() !== '';
-        const phone = hasPhone
-            ? (normalizeBrazilianPhone(form.phone) ??
-              (normalizeStoredPhone(form.phone) === client.phone ? client.phone : null))
-            : undefined;
-        const nextErrors: typeof errors = {};
-
-        if (form.name.trim().length < 2) nextErrors.name = 'Digite o nome do cliente.';
-        if (phone === null) nextErrors.phone = 'Telefone inválido.';
-        else if (phone && isPhoneTaken(phone, client.id))
-            nextErrors.phone = 'Outro cliente já usa este telefone.';
-        else if (!phone && !form.email.trim()) nextErrors.phone = 'Informe o telefone ou o e-mail.';
-        if (form.email.trim() && !isValidEmail(form.email)) nextErrors.email = 'E-mail inválido.';
-        else if (!phone && form.email.trim() && isEmailTaken(form.email, client.id))
-            nextErrors.email = 'Outro cliente já usa este e-mail.';
-
-        setErrors(nextErrors);
-        if (Object.keys(nextErrors).length || phone === null) return;
-
-        onEdit(client.id, {
-            name: formatPersonName(form.name),
-            phone,
-            email: form.email.trim() || undefined,
-            responsible: form.responsible.trim() || undefined,
-            tags: form.tags
-                .split(',')
-                .map((tag) => tag.trim())
-                .filter(Boolean),
-            preferredChannel:
-                form.preferredChannel === 'Nenhum' ? undefined : (form.preferredChannel as ContactChannel),
-        });
-        setIsEditing(false);
-    };
 
     return (
         <Card aria-labelledby="client-title">
@@ -256,72 +198,16 @@ export const ClientDetail = ({
             )}
 
             {isEditing && (
-                <Section>
-                    <h3>Editar dados</h3>
-                    <Form onSubmit={handleSave} noValidate>
-                        <TextField
-                            label="Nome"
-                            value={form.name}
-                            error={errors.name}
-                            onChange={({ target }) => setForm({ ...form, name: target.value })}
-                        />
-                        <TextField
-                            label="Telefone"
-                            type="tel"
-                            value={form.phone}
-                            error={errors.phone}
-                            onChange={({ target }) =>
-                                setForm({ ...form, phone: formatPhoneMask(target.value) })
-                            }
-                        />
-                        <TextField
-                            label="E-mail"
-                            type="email"
-                            value={form.email}
-                            error={errors.email}
-                            onChange={({ target }) => setForm({ ...form, email: target.value })}
-                        />
-                        <TextField
-                            label="Responsável pelo contato"
-                            placeholder="Ex.: Mariana"
-                            value={form.responsible}
-                            onChange={({ target }) => setForm({ ...form, responsible: target.value })}
-                        />
-                        <TextField
-                            label="Tags (separadas por vírgula)"
-                            placeholder="Ex.: indicação, São Paulo"
-                            value={form.tags}
-                            onChange={({ target }) => setForm({ ...form, tags: target.value })}
-                        />
-                        <FieldGroup>
-                            <label htmlFor="preferred-channel">Canal preferido</label>
-                            <NativeSelect
-                                id="preferred-channel"
-                                value={form.preferredChannel}
-                                onChange={({ target }) =>
-                                    setForm({
-                                        ...form,
-                                        preferredChannel: target.value as ContactChannel,
-                                    })
-                                }
-                            >
-                                <option value="Nenhum">Sem preferência</option>
-                                <option value="WhatsApp">WhatsApp</option>
-                                <option value="E-mail">E-mail</option>
-                            </NativeSelect>
-                        </FieldGroup>
-                        <Row>
-                            <Button $variant="ghost" onClick={() => setIsEditing(false)}>
-                                <ArrowLeft size={16} aria-hidden="true" />
-                                Cancelar
-                            </Button>
-                            <Button type="submit">
-                                <Save size={16} aria-hidden="true" />
-                                Salvar
-                            </Button>
-                        </Row>
-                    </Form>
-                </Section>
+                <ClientEditForm
+                    client={client}
+                    isPhoneTaken={isPhoneTaken}
+                    isEmailTaken={isEmailTaken}
+                    onSave={(changes) => {
+                        onEdit(client.id, changes);
+                        setIsEditing(false);
+                    }}
+                    onCancel={() => setIsEditing(false)}
+                />
             )}
 
             <Section aria-labelledby="response-title">

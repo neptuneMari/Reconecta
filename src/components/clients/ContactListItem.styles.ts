@@ -33,7 +33,7 @@ export const Row = styled.button<{ $selected: boolean }>`
     position: relative;
     width: 100%;
     border: 0;
-    border-radius: 10px;
+    border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $selected }) => ($selected ? theme.colors.primarySoft : 'transparent')};
     color: inherit;
     text-align: left;
@@ -90,7 +90,7 @@ export const Info = styled.div`
         display: block;
         color: ${({ theme }) => theme.colors.muted};
         overflow: hidden;
-        font-size: 0.82rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         white-space: nowrap;
         text-overflow: ellipsis;
         font-variant-numeric: tabular-nums;
@@ -101,7 +101,7 @@ export const Channel = styled.span`
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.85rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 
     svg {
@@ -126,7 +126,7 @@ export const Mobile = styled.div`
 `;
 
 export const Time = styled.time`
-    font-size: 0.78rem;
+    font-size: ${({ theme }) => theme.fontSize.xs};
     color: ${({ theme }) => theme.colors.muted};
     white-space: nowrap;
     text-align: right;

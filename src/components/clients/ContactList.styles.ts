@@ -10,10 +10,10 @@ export const Head = styled.div`
     grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 96px 42px;
     padding-top: 10px;
     padding-bottom: 10px;
-    border-radius: 10px;
+    border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme }) => theme.colors.surfaceMuted};
     border: 1px solid ${({ theme }) => theme.colors.border};
-    font-size: 0.72rem;
+    font-size: ${({ theme }) => theme.fontSize.xs};
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -84,5 +84,5 @@ export const More = styled.div`
     gap: 12px;
     padding: 16px 0 4px;
     color: ${({ theme }) => theme.colors.muted};
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
 `;

@@ -288,3 +288,32 @@ export const compareWithPrevious = (values: number[], window = 7): { current: nu
     current: values.slice(-window).reduce((sum, value) => sum + value, 0),
     previous: values.slice(-window * 2, -window).reduce((sum, value) => sum + value, 0),
 });
+
+export interface NotRespondedItem {
+    record: ContactRecord;
+    lastProposalAt: string;
+}
+
+const isProposalEvent = (type: ContactEventType) => type === 'whatsapp' || type === 'email';
+
+export const getNotResponded = (records: ContactRecord[], { start, end }: DateRange): NotRespondedItem[] =>
+    records
+        .filter(({ response }) => response === 'Aguardando resposta')
+        .flatMap((record) => {
+            const proposals = record.history.filter(({ type }) => isProposalEvent(type));
+            const hasProposalInRange = proposals.some(
+                ({ date }) => new Date(date) >= start && new Date(date) <= end,
+            );
+            const lastProposal = proposals.at(-1);
+            return hasProposalInRange && lastProposal ? [{ record, lastProposalAt: lastProposal.date }] : [];
+        })
+        .toSorted((a, b) => a.lastProposalAt.localeCompare(b.lastProposalAt));
+
+export type ReportPeriod = PeriodPreset | 'personalizado';
+
+export const REPORT_PERIODS: ReportPeriod[] = ['7d', '30d', '90d', 'mes', 'tudo', 'personalizado'];
+
+export const describePeriod = (period: ReportPeriod, { start, end }: DateRange): string =>
+    period === 'personalizado'
+        ? `${start.toLocaleDateString('pt-BR')} a ${end.toLocaleDateString('pt-BR')}`
+        : PERIOD_LABELS[period].toLowerCase();

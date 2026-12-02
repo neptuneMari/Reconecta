@@ -13,6 +13,7 @@ import { Chart } from '../charts/Chart';
 import { buildLineOption } from '../charts/chartOptions';
 import { Card, CardHeader, IconTile } from '../ui/Card';
 import { Select, Actions } from './EvolutionChart.styles';
+import { theme } from '../../styles/theme';
 
 interface EvolutionChartProps {
     records: ContactRecord[];
@@ -31,9 +32,9 @@ export const EvolutionChart = ({ records }: EvolutionChartProps) => {
 
         return {
             option: buildLineOption(series.labels, [
-                { name: 'Clientes', data: shape(series.clients), color: '#101114' },
-                { name: 'Propostas', data: shape(series.proposals), color: '#D7141A' },
-                { name: 'Respostas', data: shape(series.responses), color: '#1B6E3C' },
+                { name: 'Clientes', data: shape(series.clients), color: theme.colors.ink },
+                { name: 'Propostas', data: shape(series.proposals), color: theme.colors.primary },
+                { name: 'Respostas', data: shape(series.responses), color: theme.colors.success },
             ]),
             summary: `${total(series.clients)} clientes, ${total(series.proposals)} propostas e ${total(series.responses)} respostas`,
         };

@@ -45,12 +45,12 @@ export const TabButton = styled.button<{ $active: boolean }>`
 
     strong {
         display: block;
-        font-size: 0.9rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 
     small {
         color: ${({ theme }) => theme.colors.muted};
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
 
         @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
             display: none;
@@ -60,5 +60,5 @@ export const TabButton = styled.button<{ $active: boolean }>`
 
 export const PanelTitle = styled.h2`
     margin: 0 0 18px;
-    font-size: 1.2rem;
+    font-size: ${({ theme }) => theme.fontSize.lg};
 `;

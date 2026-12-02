@@ -44,7 +44,7 @@ export const Option = styled.label<{ $checked: boolean }>`
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 0.95rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 
     small {

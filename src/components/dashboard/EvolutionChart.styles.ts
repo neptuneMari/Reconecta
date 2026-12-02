@@ -8,7 +8,7 @@ export const Select = styled.select`
     background: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.text};
     font: inherit;
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     cursor: pointer;
 `;
 

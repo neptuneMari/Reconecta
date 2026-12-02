@@ -23,7 +23,7 @@ export const Box = styled.div`
 
     h1 {
         margin: 12px 0 8px;
-        font-size: 1.35rem;
+        font-size: ${({ theme }) => theme.fontSize.lg};
     }
 
     p {

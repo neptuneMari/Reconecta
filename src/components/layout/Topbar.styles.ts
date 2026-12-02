@@ -39,7 +39,7 @@ export const SearchInput = styled.input`
     padding: 10px 92px 10px 46px;
     box-shadow: 0 1px 2px rgba(16, 17, 20, 0.04);
     border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.text};
 
@@ -64,10 +64,10 @@ export const Kbd = styled.kbd`
     padding: 2px 8px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-bottom-width: 2px;
-    border-radius: 6px;
+    border-radius: ${({ theme }) => theme.radius.xs};
     background: ${({ theme }) => theme.colors.surfaceMuted};
     font-family: inherit;
-    font-size: 0.75rem;
+    font-size: ${({ theme }) => theme.fontSize.xs};
     font-weight: 600;
     color: ${({ theme }) => theme.colors.muted};
 
@@ -102,7 +102,7 @@ export const Right = styled.div`
 export const Today = styled.span`
     padding-right: 14px;
     border-right: 1px solid ${({ theme }) => theme.colors.border};
-    font-size: 0.85rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 500;
     color: ${({ theme }) => theme.colors.muted};
     white-space: nowrap;
@@ -121,7 +121,7 @@ export const User = styled.div`
     align-items: center;
     gap: 10px;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: ${({ theme }) => theme.fontSize.md};
 
     span:first-child {
         display: flex;
@@ -134,7 +134,7 @@ export const User = styled.div`
         box-shadow:
             0 0 0 3px ${({ theme }) => theme.colors.surface},
             0 0 0 4px ${({ theme }) => theme.colors.border};
-        color: #fff;
+        color: ${({ theme }) => theme.colors.inverse};
     }
 
     small {

@@ -34,7 +34,7 @@ export const QueueCard = ({
     return (
         <Box aria-labelledby="queue-title">
             <Target size={44} aria-hidden="true" />
-            <h2 id="queue-title">Seus próximos contatos</h2>
+            <h2 id="queue-title">Para contatar hoje</h2>
             <Numbers>
                 <div>
                     <dt>Pendentes</dt>

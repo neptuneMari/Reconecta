@@ -20,11 +20,11 @@ export const Dropzone = styled.label<{ $active: boolean }>`
     }
 
     strong {
-        font-size: 1rem;
+        font-size: ${({ theme }) => theme.fontSize.md};
     }
 
     span {
-        font-size: 0.875rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
     }
 
@@ -51,12 +51,12 @@ export const Summary = styled.ul`
 
     strong {
         display: block;
-        font-size: 1.5rem;
+        font-size: ${({ theme }) => theme.fontSize.xl};
         font-weight: 800;
     }
 
     span {
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
         color: ${({ theme }) => theme.colors.muted};
     }
 
@@ -75,7 +75,7 @@ export const TableWrapper = styled.div`
 export const Table = styled.table`
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
 
     th,
     td {
@@ -90,7 +90,7 @@ export const Table = styled.table`
         top: 0;
         background: ${({ theme }) => theme.colors.background};
         font-weight: 700;
-        font-size: 0.8rem;
+        font-size: ${({ theme }) => theme.fontSize.sm};
     }
 
     tr:last-child td {

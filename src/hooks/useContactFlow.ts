@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import type { ContactMode, FlowStep } from '../types/contact';
+import type { ContactMode, ContactRecord, FlowStep } from '../types/contact';
 
 export interface FlowState {
     step: FlowStep;
@@ -35,6 +35,13 @@ export interface FlowPrefill {
     email?: string;
     preferredChannel?: 'WhatsApp' | 'E-mail';
 }
+
+export const prefillFromRecord = ({ name, phone, email, preferredChannel }: ContactRecord): FlowPrefill => ({
+    name,
+    phone,
+    email,
+    preferredChannel: preferredChannel === 'Nenhum' ? undefined : preferredChannel,
+});
 
 const initialState: FlowState = { step: 'name', name: '', mode: 'phone', phone: '', email: '', message: '' };
 

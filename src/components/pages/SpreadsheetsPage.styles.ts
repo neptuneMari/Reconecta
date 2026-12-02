@@ -20,7 +20,7 @@ export const Column = styled.div`
 
 export const Text = styled.p`
     margin: 0 0 14px;
-    font-size: 0.9rem;
+    font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;
 

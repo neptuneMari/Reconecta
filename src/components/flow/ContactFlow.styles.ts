@@ -41,7 +41,7 @@ export const Heading = styled.div`
 
     h2 {
         margin: 0;
-        font-size: 1.35rem;
+        font-size: ${({ theme }) => theme.fontSize.lg};
         font-weight: 800;
     }
 

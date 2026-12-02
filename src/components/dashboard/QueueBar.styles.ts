@@ -8,7 +8,7 @@ export const Bar = styled.div<{ $finished?: boolean }>`
     padding: 14px 18px;
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme, $finished }) => ($finished ? theme.colors.successBg : theme.colors.ink)};
-    color: ${({ theme, $finished }) => ($finished ? theme.colors.text : '#fff')};
+    color: ${({ theme, $finished }) => ($finished ? theme.colors.text : theme.colors.inverse)};
 
     > svg {
         flex-shrink: 0;
@@ -37,7 +37,7 @@ export const Progress = styled.div`
     flex: 0 0 100%;
     height: 5px;
     overflow: hidden;
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radius.pill};
     background: rgba(255, 255, 255, 0.18);
 
     span {

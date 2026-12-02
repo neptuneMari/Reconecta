@@ -11,8 +11,9 @@ export const Status = styled.div<{ $tone: 'ok' | 'idle' | 'error' }>`
         ${({ theme, $tone }) =>
             ({ ok: theme.colors.excel, idle: theme.colors.borderStrong, error: theme.colors.danger })[$tone]};
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ $tone }) => ({ ok: '#EEF8F2', idle: '#FAFAFB', error: '#FDECEC' })[$tone]};
-    font-size: 0.9rem;
+    background: ${({ theme, $tone }) =>
+        ({ ok: '#EEF8F2', idle: '#FAFAFB', error: theme.colors.primarySoft })[$tone]};
+    font-size: ${({ theme }) => theme.fontSize.sm};
 
     strong {
         display: block;
@@ -41,7 +42,7 @@ export const Actions = styled.div`
 
 export const ExcelButton = styled(Button)`
     background: ${({ theme }) => theme.colors.excel};
-    color: #fff;
+    color: ${({ theme }) => theme.colors.inverse};
     box-shadow: none;
 
     &:hover:not(:disabled) {

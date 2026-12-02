@@ -1,14 +1,15 @@
 import styled from 'styled-components';
 import { getInitials } from '../../utils/format';
+import { theme } from '../../styles/theme';
 
 const PALETTE = [
-    { background: '#FDECEC', text: '#B3261E' },
-    { background: '#E7F7EE', text: '#1B6E3C' },
+    { background: theme.colors.primarySoft, text: '#B3261E' },
+    { background: theme.colors.whatsappSoft, text: theme.colors.success },
     { background: '#E8EEFB', text: '#2849A8' },
     { background: '#FFF1DC', text: '#8A4B00' },
     { background: '#F1E9FB', text: '#6B32A8' },
     { background: '#E3F4F6', text: '#126470' },
-    { background: '#ECEDF0', text: '#1D1E24' },
+    { background: '#ECEDF0', text: theme.colors.inkSoft },
 ] as const;
 
 const pickColor = (name: string) =>

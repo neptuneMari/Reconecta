@@ -12,7 +12,7 @@ export const GlobalStyle = createGlobalStyle`
     body {
         margin: 0;
         font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        font-size: 16px;
+        font-size: ${({ theme }) => theme.fontSize.md};
         line-height: 1.5;
         color: ${({ theme }) => theme.colors.text};
         background: ${({ theme }) => theme.colors.background};

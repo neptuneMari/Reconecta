@@ -279,9 +279,9 @@ fake-indexeddb.
 
 Algumas combinações que seguimos:
 
-- As regras de negócio ficam em `utils/`, como **funções puras**, e cada arquivo tem o seu
-  `.test.ts` ao lado.
-- Cada componente `X.tsx` tem os estilos em `X.styles.ts`, na mesma pasta.
+- As regras de negócio ficam em `utils/`, preferencialmente como **funções puras**; os módulos
+  com testes têm o seu `.test.ts` ao lado.
+- Quando um componente precisa de estilos próprios, eles ficam em `X.styles.ts`, na mesma pasta.
 - Não há backend. Os clientes vivem no IndexedDB (banco `venngo-contatos-clientes`), as
   configurações e o histórico de importações no `localStorage`, e tudo é copiado para a
   planilha conectada.
@@ -318,10 +318,10 @@ src/
 │   └── storageHealth.ts       aviso quando o navegador não consegue salvar ou ler
 ├── hooks/                     useStoredState, useContactRecords, useContactQueue (filas),
 │                              useContactFlow, useSpreadsheet, useImportHistory, useKeyDown, useSavedFlag
-├── components/                cada componente X.tsx tem os estilos em X.styles.ts
+├── components/                estilos próprios ficam em arquivos X.styles.ts
 │   ├── layout/                Sidebar, Topbar, NotificationsMenu, avisos do topo
 │   ├── pages/                 Home, Clients, Spreadsheets, Reports, Settings
-│   ├── dashboard/             Hero, QuickActions, KpiCards, EvolutionChart, ActivityFeed, QueueCard, QueueBar
+│   ├── dashboard/             Hero, KpiCards, EvolutionChart, ActivityFeed, QueueCard, QueueBar
 │   ├── flow/                  ContactFlow: ficha do cliente (ClientForm) e painéis de WhatsApp e e-mail (steps/)
 │   ├── clients/               ClientDetail, ContactList, ContactListItem
 │   ├── spreadsheets/          ImportCard, SpreadsheetPanel

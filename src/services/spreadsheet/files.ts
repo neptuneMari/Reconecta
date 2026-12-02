@@ -1,5 +1,6 @@
 import type { ContactRecord } from '../../types/contact';
-import { buildWorkbookBuffer, parseWorkbook } from './controlSheet';
+import { buildWorkbookInBackground } from './buildInBackground';
+import { parseWorkbook } from './controlSheet';
 import { toInputDate } from '../../utils/reports';
 import { XLSX_MIME } from './excel';
 import { buildForwardedBuffer } from './forwardedSheet';
@@ -26,7 +27,7 @@ export const readSpreadsheet = async (handle: FileSystemFileHandle): Promise<Con
 };
 
 export const writeSpreadsheet = async (handle: FileSystemFileHandle, records: ContactRecord[]) => {
-    const buffer = await buildWorkbookBuffer(records);
+    const buffer = await buildWorkbookInBackground(records);
     const writable = await handle.createWritable();
     await writable.write(buffer);
     await writable.close();
@@ -42,7 +43,7 @@ const downloadBuffer = (buffer: ArrayBuffer, fileName: string) => {
 };
 
 export const downloadSpreadsheet = async (records: ContactRecord[]) =>
-    downloadBuffer(await buildWorkbookBuffer(records), 'clientes-venngo.xlsx');
+    downloadBuffer(await buildWorkbookInBackground(records), 'clientes-venngo.xlsx');
 
 export const downloadTemplate = async () =>
     downloadBuffer(await buildTemplateBuffer(), 'modelo-importacao-clientes.xlsx');

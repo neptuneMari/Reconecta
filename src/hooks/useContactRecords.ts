@@ -1,71 +1,21 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useMemo } from 'react';
-import { useStoredState } from './useStoredState';
 import { OPT_OUT_REASON } from '../config';
+import { database } from '../services/database';
 import { reportStorageWrite } from '../services/storageHealth';
-import type { ClientResponse, ContactAttempt, ContactRecord } from '../types/contact';
+import type { ClientResponse, ContactAttempt, ContactEvent, ContactRecord } from '../types/contact';
 import {
     applyAttempt,
     applyImport,
     applyUpdate,
     createEvent,
     FORWARDED,
-    mergeRecordVersions,
     normalizeRecords,
     type ImportRow,
 } from '../utils/records';
 
-const STORAGE_KEY = 'venngo-contatos:registros';
-const DELETED_KEY = 'venngo-contatos:registros:excluidos';
-
-const parseRecords = (saved: string | null): ContactRecord[] =>
-    saved ? normalizeRecords(JSON.parse(saved)) : [];
-
-const readDeletedPhones = (): Record<string, string> => {
-    try {
-        return JSON.parse(localStorage.getItem(DELETED_KEY) ?? '{}') as Record<string, string>;
-    } catch {
-        return {};
-    }
-};
-
-const writeDeletedPhones = (deleted: Record<string, string>) => {
-    try {
-        localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
-        reportStorageWrite(DELETED_KEY, true);
-    } catch {
-        reportStorageWrite(DELETED_KEY, false);
-    }
-};
-
-const markDeleted = (phones: string[]) => {
-    const deleted = readDeletedPhones();
-    const date = new Date().toISOString();
-    phones.forEach((phone) => (deleted[phone] = date));
-    writeDeletedPhones(deleted);
-};
-
-const clearDeleted = (phones: string[]) => {
-    const deleted = readDeletedPhones();
-    phones.forEach((phone) => delete deleted[phone]);
-    writeDeletedPhones(deleted);
-};
-
-const mergeAcrossTabs = (current: ContactRecord[], incoming: ContactRecord[]): ContactRecord[] => {
-    const merged = new Map<string, ContactRecord>();
-
-    [...current, ...incoming].forEach((record) => {
-        const existing = merged.get(record.phone);
-        merged.set(record.phone, existing ? mergeRecordVersions(existing, record) : record);
-    });
-
-    const deleted = readDeletedPhones();
-    return normalizeRecords(
-        [...merged.values()].filter(
-            (record) =>
-                !deleted[record.phone] || Date.parse(deleted[record.phone]) < Date.parse(record.updatedAt),
-        ),
-    );
-};
+const STORAGE_KEY = 'indexeddb:contacts';
+const NO_RECORDS: ContactRecord[] = [];
 
 export type ClientEdit = Partial<
     Pick<
@@ -74,103 +24,116 @@ export type ClientEdit = Partial<
     >
 >;
 
+const save = async (task: () => Promise<unknown>): Promise<void> => {
+    try {
+        await database.transaction('rw', database.contacts, task);
+        reportStorageWrite(STORAGE_KEY, true);
+    } catch (error) {
+        console.error('Não foi possível salvar no banco do navegador.', error);
+        reportStorageWrite(STORAGE_KEY, false);
+    }
+};
+
+const findByPhones = (phones: string[]): Promise<ContactRecord[]> =>
+    database.contacts.where('phone').anyOf(phones).toArray();
+
+const updateRecord = (id: string, changes: Partial<ContactRecord>, event?: ContactEvent) =>
+    save(async () => {
+        const record = await database.contacts.get(id);
+        if (!record) return;
+
+        const [updated] = applyUpdate([record], id, changes, event);
+        await database.contacts.put(updated);
+    });
+
+const uniqueByPhone = (records: ContactRecord[]): ContactRecord[] => {
+    const seen = new Set<string>();
+    return records.filter(({ phone }) => !seen.has(phone) && Boolean(seen.add(phone)));
+};
+
 export const useContactRecords = () => {
-    const [records, setRecords] = useStoredState(STORAGE_KEY, parseRecords, mergeAcrossTabs);
+    const loadedRecords = useLiveQuery(() => database.contacts.orderBy('createdAt').toArray());
+    const records = loadedRecords ?? NO_RECORDS;
+    const isLoaded = loadedRecords !== undefined;
 
     const actions = useMemo(
         () => ({
-            registerAttempt: (attempt: ContactAttempt) => {
-                clearDeleted([attempt.phone]);
-                setRecords((current) => applyAttempt(current, attempt));
-            },
+            registerAttempt: (attempt: ContactAttempt) =>
+                save(async () => {
+                    const existing = await findByPhones([attempt.phone]);
+                    await database.contacts.bulkPut(applyAttempt(existing, attempt));
+                }),
 
-            importClients: (rows: ImportRow[], fileName: string) => {
-                clearDeleted(rows.map(({ phone }) => phone));
-                setRecords((current) => applyImport(current, rows, fileName));
-            },
+            importClients: (rows: ImportRow[], fileName: string) =>
+                save(async () => {
+                    const existing = await findByPhones(rows.map(({ phone }) => phone));
+                    const created = applyImport(existing, rows, fileName).slice(existing.length);
+                    await database.contacts.bulkAdd(uniqueByPhone(created));
+                }),
 
             setResponse: (id: string, response: ClientResponse, specialist?: string) => {
                 const name = response === FORWARDED ? specialist?.trim() : undefined;
-                setRecords((current) =>
-                    applyUpdate(
-                        current,
-                        id,
-                        {
-                            response,
-                            ...(name && { specialist: name }),
-                            ...(response !== 'Aguardando resposta' && { nextFollowUpAt: undefined }),
-                        },
-                        createEvent(
-                            'resposta',
-                            `Resposta registrada: ${response}${name ? ` (${name})` : ''}`,
-                        ),
-                    ),
+                return updateRecord(
+                    id,
+                    {
+                        response,
+                        ...(name && { specialist: name }),
+                        ...(response !== 'Aguardando resposta' && { nextFollowUpAt: undefined }),
+                    },
+                    createEvent('resposta', `Resposta registrada: ${response}${name ? ` (${name})` : ''}`),
                 );
             },
 
             editClient: (id: string, changes: ClientEdit) =>
-                setRecords((current) =>
-                    applyUpdate(
-                        current,
-                        id,
-                        changes,
-                        createEvent(
-                            'edicao',
-                            'nextFollowUpAt' in changes
-                                ? changes.nextFollowUpAt
-                                    ? `Retorno agendado para ${new Date(changes.nextFollowUpAt).toLocaleDateString('pt-BR')}`
-                                    : 'Agendamento de retorno removido'
-                                : 'notes' in changes
-                                  ? 'Observação atualizada'
-                                  : 'Dados do cliente editados',
-                        ),
+                updateRecord(
+                    id,
+                    changes,
+                    createEvent(
+                        'edicao',
+                        'nextFollowUpAt' in changes
+                            ? changes.nextFollowUpAt
+                                ? `Retorno agendado para ${new Date(changes.nextFollowUpAt).toLocaleDateString('pt-BR')}`
+                                : 'Agendamento de retorno removido'
+                            : 'notes' in changes
+                              ? 'Observação atualizada'
+                              : 'Dados do cliente editados',
                     ),
                 ),
 
             optOut: (id: string) =>
-                setRecords((current) =>
-                    applyUpdate(
-                        current,
-                        id,
-                        {
-                            status: 'Não deseja contato',
-                            failureReason: OPT_OUT_REASON,
-                            nextFollowUpAt: undefined,
-                        },
-                        createEvent('bloqueio', 'Cliente pediu para não ser contatado'),
-                    ),
+                updateRecord(
+                    id,
+                    {
+                        status: 'Não deseja contato',
+                        failureReason: OPT_OUT_REASON,
+                        nextFollowUpAt: undefined,
+                    },
+                    createEvent('bloqueio', 'Cliente pediu para não ser contatado'),
                 ),
 
-            deleteClient: (id: string) => {
-                const record = records.find((item) => item.id === id);
-                if (record) markDeleted([record.phone]);
-                setRecords((current) => current.filter((item) => item.id !== id));
-            },
+            deleteClient: (id: string) => save(() => database.contacts.delete(id)),
 
-            restoreClient: (record: ContactRecord) => {
-                clearDeleted([record.phone]);
-                setRecords((current) =>
-                    current.some(({ id, phone }) => id === record.id || phone === record.phone)
-                        ? current
-                        : [...current, record],
-                );
-            },
-
-            mergeRecords: (incoming: ContactRecord[]) =>
-                setRecords((current) => {
-                    const known = new Set(current.map(({ phone }) => phone));
-                    return normalizeRecords([
-                        ...current,
-                        ...incoming.filter(({ phone }) => !known.has(phone)),
-                    ]);
+            restoreClient: (record: ContactRecord) =>
+                save(async () => {
+                    const conflicts =
+                        (await database.contacts.get(record.id)) ??
+                        (await database.contacts.get({ phone: record.phone }));
+                    if (!conflicts) await database.contacts.add(record);
                 }),
 
-            clearRecords: () => {
-                markDeleted(records.map(({ phone }) => phone));
-                setRecords([]);
-            },
+            mergeRecords: (incoming: ContactRecord[]) =>
+                save(async () => {
+                    const knownPhones = new Set(await database.contacts.orderBy('phone').keys());
+                    const knownIds = new Set(await database.contacts.toCollection().primaryKeys());
+                    const missing = normalizeRecords(incoming).filter(
+                        ({ id, phone }) => !knownPhones.has(phone) && !knownIds.has(id),
+                    );
+                    await database.contacts.bulkAdd(missing);
+                }),
+
+            clearRecords: () => save(() => database.contacts.clear()),
         }),
-        [records, setRecords],
+        [],
     );
 
     const findByPhone = useCallback(
@@ -183,5 +146,5 @@ export const useContactRecords = () => {
         [findByPhone],
     );
 
-    return { records, ...actions, findByPhone, isOptedOut };
+    return { records, isLoaded, ...actions, findByPhone, isOptedOut };
 };

@@ -76,7 +76,11 @@ const getQueueNextLabel = (remaining: number): string =>
 export const App = () => {
     const clients = useContactRecords();
     const { records } = clients;
-    const spreadsheet = useSpreadsheet({ records, onImport: clients.mergeRecords });
+    const spreadsheet = useSpreadsheet({
+        records,
+        isReady: clients.isLoaded,
+        onImport: clients.mergeRecords,
+    });
     const importHistory = useImportHistory();
     const { settings } = useSettings();
 

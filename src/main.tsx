@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { ThemeProvider } from 'styled-components';
 import { App } from './App';
 import { SettingsProvider } from './context/SettingsContext';
+import { migrateFromLocalStorage } from './services/legacyMigration';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { theme } from './styles/theme';
 
@@ -17,13 +18,18 @@ if (!rootElement) {
     throw new Error('Elemento #root não encontrado no index.html');
 }
 
-createRoot(rootElement).render(
-    <StrictMode>
-        <ThemeProvider theme={theme}>
-            <GlobalStyle />
-            <SettingsProvider>
-                <App />
-            </SettingsProvider>
-        </ThemeProvider>
-    </StrictMode>,
-);
+const renderApp = () =>
+    createRoot(rootElement).render(
+        <StrictMode>
+            <ThemeProvider theme={theme}>
+                <GlobalStyle />
+                <SettingsProvider>
+                    <App />
+                </SettingsProvider>
+            </ThemeProvider>
+        </StrictMode>,
+    );
+
+migrateFromLocalStorage()
+    .catch((error: unknown) => console.error('Não foi possível migrar os clientes antigos.', error))
+    .finally(renderApp);

@@ -20,7 +20,8 @@ export type SyncStatus = 'disconnected' | 'needs-permission' | 'saving' | 'saved
 
 interface UseSpreadsheetParams {
     records: ContactRecord[];
-    onImport: (records: ContactRecord[]) => void;
+    isReady?: boolean;
+    onImport: (records: ContactRecord[]) => void | Promise<void>;
 }
 
 interface WriteResult {
@@ -35,7 +36,7 @@ const WRITE_DELAY_MS = 400;
 const isUserCancel = (error: unknown): boolean =>
     error instanceof DOMException && error.name === 'AbortError';
 
-export const useSpreadsheet = ({ records, onImport }: UseSpreadsheetParams) => {
+export const useSpreadsheet = ({ records, isReady = true, onImport }: UseSpreadsheetParams) => {
     const [handle, setHandle] = useState<FileSystemFileHandle | null>(null);
     const [rememberedHandle, setRememberedHandle] = useState<FileSystemFileHandle>();
     const [connectionStatus, setStatus] = useState<SyncStatus>('disconnected');
@@ -45,7 +46,7 @@ export const useSpreadsheet = ({ records, onImport }: UseSpreadsheetParams) => {
 
     const connect = useCallback(
         async (selected: FileSystemFileHandle, shouldImport: boolean) => {
-            if (shouldImport) onImport(await readSpreadsheet(selected));
+            if (shouldImport) await onImport(await readSpreadsheet(selected));
 
             setHandle(selected);
             setRememberedHandle(undefined);
@@ -55,7 +56,7 @@ export const useSpreadsheet = ({ records, onImport }: UseSpreadsheetParams) => {
     );
 
     useEffect(() => {
-        if (!supportsFileSystemAccess()) return;
+        if (!isReady || !supportsFileSystemAccess()) return;
 
         let isCurrent = true;
 
@@ -76,10 +77,10 @@ export const useSpreadsheet = ({ records, onImport }: UseSpreadsheetParams) => {
         return () => {
             isCurrent = false;
         };
-    }, [connect]);
+    }, [connect, isReady]);
 
     useEffect(() => {
-        if (!handle) return;
+        if (!handle || !isReady) return;
 
         let isCurrent = true;
         const finish = (ok: boolean) => {
@@ -99,7 +100,7 @@ export const useSpreadsheet = ({ records, onImport }: UseSpreadsheetParams) => {
             isCurrent = false;
             clearTimeout(timer);
         };
-    }, [handle, records, retryCount]);
+    }, [handle, records, retryCount, isReady]);
 
     const isLastWriteCurrent =
         lastWrite?.handle === handle && lastWrite.records === records && lastWrite.retryCount === retryCount;

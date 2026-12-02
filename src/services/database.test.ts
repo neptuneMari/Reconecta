@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { database } from './database';
+import { loadHandle, saveHandle } from './handleStorage';
 import { makeRecord } from '../test/factories';
 
 describe('database', () => {
@@ -44,5 +45,16 @@ describe('database', () => {
 
         expect((await database.contacts.get(ana.id))?.response).toBe('Interessado');
         expect((await database.contacts.get(bruno.id))?.response).toBe('Aguardando resposta');
+    });
+});
+
+describe('database e planilha lembrada', () => {
+    it('não apaga a planilha que o handleStorage guarda no IndexedDB', async () => {
+        const handle = { name: 'controle.xlsx' } as unknown as FileSystemFileHandle;
+
+        await saveHandle(handle);
+        await database.open();
+
+        expect(await loadHandle()).toEqual(handle);
     });
 });

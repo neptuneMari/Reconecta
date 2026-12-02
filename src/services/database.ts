@@ -5,7 +5,7 @@ type VenngoDatabase = Dexie & {
     contacts: EntityTable<ContactRecord, 'id'>;
 };
 
-export const database = new Dexie('venngo-contatos') as VenngoDatabase;
+export const database = new Dexie('venngo-contatos-clientes') as VenngoDatabase;
 
 database.version(1).stores({
     contacts: 'id, &phone, status, response, createdAt, nextFollowUpAt',

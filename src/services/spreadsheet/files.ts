@@ -1,0 +1,54 @@
+import type { ContactRecord } from '../../types/contact';
+import { buildWorkbookBuffer, parseWorkbook } from './controlSheet';
+import { toInputDate } from '../../utils/reports';
+import { XLSX_MIME } from './excel';
+import { buildForwardedBuffer } from './forwardedSheet';
+import { buildTemplateBuffer } from './importSheet';
+
+const EXCEL_TYPES: FilePickerAcceptType[] = [
+    { description: 'Planilha do Excel', accept: { [XLSX_MIME]: ['.xlsx'] } },
+];
+
+export const supportsFileSystemAccess = (): boolean =>
+    typeof window !== 'undefined' && 'showSaveFilePicker' in window;
+
+export const pickNewSpreadsheet = (): Promise<FileSystemFileHandle> =>
+    window.showSaveFilePicker({ suggestedName: 'clientes-venngo.xlsx', types: EXCEL_TYPES });
+
+export const pickExistingSpreadsheet = async (): Promise<FileSystemFileHandle> => {
+    const [handle] = await window.showOpenFilePicker({ types: EXCEL_TYPES, multiple: false });
+    return handle;
+};
+
+export const readSpreadsheet = async (handle: FileSystemFileHandle): Promise<ContactRecord[]> => {
+    const file = await handle.getFile();
+    return file.size > 0 ? parseWorkbook(await file.arrayBuffer()) : [];
+};
+
+export const writeSpreadsheet = async (handle: FileSystemFileHandle, records: ContactRecord[]) => {
+    const buffer = await buildWorkbookBuffer(records);
+    const writable = await handle.createWritable();
+    await writable.write(buffer);
+    await writable.close();
+};
+
+const downloadBuffer = (buffer: ArrayBuffer, fileName: string) => {
+    const url = URL.createObjectURL(new Blob([buffer], { type: XLSX_MIME }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+};
+
+export const downloadSpreadsheet = async (records: ContactRecord[]) =>
+    downloadBuffer(await buildWorkbookBuffer(records), 'clientes-venngo.xlsx');
+
+export const downloadTemplate = async () =>
+    downloadBuffer(await buildTemplateBuffer(), 'modelo-importacao-clientes.xlsx');
+
+export const downloadForwarded = async (records: ContactRecord[]) =>
+    downloadBuffer(
+        await buildForwardedBuffer(records),
+        `encaminhados-especialista-${toInputDate(new Date())}.xlsx`,
+    );

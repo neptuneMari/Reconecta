@@ -1,0 +1,28 @@
+import styled from 'styled-components';
+
+export const Page = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+`;
+
+export const Row = styled.div`
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: stretch;
+    gap: 24px;
+
+    > * {
+        min-width: 0;
+    }
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+`;
+
+export const Column = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+`;

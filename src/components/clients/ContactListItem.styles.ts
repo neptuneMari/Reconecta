@@ -1,0 +1,165 @@
+import styled, { css } from 'styled-components';
+
+export const columns = css`
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 96px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 14px;
+
+    @container contacts (max-width: 760px) {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        & > :nth-child(2),
+        & > :nth-child(5) {
+            display: none;
+        }
+    }
+`;
+
+export const Item = styled.li`
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 42px;
+    align-items: center;
+
+    & + & {
+        border-top: 1px solid ${({ theme }) => theme.colors.border};
+    }
+`;
+
+export const Row = styled.button<{ $selected: boolean }>`
+    ${columns}
+    position: relative;
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    background: ${({ theme, $selected }) => ($selected ? theme.colors.primarySoft : 'transparent')};
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 3px;
+        background: ${({ theme, $selected }) => ($selected ? theme.colors.primary : 'transparent')};
+    }
+
+    &:hover {
+        background: ${({ theme, $selected }) => ($selected ? theme.colors.primarySoft : theme.colors.surfaceMuted)};
+    }
+
+    &:disabled {
+        cursor: default;
+        background: transparent;
+    }
+
+    @container contacts (max-width: 760px) {
+        & > :nth-child(3),
+        & > :nth-child(4) {
+            display: none;
+        }
+    }
+`;
+
+export const Person = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+`;
+
+export const Info = styled.div`
+    min-width: 0;
+
+    strong {
+        display: block;
+        overflow: hidden;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    small {
+        display: block;
+        color: ${({ theme }) => theme.colors.muted};
+        font-size: 0.82rem;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+`;
+
+export const Channel = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: ${({ theme }) => theme.colors.muted};
+
+    svg {
+        flex-shrink: 0;
+    }
+`;
+
+export const Cell = styled.div`
+    min-width: 0;
+`;
+
+export const Mobile = styled.div`
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+
+    @container contacts (max-width: 760px) {
+        display: flex;
+    }
+`;
+
+export const Time = styled.time`
+    font-size: 0.78rem;
+    color: ${({ theme }) => theme.colors.muted};
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+`;
+
+export const SelectBox = styled.label`
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    input {
+        width: 16px;
+        height: 16px;
+        accent-color: ${({ theme }) => theme.colors.primary};
+        cursor: pointer;
+    }
+`;
+
+export const ContactButton = styled.button`
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: 9px;
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.primary};
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: ${({ theme }) => theme.colors.primarySoft};
+    }
+
+    &:disabled {
+        color: ${({ theme }) => theme.colors.muted};
+        cursor: not-allowed;
+    }
+`;

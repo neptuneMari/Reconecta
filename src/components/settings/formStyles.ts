@@ -1,0 +1,101 @@
+import styled from 'styled-components';
+
+export const Form = styled.form`
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+`;
+
+export const FieldGroup = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+        font-weight: 700;
+    }
+
+    small {
+        font-size: 0.85rem;
+        color: ${({ theme }) => theme.colors.muted};
+    }
+`;
+
+export const Textarea = styled.textarea<{ $hasError?: boolean }>`
+    width: 100%;
+    min-height: 110px;
+    padding: 10px 12px;
+    border: 1.5px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
+    border-radius: ${({ theme }) => theme.radius.sm};
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    resize: vertical;
+
+    &:focus {
+        outline: none;
+        border-color: ${({ theme }) => theme.colors.primary};
+        box-shadow: 0 0 0 4px ${({ theme }) => theme.colors.primarySoft};
+    }
+`;
+
+export const NativeSelect = styled.select`
+    min-height: 50px;
+    padding: 10px 12px;
+    border: 1.5px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme }) => theme.colors.surface};
+    font: inherit;
+
+    &:focus {
+        outline: none;
+        border-color: ${({ theme }) => theme.colors.primary};
+    }
+`;
+
+export const FormActions = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+`;
+
+export const Saved = styled.span`
+    margin-right: auto;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.success};
+`;
+
+export const ErrorText = styled.small`
+    color: ${({ theme }) => theme.colors.danger} !important;
+`;
+
+export const Preview = styled.pre`
+    margin: 0;
+    padding: 14px;
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: #efeae2;
+    font-family: inherit;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+`;
+
+export const Placeholders = styled.ul`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme }) => theme.colors.background};
+    list-style: none;
+    font-size: 0.8rem;
+    color: ${({ theme }) => theme.colors.muted};
+
+    code {
+        font-weight: 700;
+        color: ${({ theme }) => theme.colors.text};
+    }
+`;

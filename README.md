@@ -2,9 +2,8 @@
 
 # Venngo · Recontato de clientes
 
-**Ferramenta interna para reconquistar quem já teve carro por assinatura.**
-Confere se o número tem WhatsApp, envia a primeira mensagem (ou a proposta por e-mail),
-acompanha as respostas e registra tudo em uma planilha do Excel.
+Uma ferramenta simples para conversar de novo com quem já teve carro por assinatura
+e descobrir se essa pessoa quer voltar a ter um, agora com a Venngo.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -13,233 +12,262 @@ acompanha as respostas e registra tudo em uma planilha do Excel.
 ![ECharts](https://img.shields.io/badge/ECharts-6-AA344D?style=flat-square&logo=apacheecharts&logoColor=white)
 ![Vitest](https://img.shields.io/badge/testes-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 
-🔒 **Tudo roda no navegador. Nenhum dado de cliente vai para servidor algum.**
+<br/>
 
-[Como usar](#como-usar) · [Funcionalidades](#funcionalidades) · [LGPD](#lgpd) · [Para desenvolvedores](#desenvolvedores)
+[![Abrir a ferramenta](https://img.shields.io/badge/Abrir_a_ferramenta-D7192D?style=for-the-badge&logo=googlechrome&logoColor=white)](https://neptunemari.github.io/Venngo-/)
+
+[Primeiros passos](#como-usar) · [No dia a dia](#funcionalidades) · [Cuidados](#lgpd) · [Para quem programa](#desenvolvedores)
 
 </div>
 
 ---
 
-## ✨ Destaques
+## Por que ela existe
 
-|                              |                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| 📱 **Verificação no WhatsApp** | Abre a conversa sem texto só para conferir se o número existe                       |
-| 💬 **Mensagens variadas**      | Textos personalizados com `{nome}`, `{empresa}`... e uma versão nova a cada clique  |
-| 📧 **Plano B por e-mail**      | Sem WhatsApp? A proposta sai pelo Gmail ou Outlook com um modelo pronto             |
-| 🔁 **Filas e retornos**        | Contata pendentes em sequência e faz follow-up com limite para não insistir demais  |
-| 📊 **Painel e relatórios**     | Indicadores, evolução dos contatos, conversão por canal e exportação CSV            |
-| 📗 **Planilha do Excel**       | Regravada sozinha a cada mudança, e serve de cópia de segurança dos dados           |
+Recontatar uma lista de clientes à mão cansa: copiar o número, abrir o WhatsApp, descobrir
+que o número nem tem conta, escrever a mesma mensagem pela vigésima vez, anotar tudo numa
+planilha e, uma semana depois, lembrar quem ficou sem responder.
+
+Esta ferramenta cuida dessa parte repetitiva para que você possa se concentrar na conversa.
+Ela confere se o número tem WhatsApp, sugere uma mensagem já com o nome do cliente (cada vez
+com um texto um pouco diferente), manda a proposta por e-mail quando não tem WhatsApp, lembra
+quem precisa de um retorno e mantém uma planilha do Excel sempre atualizada.
+
+E um detalhe importante: **tudo acontece no seu navegador.** Nenhum dado de cliente sai do seu
+computador nem vai para servidor nenhum.
 
 ---
 
 <a id="como-usar"></a>
 
-## 🚀 Como usar
+## Primeiros passos
 
-> Não precisa saber programar.
+Não precisa saber programar. Em cinco minutos dá para começar.
 
-1. Abra o arquivo da ferramenta (`dist/index.html`, gerado pelo `npm run build`) no
-   **Google Chrome** ou no **Microsoft Edge**. É um arquivo único: abre com dois cliques.
-2. Escolha onde o WhatsApp abre em **Configurações → Empresa → Onde abrir o WhatsApp**:
-    - **App do WhatsApp no computador** _(recomendado)_: instale o WhatsApp para Windows
-      (Microsoft Store) e entre com o WhatsApp Business da empresa. A cada cliente, o app só
-      troca de conversa, sem abrir abas. Na primeira vez, o navegador pergunta se pode abrir
-      o WhatsApp: marque para sempre permitir.
-    - **WhatsApp Web** _(padrão)_: funciona sem instalar nada, mas o navegador pode abrir uma
-      aba nova a cada cliente (o WhatsApp Web não deixa outro site reaproveitar a aba dele).
-3. Deixe o **Gmail** (ou Outlook) da empresa aberto no mesmo navegador.
-4. Navegue pelo menu à esquerda (no celular, fica no topo):
+**1. Abra a ferramenta.** Acesse
+[neptunemari.github.io/Venngo-](https://neptunemari.github.io/Venngo-/) no **Google Chrome**
+ou no **Microsoft Edge** e salve nos favoritos. Se preferir usar sem internet, também dá para
+gerar um arquivo único (`dist/index.html`, com `npm run build`) e abrir com dois cliques.
 
-| Página               | Para que serve                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 🏠 **Início**        | Cadastro de cliente, indicadores, evolução dos contatos, atividades recentes e fila do dia                                                             |
-| 👥 **Clientes**      | Lista com busca e filtros. Clique em um cliente para ver os dados, editar, registrar a resposta, ver o histórico, contatar de novo, bloquear ou excluir |
-| 📗 **Planilhas**     | Importar clientes, baixar o modelo, exportar tudo para Excel, conectar a planilha de controle e ver as importações feitas                              |
-| 📊 **Relatórios**    | Cadastrados, propostas enviadas, quem respondeu ou não, conversão por canal e mensagem, especialistas, padrões de resposta e exportação CSV por período |
-| ⚙️ **Configurações** | Dados da empresa (inclusive o nome de quem envia), mensagens automáticas, modelos de proposta, notificações e privacidade                               |
+**2. Escolha onde o WhatsApp vai abrir.** Fica em **Configurações → Empresa → Onde abrir o
+WhatsApp**, e há duas opções:
+
+- **App do WhatsApp no computador** (a que recomendamos). Instale o WhatsApp para Windows pela
+  Microsoft Store e entre com o WhatsApp Business da empresa. A cada cliente, o app só troca de
+  conversa, sem encher a tela de abas. Na primeira vez, o navegador pergunta se pode abrir o
+  WhatsApp: marque para sempre permitir.
+- **WhatsApp Web**. Funciona sem instalar nada, mas o navegador pode abrir uma aba nova a cada
+  cliente, porque o WhatsApp Web não deixa outros sites reaproveitarem a aba dele.
+
+**3. Deixe o Gmail (ou o Outlook) da empresa aberto** no mesmo navegador, para as propostas
+por e-mail.
+
+**4. Conecte a planilha de controle** em **Planilhas**. Isso é o que garante que nada se perca
+(mais sobre isso [aqui](#planilha)).
+
+Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a tudo:
+
+- **Início**: onde você cadastra clientes e vê como andam os contatos do dia.
+- **Clientes**: a lista completa, com busca e filtros. Clicando em alguém, você vê o
+  histórico, registra a resposta, edita, contata de novo, bloqueia ou exclui.
+- **Planilhas**: importar uma lista, exportar para o Excel e conectar a planilha de controle.
+- **Relatórios**: quem recebeu proposta, quem respondeu, qual canal e qual mensagem funcionam
+  melhor, e exportação em CSV por período.
+- **Configurações**: os dados da empresa, os textos das mensagens, os modelos de proposta, os
+  avisos e a privacidade.
 
 > [!TIP]
-> A busca no topo (atalho <kbd>Ctrl</kbd> + <kbd>K</kbd>) procura por nome, telefone ou e-mail.
-> O 🔔 **sino** avisa sobre clientes sem resposta, clientes pendentes e planilha desconectada.
-
-Na aba **Clientes** também dá para filtrar por canal, combinar filtros, selecionar vários
-clientes para exportar ou atualizar respostas e usar o botão de contato rápido na lista. Canal
-preferido, responsável e tags ficam nos dados do cliente.
+> Procurando alguém? Aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite o nome, o telefone ou o
+> e-mail. E fique de olho no **sino** do topo: ele avisa quando tem cliente esperando retorno,
+> cliente pendente ou planilha desconectada.
 
 ---
 
 <a id="funcionalidades"></a>
 
-## 🧭 Funcionalidades
+## No dia a dia
 
-### Cadastro de um cliente
+### Falando com um cliente novo
 
 ```mermaid
 flowchart LR
     A[Nome] --> B[Telefone]
     B --> C{Verificar no<br/>WhatsApp}
-    C -- abriu a conversa --> D[Escolher mensagem<br/>e enviar]
-    C -- número inválido --> E[E-mail com<br/>a proposta]
-    D --> F[Registrado ✔]
+    C -- abriu a conversa --> D[Escolher a mensagem<br/>e enviar]
+    C -- número inválido --> E[Enviar a proposta<br/>por e-mail]
+    D --> F[Contato registrado]
     E --> F
 ```
 
-1. Digite o **nome** e clique em **Continuar**.
-2. Digite o **telefone** e clique em **Verificar no WhatsApp**: a conversa abre **sem texto**,
-   só para conferir se o número tem WhatsApp.
-3. **Abriu a conversa?** Escolha a mensagem na tela (**Gerar outra versão** troca o texto
-   quantas vezes quiser) e clique em **Usar este texto no WhatsApp**. Aperte _Enviar_ no
-   WhatsApp e clique em **Mensagem enviada**. A tecla <kbd>Enter</kbd> faz os dois passos, um
-   de cada vez. Daí em diante, a conversa continua com você, manualmente.
-4. **Apareceu aviso de número inválido?** Clique em **Sem WhatsApp → e-mail** (atalho
-   <kbd>E</kbd>), digite o e-mail (e escolha o modelo de proposta, se houver mais de um) e
-   clique em **Abrir e-mail com a proposta**. Envie e clique em **E-mail enviado**.
-5. Se o número já existir, o novo contato entra no **histórico** do mesmo cliente, sem
-   criar cadastro duplicado.
+Comece pela página **Início**. Digite o **nome**, depois o **telefone**, e clique em
+**Verificar no WhatsApp**. A conversa abre vazia, só para você ver se o número existe.
 
-### Contatar em sequência (filas)
+**Se a conversa abriu**, a ferramenta mostra uma mensagem pronta. Não gostou do texto? Clique em
+**Gerar outra versão** quantas vezes quiser. Quando achar a certa, clique em **Usar este texto no
+WhatsApp**, aperte _Enviar_ lá no WhatsApp e volte para clicar em **Mensagem enviada**. (A tecla
+<kbd>Enter</kbd> faz esses dois passos, um de cada vez.) Daí em diante, a conversa é com você.
 
-No cartão da fila, na página **Início**:
+**Se apareceu "número inválido"**, clique em **Sem WhatsApp → e-mail** (ou aperte <kbd>E</kbd>),
+digite o e-mail do cliente e clique em **Abrir e-mail com a proposta**. Envie e confirme em
+**E-mail enviado**.
 
-- **Contatar pendentes em sequência**: abre os clientes importados um após o outro, do mais
-  antigo para o mais novo, já com nome e telefone preenchidos.
-- **Retornar quem não respondeu**: a mesma ideia, para quem recebeu a proposta e está sem
-  resposta há X dias (o prazo fica em **Configurações → Notificações**).
+Se o telefone já estiver cadastrado, não tem problema: o novo contato entra no histórico da
+mesma pessoa, sem criar um cadastro duplicado.
 
-Uma barra mostra "cliente 3 de 20", com **Pular este** e **Sair da fila**. Ao terminar um
-cliente, **Próximo da fila** abre o seguinte. Os pulados continuam na lista.
+### Trabalhando uma lista inteira
 
-### Mensagem de retorno (follow-up)
+Tem uma lista grande? Em **Planilhas**, clique em **Baixar modelo de importação**, preencha com
+nome e telefone (o e-mail é opcional) e arraste o arquivo para **Importar clientes**.
 
-Quem **já recebeu a proposta** e é contatado de novo recebe uma **mensagem de retorno**, mais
-curta e sem repetir a apresentação. Os textos ficam em **Configurações → Mensagens automáticas →
-Mensagens de retorno** (uma por linha, sempre com a opção de sair).
+Antes de importar, a ferramenta mostra o que ficou de fora e por quê: telefones inválidos,
+nomes em branco, números repetidos, gente que já está cadastrada e quem pediu para não ser
+mais contatado. O resto entra como **Pendente**.
 
-Para não insistir demais, cada cliente recebe no máximo **2 retornos** sem responder (ajustável
-em **Configurações → Notificações → Limite de retornos**). Depois disso, ele sai da fila de
-retorno e dos avisos do sino. Se o cliente responder, a contagem recomeça.
+Depois, na página **Início**, clique em **Contatar pendentes em sequência**. A ferramenta abre um
+cliente depois do outro, do mais antigo para o mais novo, já com nome e telefone preenchidos.
+Uma barrinha mostra em que ponto você está ("cliente 3 de 20"). Dá para **pular** alguém (ele
+continua na lista) ou **sair da fila** a qualquer momento.
 
-### Respostas
+### Voltando a falar com quem não respondeu
 
-A ferramenta cuida do pré-contato: conferir o WhatsApp, mandar a mensagem (ou o e-mail) e
-registrar a resposta. Quem aceita a proposta é encaminhado ao especialista, e outro setor
-cuida do fechamento.
+Nem todo mundo responde na primeira. Por isso existe o botão **Retornar quem não respondeu**,
+que monta uma fila com quem recebeu a proposta e está em silêncio há alguns dias (você escolhe
+quantos em **Configurações → Notificações**).
 
-Em **Clientes**, abra o cliente e marque a **Resposta do cliente**:
+Essas pessoas recebem uma **mensagem de retorno**: mais curta e sem repetir a apresentação toda.
+Os textos ficam em **Configurações → Mensagens automáticas → Mensagens de retorno**.
 
-`Aguardando resposta` → `Interessado` → `Encaminhado ao especialista` · ou `Não interessado`
+Para ninguém se sentir perseguido, cada cliente recebe no máximo **2 retornos** sem responder
+(dá para mudar esse número). Depois disso, a ferramenta para de sugerir aquela pessoa. Se ela
+responder, a contagem recomeça.
 
-A **taxa de resposta** (página Início) é a fatia dos clientes que receberam proposta e
-responderam. O sino avisa quando há **Interessados** ainda não encaminhados. Para entregar a
-lista ao especialista, use **Planilhas → Exportar encaminhados ao especialista**: a planilha
-traz nome, telefone, e-mail, especialista, data do encaminhamento e observações.
+Se quiser combinar uma data específica, abra o cliente e agende um **próximo retorno**. O sino
+avisa quando o dia chegar.
 
-Para quem está aguardando resposta, dá para agendar uma **data de retorno** no detalhe do
-cliente. O app avisa quando a data chegar; a mensagem continua sendo enviada manualmente.
+### Registrando as respostas
 
-### Importar uma lista de clientes
+A ferramenta cuida do primeiro contato. Quando o cliente se interessa, ele segue para um
+especialista, e outro setor cuida do fechamento.
 
-1. Em **Planilhas**, clique em **Baixar modelo de importação** e preencha
-   (Nome e Telefone obrigatórios, E-mail opcional).
-2. Arraste o arquivo para **Importar clientes**. Antes de importar, a ferramenta mostra
-   telefones inválidos, nomes vazios, números repetidos, já cadastrados e de quem pediu para
-   sair. Esses ficam de fora.
-3. Os clientes entram como **Pendente**. Na página **Início**, clique em **Contatar pendentes
-   em sequência**.
+Para registrar como foi, abra o cliente em **Clientes** e marque a resposta:
 
-### Planilha de controle
+`Aguardando resposta` → `Interessado` → `Encaminhado ao especialista` (ou `Não interessado`)
 
-Em **Planilhas**, use **Criar nova planilha** (primeira vez) ou **Abrir planilha existente**.
-Ela é regravada sozinha a cada mudança e lembrada na próxima vez que a ferramenta abrir.
+O sino avisa quando tem alguém **Interessado** que ainda não foi encaminhado. Para mandar a
+lista ao especialista, use **Planilhas → Exportar encaminhados ao especialista**: sai uma
+planilha com nome, telefone, e-mail, especialista, data e observações.
+
+A **taxa de resposta**, na página Início, mostra quantos dos que receberam proposta responderam.
+
+<a id="planilha"></a>
+
+### A planilha de controle
+
+Esta é a parte que mais vale a pena configurar logo no começo.
+
+Em **Planilhas**, clique em **Criar nova planilha** (na primeira vez) ou em **Abrir planilha
+existente**. A partir daí, a ferramenta atualiza o arquivo sozinha a cada mudança e lembra dele
+da próxima vez que você abrir.
+
+Além das colunas que você vê, a planilha guarda uma aba escondida com o histórico completo de
+cada cliente. Então, se algum dia os dados do navegador se perderem, é só abrir a planilha de
+novo e tudo volta.
 
 <details>
-<summary><b>Colunas da planilha</b></summary>
+<summary>Quais colunas a planilha tem?</summary>
+
+<br/>
 
 Nome · Telefone · Possui WhatsApp · E-mail · Canal utilizado · Status do envio ·
 Data do cadastro · Horário do cadastro · Último contato · Motivo da falha · Resposta do
 cliente · Observações · Especialista · Responsável · Próximo retorno
 
-A planilha também guarda uma aba oculta com os dados completos de cada cliente (histórico e
-mensagem enviada). Se os dados do navegador se perderem, basta abrir a planilha de novo para
-recuperar tudo.
-
 </details>
 
 > [!IMPORTANT]
-> Feche a planilha no Excel enquanto usa a ferramenta. Com o arquivo aberto, o Windows
-> bloqueia a gravação (a ferramenta avisa e mostra **Tentar de novo**).
+> Deixe a planilha **fechada no Excel** enquanto usa a ferramenta. Com o arquivo aberto, o
+> Windows não deixa ninguém mais gravar nele. Se isso acontecer, a ferramenta avisa e mostra
+> um botão **Tentar de novo**.
 
 > [!WARNING]
-> Sem planilha conectada, os clientes ficam **só no navegador**: limpar os dados de navegação
-> apaga tudo. Um aviso no topo da página lembra de conectar a planilha (ou de baixar uma cópia
-> em Excel, nos navegadores que não gravam direto no arquivo).
+> Sem planilha conectada, os clientes ficam guardados **só no navegador**, e limpar os dados de
+> navegação apaga tudo. Enquanto ela não estiver conectada, um aviso no topo da página vai
+> lembrar você disso.
 
-### Dados guardados no navegador
+### Pequenas coisas que ajudam
 
-- Pode deixar a ferramenta aberta em mais de uma aba: o que é registrado em uma aparece nas
-  outras (os dados são mesclados pelo telefone e pelo histórico, e exclusões também são
-  sincronizadas).
-- Excluiu um cliente sem querer? Clique em **Desfazer** no aviso do rodapé (fica alguns
-  segundos na tela).
+- Dá para deixar a ferramenta aberta em mais de uma aba: o que você registra em uma aparece
+  nas outras.
+- Excluiu alguém sem querer? Clique em **Desfazer** no aviso que aparece no rodapé. Ele fica
+  alguns segundos na tela.
+- Em **Clientes**, você pode combinar filtros, selecionar várias pessoas de uma vez para
+  exportar ou atualizar a resposta, e anotar canal preferido, responsável e tags de cada um.
 
 ---
 
 <a id="lgpd"></a>
 
-## 🛡️ LGPD e boas práticas
+## Cuidados com as pessoas (e com o seu número)
 
-**Privacidade**
+### Privacidade e LGPD
 
-- Todas as mensagens oferecem uma forma de não receber mais contatos.
-- Quem pediu para sair fica como **Não deseja contato**, e a ferramenta bloqueia novos envios
-  para esse número.
-- Em computador compartilhado, use **Configurações → Privacidade → Limpar dados**. Na mesma
-  área, baixe uma cópia de segurança; o app lembra quando já faz 30 dias desde a última.
+Toda mensagem traz uma forma simples de o cliente dizer que não quer mais ser contatado.
+Quando isso acontece, abra o cliente em **Clientes** e clique em **Bloquear**. Ele passa a
+aparecer como **Não deseja contato**, e a ferramenta não deixa mais ninguém enviar mensagem
+para aquele número, nem sem querer.
 
-**Para não ter o número bloqueado no WhatsApp**
+Se o computador for compartilhado, use **Configurações → Privacidade → Limpar dados** ao
+terminar. Na mesma tela dá para baixar uma cópia de segurança, e a ferramenta lembra você se já
+faz 30 dias desde a última.
 
-A ferramenta não envia nada sozinha: quem aperta _Enviar_ é sempre uma pessoa, e é isso que a
-mantém dentro das regras do WhatsApp. Mesmo assim, o WhatsApp bloqueia números que recebem
-muitas denúncias: mantenha um ritmo humano e fale só com as pessoas da sua lista.
+### Para o WhatsApp não bloquear o número
 
-A etapa do WhatsApp mostra quantas mensagens já saíram no dia e avisa ao passar do limite
-(**40** por padrão) ou ao enviar fora do horário comercial (**segunda a sexta, 8h às 20h**).
-Os dois avisos ficam em **Configurações → Notificações**.
+A ferramenta nunca envia nada sozinha. Quem aperta _Enviar_ é sempre uma pessoa, e é isso que
+mantém o uso dentro das regras do WhatsApp.
+
+Mesmo assim, o WhatsApp bloqueia números que recebem muitas denúncias. Então vale manter um
+ritmo humano e falar só com as pessoas da sua lista. Para ajudar, a ferramenta mostra quantas
+mensagens já saíram no dia e avisa quando você passa de **40** ou quando está enviando fora do
+horário comercial (**segunda a sexta, das 8h às 20h**). Os dois limites podem ser ajustados em
+**Configurações → Notificações**.
 
 ---
 
 <a id="desenvolvedores"></a>
 
-## 💻 Para desenvolvedores
+## Para quem programa
 
-### Rodando o projeto
+### Rodando na sua máquina
 
 ```bash
 npm install
-npm run dev       # ambiente de desenvolvimento
-npm test          # testes automatizados (Vitest)
-npm run lint      # análise estática (oxlint)
+npm run dev       # abre o ambiente de desenvolvimento
+npm test          # roda os testes (Vitest)
+npm run lint      # procura problemas no código (oxlint)
 npm run format    # formata o código (Prettier, 4 espaços)
-npm run build     # gera dist/index.html (arquivo único, abre com dois cliques)
+npm run build     # gera dist/index.html, um arquivo único que abre com dois cliques
 ```
 
-### Stack
+### Do que é feito
 
-| Camada     | Tecnologia                                                   |
-| ---------- | ------------------------------------------------------------ |
-| Interface  | React 19 + TypeScript + styled-components                    |
-| Build      | Vite + `vite-plugin-singlefile` (gera um único `.html`)      |
-| Gráficos   | ECharts (importação modular)                                 |
-| Planilhas  | ExcelJS                                                      |
-| Visual     | Ícones Lucide e fonte Inter                                  |
-| Qualidade  | Vitest + Testing Library, oxlint, Prettier                   |
+React 19 com TypeScript e styled-components, empacotado pelo Vite. O
+`vite-plugin-singlefile` junta tudo em um único `.html`, o que permite usar a ferramenta até
+sem internet. Os gráficos são do ECharts (importado por partes, para ficar leve), as planilhas
+são lidas e gravadas com o ExcelJS, e o visual usa ícones Lucide e a fonte Inter. Os testes
+rodam no Vitest com a Testing Library.
 
-### Estrutura
+### Como o código está organizado
+
+Algumas combinações que seguimos:
+
+- As regras de negócio ficam em `utils/`, como **funções puras**, e cada arquivo tem o seu
+  `.test.ts` ao lado.
+- Cada componente `X.tsx` tem os estilos em `X.styles.ts`, na mesma pasta.
+- Não há backend: os dados vivem no `localStorage` e no IndexedDB do navegador, e na planilha
+  conectada.
 
 <details>
-<summary><b>Ver a árvore de pastas</b></summary>
+<summary>Ver a árvore de pastas</summary>
 
 ```
 src/
@@ -278,14 +306,15 @@ src/
 
 </details>
 
-### Convenções
+### Publicação
 
-- Regras de negócio ficam em `utils/` como **funções puras**, cada uma com seu `.test.ts`.
-- Cada componente `X.tsx` tem os estilos ao lado, em `X.styles.ts`.
-- Nada de backend: os dados vivem no `localStorage`/IndexedDB e na planilha conectada.
+Cada `push` na `main` roda os testes, gera o build e publica o site no
+[GitHub Pages](https://neptunemari.github.io/Venngo-/), pelo workflow
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Se algum teste falhar, nada é
+publicado e o site continua na última versão que funcionava.
 
 ---
 
 <div align="center">
-<sub>Feito para a equipe Venngo 🚗</sub>
+<sub>Feito para a equipe Venngo, para que cada conversa comece um pouco mais fácil.</sub>
 </div>

@@ -17,8 +17,11 @@ export const SeletorModeloRamo = () => {
     const sample = [
         renderTemplate(`Oi, {nome}, tudo bem? ${preset.introductions[0]}`, vars),
         renderTemplate(preset.offers[0], vars),
+        renderTemplate(configuracoes.messages.optOuts[0] ?? '', vars),
         renderTemplate(preset.callsToAction[0], vars),
-    ].join('\n\n');
+    ]
+        .filter(Boolean)
+        .join('\n');
 
     return (
         <Form

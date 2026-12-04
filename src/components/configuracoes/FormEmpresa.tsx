@@ -8,6 +8,7 @@ import { Button } from '../ui/Button';
 import { TextField } from '../ui/TextField';
 import { FieldGroup, Form, FormActions, NativeSelect, Preview, Saved } from './formStyles';
 import { useSavedFlag } from '../../hooks/useSavedFlag';
+import { isEmpresaPadrao } from '../../utils/configuracoes';
 
 const PROVIDERS: { value: EmailProvider; label: string }[] = [
     { value: 'gmail', label: 'Gmail (nova aba do navegador)' },
@@ -26,6 +27,7 @@ export const FormEmpresa = () => {
     const { configuracoes, updateConfiguracoes } = useConfiguracoes();
     const [draft, setDraft] = useState({
         ...configuracoes.company,
+        name: isEmpresaPadrao(configuracoes.company) ? '' : configuracoes.company.name,
         contactPhone: configuracoes.company.contactPhone
             ? formatPhoneMask(configuracoes.company.contactPhone.slice(2))
             : '',
@@ -74,6 +76,7 @@ export const FormEmpresa = () => {
             <TextField
                 label="Nome da empresa"
                 icon={<Building2 size={18} />}
+                placeholder="Ex.: Loja da Ana"
                 value={draft.name}
                 error={errors.name}
                 onChange={({ target }) => {
@@ -84,7 +87,7 @@ export const FormEmpresa = () => {
             <TextField
                 label="Razão social (opcional)"
                 icon={<Landmark size={18} />}
-                placeholder="Ex.: Minha Empresa Ltda."
+                placeholder="Ex.: Loja da Ana Ltda."
                 value={draft.legalName}
                 hint="Aparece na assinatura do e-mail, no lugar de {razaoSocial}. Se ficar vazia, usa o nome da empresa."
                 onChange={({ target }) => setDraft({ ...draft, legalName: target.value })}

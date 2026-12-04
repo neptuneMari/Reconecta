@@ -204,10 +204,39 @@ export const Meter = styled.div<{ $warning: boolean }>`
     }
 `;
 
-export const Tagline = styled.p`
-    margin: -22px 10px 28px;
-    font-size: ${({ theme }) => theme.fontSize.sm};
+export const Tagline = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 4px);
+    margin: -22px 2px 28px;
+    padding: 4px 8px;
+    border: 1px dashed transparent;
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: none;
     color: rgba(255, 255, 255, 0.6);
+    font: inherit;
+    font-size: ${({ theme }) => theme.fontSize.sm};
+    text-align: left;
+    cursor: pointer;
+
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    svg {
+        flex-shrink: 0;
+        opacity: 0.7;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &[data-padrao='true'] {
+        border-color: rgba(255, 255, 255, 0.35);
+        color: #fff;
+    }
 
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
         display: none;

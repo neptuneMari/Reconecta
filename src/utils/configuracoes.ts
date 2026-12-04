@@ -1,5 +1,5 @@
 import { CONFIGURACOES_PADRAO } from '../config';
-import type { Configuracoes, ModeloProposta } from '../types/configuracoes';
+import type { Configuracoes, DadosEmpresa, ModeloProposta } from '../types/configuracoes';
 
 export const getPropostaPadrao = (id: string): ModeloProposta | undefined =>
     CONFIGURACOES_PADRAO.proposals.find((proposal) => proposal.id === id);
@@ -21,3 +21,6 @@ export const migrateConfiguracoes = (saved: Partial<Configuracoes> | null | unde
         proposals: saved.proposals?.length ? saved.proposals : CONFIGURACOES_PADRAO.proposals,
     };
 };
+
+export const isEmpresaPadrao = ({ name }: Pick<DadosEmpresa, 'name'>): boolean =>
+    !name.trim() || name.trim() === CONFIGURACOES_PADRAO.company.name;

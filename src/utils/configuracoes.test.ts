@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIGURACOES_PADRAO } from '../config';
 import type { Configuracoes } from '../types/configuracoes';
-import { migrateConfiguracoes } from './configuracoes';
+import { isEmpresaPadrao, migrateConfiguracoes } from './configuracoes';
 
 const savedCompany = {
     name: 'Auto Prime',
@@ -68,5 +68,13 @@ describe('migrateConfiguracoes', () => {
             company: { ...CONFIGURACOES_PADRAO.company, senderName: ' ' },
         });
         expect(migrated.company.senderName).toBe('');
+    });
+});
+
+describe('isEmpresaPadrao', () => {
+    it('avisa enquanto o nome for o padrão ou estiver vazio', () => {
+        expect(isEmpresaPadrao(CONFIGURACOES_PADRAO.company)).toBe(true);
+        expect(isEmpresaPadrao({ name: '   ' })).toBe(true);
+        expect(isEmpresaPadrao({ name: 'Auto Prime' })).toBe(false);
     });
 });

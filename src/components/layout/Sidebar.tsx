@@ -1,5 +1,6 @@
-import { BarChart3, FileSpreadsheet, House, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, FileSpreadsheet, House, Pencil, Settings, Users, type LucideIcon } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
+import { isEmpresaPadrao } from '../../utils/configuracoes';
 import {
     Aside,
     Brand,
@@ -50,7 +51,16 @@ export const Sidebar = ({ view, counts = {}, sentToday = 0, onNavigate }: Sideba
                 <Mark aria-hidden="true">R</Mark>
                 Reconecta
             </Brand>
-            <Tagline>{name}</Tagline>
+            <Tagline
+                type="button"
+                data-padrao={isEmpresaPadrao(company)}
+                title="Trocar o nome da empresa"
+                aria-label={`Empresa: ${name}. Trocar o nome da empresa`}
+                onClick={() => onNavigate('configuracoes')}
+            >
+                <span>{name}</span>
+                <Pencil size={13} aria-hidden="true" />
+            </Tagline>
 
             <Section>Menu</Section>
             <nav aria-label="Menu principal">

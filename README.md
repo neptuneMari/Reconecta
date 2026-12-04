@@ -355,7 +355,7 @@ src/
 │                              useHistoricoImportacoes, useNavegacao, useRelatorio (dados dos relatórios),
 │                              useStoredState, useKeyDown...
 ├── components/                estilos próprios ficam em arquivos X.styles.ts
-│   ├── layout/                Sidebar, Topbar, MenuAvisos, AvisoBackup, AvisoDemo, DialogoNomeRemetente
+│   ├── layout/                Sidebar, Topbar, MenuAvisos, AvisoBackup, AvisoDemo, DialogoBoasVindas
 │   ├── pages/                 InicioPage, ClientesPage, PlanilhasPage, RelatoriosPage, ConfiguracoesPage
 │   ├── inicio/                AvisoSemClientes, CartoesIndicadores, GraficoEvolucao, AtividadesRecentes,
 │   │                          CartaoFila, BarraFila, CartaoFunil, CartaoTempoEconomizado

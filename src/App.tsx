@@ -4,7 +4,8 @@ import { BarraFila, BarraFilaConcluida } from './components/inicio/BarraFila';
 import { AvisoBackup } from './components/layout/AvisoBackup';
 import { AvisoDemo } from './components/layout/AvisoDemo';
 import { PageHeader } from './components/layout/PageHeader';
-import { DialogoNomeRemetente } from './components/layout/DialogoNomeRemetente';
+import { AvisoEmpresaPadrao } from './components/layout/AvisoEmpresaPadrao';
+import { DialogoBoasVindas } from './components/layout/DialogoBoasVindas';
 import { PAGES } from './components/layout/pages';
 import { Sidebar } from './components/layout/Sidebar';
 import { StorageErrorBanner } from './components/layout/StorageErrorBanner';
@@ -36,6 +37,7 @@ import {
 } from './services/planilha';
 import { useStorageFailure, useStorageReadFailure } from './services/storageHealth';
 import { IS_DEMO } from './services/storageNames';
+import { isEmpresaPadrao } from './utils/configuracoes';
 import type { TentativaContato, Cliente } from './types/cliente';
 import { buildAvisos, type DestinoAviso } from './utils/avisos';
 import { countEnviadosHoje } from './utils/envio';
@@ -76,6 +78,12 @@ export const App = () => {
         () => buildAvisos(clientes, configuracoes.notifications, Boolean(spreadsheet.fileName)),
         [clientes, configuracoes.notifications, spreadsheet.fileName],
     );
+
+    const showAvisoEmpresa =
+        !IS_DEMO &&
+        Boolean(configuracoes.company.senderName.trim()) &&
+        isEmpresaPadrao(configuracoes.company) &&
+        nav.view !== 'configuracoes';
 
     const showBackupBanner =
         !IS_DEMO &&
@@ -182,6 +190,13 @@ export const App = () => {
                             isSupported={spreadsheet.isSupported}
                             onOpenPlanilhas={openPlanilhas}
                             onDownload={spreadsheet.download}
+                        />
+                    )}
+
+                    {showAvisoEmpresa && (
+                        <AvisoEmpresaPadrao
+                            name={configuracoes.company.name}
+                            onEditar={() => nav.navigate('configuracoes')}
                         />
                     )}
 
@@ -294,7 +309,7 @@ export const App = () => {
                 />
             )}
 
-            <DialogoNomeRemetente />
+            <DialogoBoasVindas />
 
             {registered && (
                 <UndoToast

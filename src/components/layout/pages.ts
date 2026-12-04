@@ -10,22 +10,22 @@ export interface PageInfo {
 export const PAGES: Record<Exclude<AppView, 'inicio'>, PageInfo> = {
     clientes: {
         title: 'Clientes',
-        description: 'Acompanhe cada contato, a resposta recebida e quem já foi para o especialista.',
+        description: 'Contatos, respostas e encaminhamentos.',
         icon: Users,
     },
     planilhas: {
         title: 'Planilhas',
-        description: 'Importe listas, mantenha o Excel sincronizado e exporte os encaminhados.',
+        description: 'Importar, exportar e manter o Excel em dia.',
         icon: FileSpreadsheet,
     },
     relatorios: {
         title: 'Relatórios',
-        description: 'Veja a evolução dos contatos, os canais usados e quem ainda não respondeu.',
+        description: 'Resultados por período, canal e mensagem.',
         icon: BarChart3,
     },
     configuracoes: {
         title: 'Configurações',
-        description: 'Ajuste mensagens, proposta, avisos e dados da empresa.',
+        description: 'Empresa, mensagens, modelos e avisos.',
         icon: Settings,
     },
 };

@@ -1,5 +1,5 @@
 import { BarChart3, FileSpreadsheet, House, Settings, Users, type LucideIcon } from 'lucide-react';
-import { useSettings } from '../../context/useSettings';
+import { useConfiguracoes } from '../../context/useConfiguracoes';
 import {
     Aside,
     Brand,
@@ -39,7 +39,7 @@ interface SidebarProps {
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const Sidebar = ({ view, counts = {}, sentToday = 0, onNavigate }: SidebarProps) => {
-    const { company, notifications } = useSettings().settings;
+    const { company, notifications } = useConfiguracoes().configuracoes;
     const { name } = company;
     const { dailyLimit } = notifications;
     const usage = dailyLimit > 0 ? Math.min(100, Math.round((sentToday / dailyLimit) * 100)) : 0;
@@ -47,10 +47,10 @@ export const Sidebar = ({ view, counts = {}, sentToday = 0, onNavigate }: Sideba
     return (
         <Aside>
             <Brand>
-                <Mark aria-hidden="true">{name.charAt(0).toUpperCase()}</Mark>
-                {name}
+                <Mark aria-hidden="true">R</Mark>
+                Reconecta
             </Brand>
-            <Tagline>Recontato de clientes</Tagline>
+            <Tagline>{name}</Tagline>
 
             <Section>Menu</Section>
             <nav aria-label="Menu principal">
@@ -94,9 +94,7 @@ export const Sidebar = ({ view, counts = {}, sentToday = 0, onNavigate }: Sideba
                         </progress>
                     </Meter>
                 )}
-                <small>
-                    {name} © {CURRENT_YEAR}
-                </small>
+                <small>Reconecta © {CURRENT_YEAR}</small>
             </Footer>
         </Aside>
     );

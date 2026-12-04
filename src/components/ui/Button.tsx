@@ -12,7 +12,6 @@ const variants = {
     primary: css`
         background: ${({ theme }) => theme.colors.primary};
         color: ${({ theme }) => theme.colors.inverse};
-        box-shadow: 0 6px 16px rgba(215, 20, 26, 0.25);
 
         &:hover:not(:disabled) {
             background: ${({ theme }) => theme.colors.primaryHover};
@@ -21,7 +20,6 @@ const variants = {
     whatsapp: css`
         background: ${({ theme }) => theme.colors.whatsapp};
         color: ${({ theme }) => theme.colors.inverse};
-        box-shadow: 0 6px 16px rgba(18, 140, 74, 0.22);
 
         &:hover:not(:disabled) {
             background: ${({ theme }) => theme.colors.whatsappHover};

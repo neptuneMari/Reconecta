@@ -9,11 +9,11 @@ import {
     XCircle,
     type LucideIcon,
 } from 'lucide-react';
-import styled from 'styled-components';
-import type { ContactEventType } from '../../types/contact';
+import type { TipoEvento } from '../../types/cliente';
 import { theme } from '../../styles/theme';
+import { Circle } from './EventIcon.styles';
 
-const EVENT_STYLES: Record<ContactEventType, { icon: LucideIcon; background: string; color: string }> = {
+const EVENT_STYLES: Record<TipoEvento, { icon: LucideIcon; background: string; color: string }> = {
     cadastro: { icon: UserPlus, background: '#ECEDF0', color: theme.colors.ink },
     importacao: { icon: FileSpreadsheet, background: '#E8F5EE', color: theme.colors.excel },
     whatsapp: { icon: MessageCircle, background: theme.colors.successBg, color: theme.colors.whatsapp },
@@ -24,20 +24,8 @@ const EVENT_STYLES: Record<ContactEventType, { icon: LucideIcon; background: str
     bloqueio: { icon: Ban, background: theme.colors.primarySoft, color: '#B3261E' },
 };
 
-const Circle = styled.span<{ $background: string; $color: string }>`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: ${({ $background }) => $background};
-    color: ${({ $color }) => $color};
-`;
-
 interface EventIconProps {
-    type: ContactEventType;
+    type: TipoEvento;
     size?: number;
 }
 

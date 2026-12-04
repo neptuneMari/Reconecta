@@ -1,7 +1,7 @@
 import styled from 'styled-components';
-import type { ClientResponse, ContactStatus } from '../../types/contact';
+import type { RespostaCliente, StatusContato } from '../../types/cliente';
 
-export const StatusBadge = styled.span<{ $status: ContactStatus }>`
+export const StatusBadge = styled.span<{ $status: StatusContato }>`
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -24,8 +24,8 @@ export const StatusBadge = styled.span<{ $status: ContactStatus }>`
     }
 `;
 
-export const ResponseBadge = styled(StatusBadge).attrs({ $status: 'Sem contato' as ContactStatus })<{
-    $response: ClientResponse;
+export const SeloResposta = styled(StatusBadge).attrs({ $status: 'Sem contato' as StatusContato })<{
+    $response: RespostaCliente;
 }>`
     background: ${({ theme, $response }) => theme.response[$response].background};
     color: ${({ theme, $response }) => theme.response[$response].text};

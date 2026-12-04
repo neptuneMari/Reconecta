@@ -1,23 +1,24 @@
 import { database } from './database';
-import { normalizeRecords } from '../utils/records';
+import { normalizeClientes } from '../utils/clientes';
+import { storageKey } from './storageNames';
 
-const LEGACY_RECORDS_KEY = 'venngo-contatos:registros';
-const LEGACY_DELETED_KEY = 'venngo-contatos:registros:excluidos';
+const LEGACY_RECORDS_KEY = storageKey('registros');
+const LEGACY_DELETED_KEY = storageKey('registros:excluidos');
 
-const readLegacyRecords = (): unknown => {
+const readLegacyClientes = (): unknown => {
     const saved = localStorage.getItem(LEGACY_RECORDS_KEY);
     return saved ? JSON.parse(saved) : null;
 };
 
 export const migrateFromLocalStorage = async (): Promise<number> => {
-    const legacy = readLegacyRecords();
+    const legacy = readLegacyClientes();
     if (legacy === null) return 0;
 
-    const records = normalizeRecords(legacy);
+    const clientes = normalizeClientes(legacy);
 
     const migrated = await database.transaction('rw', database.contacts, async () => {
         const knownPhones = new Set(await database.contacts.orderBy('phone').keys());
-        const missing = records.filter(({ phone }) => !phone || !knownPhones.has(phone));
+        const missing = clientes.filter(({ phone }) => !phone || !knownPhones.has(phone));
 
         await database.contacts.bulkAdd(missing);
         return missing.length;

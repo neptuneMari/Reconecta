@@ -1,11 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { ContactRecord } from '../types/contact';
+import type { Cliente } from '../types/cliente';
+import { CONTACTS_DB_NAME } from './storageNames';
 
-type VenngoDatabase = Dexie & {
-    contacts: EntityTable<ContactRecord, 'id'>;
+type BancoClientes = Dexie & {
+    contacts: EntityTable<Cliente, 'id'>;
 };
 
-export const database = new Dexie('venngo-contatos-clientes') as VenngoDatabase;
+export const database = new Dexie(CONTACTS_DB_NAME) as BancoClientes;
 
 database.version(1).stores({
     contacts: 'id, &phone, status, response, createdAt, nextFollowUpAt',

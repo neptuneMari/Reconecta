@@ -1,13 +1,16 @@
-import type { CompanySettings, EmailProvider, ProposalTemplate, WhatsAppTarget } from '../types/settings';
-import { getFirstName } from './messages';
+import { IS_DEMO } from '../services/storageNames';
+import type { DadosEmpresa, EmailProvider, ModeloProposta, WhatsAppTarget } from '../types/configuracoes';
+import { getFirstName } from './mensagens';
 import { buildTemplateVars, renderTemplate } from './template';
 
 const textParam = (message: string): string => (message ? `&text=${encodeURIComponent(message)}` : '');
 
-export const buildWhatsAppLink = (phone: string, message: string): string =>
-    `https://web.whatsapp.com/send?phone=${phone}${textParam(message)}`;
+const phoneParam = (phone: string): string => (IS_DEMO ? '' : `phone=${phone}`);
 
-export const renderProposal = (proposal: ProposalTemplate, company: CompanySettings, fullName: string) => {
+export const buildWhatsAppLink = (phone: string, message: string): string =>
+    `https://web.whatsapp.com/send?${phoneParam(phone)}${textParam(message)}`;
+
+export const renderProposta = (proposal: ModeloProposta, company: DadosEmpresa, fullName: string) => {
     const vars = buildTemplateVars(company, getFirstName(fullName));
 
     return {
@@ -69,11 +72,11 @@ export const openEmailCompose = (
         return;
     }
 
-    window.open(url, 'venngo-email');
+    window.open(url, 'reconecta-email');
 };
 
 export const buildWhatsAppAppLink = (phone: string, message: string): string =>
-    `whatsapp://send?phone=${phone}${textParam(message)}`;
+    `whatsapp://send?${phoneParam(phone)}${textParam(message)}`;
 
 export const openWhatsApp = (phone: string, message: string, target: WhatsAppTarget = 'web'): void => {
     if (target === 'app') {
@@ -81,7 +84,7 @@ export const openWhatsApp = (phone: string, message: string, target: WhatsAppTar
         return;
     }
 
-    window.open(buildWhatsAppLink(phone, message), 'venngo-whatsapp');
+    window.open(buildWhatsAppLink(phone, message), 'reconecta-whatsapp');
 };
 
 export const isValidEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());

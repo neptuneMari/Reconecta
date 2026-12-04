@@ -1,11 +1,12 @@
 {
-    "name": "venngo-contatos",
+    "name": "reconecta",
     "private": true,
     "version": "0.0.0",
     "type": "module",
     "scripts": {
         "dev": "vite",
         "build": "tsc -b && vite build",
+        "build:offline": "tsc -b && vite build --mode offline",
         "lint": "oxlint",
         "preview": "vite preview",
         "test": "vitest",

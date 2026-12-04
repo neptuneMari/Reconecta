@@ -9,6 +9,9 @@ export const Group = styled.div`
 `;
 
 export const Option = styled.button<{ $active: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 32px;
     padding: 4px 12px;
     border: 0;

@@ -9,7 +9,7 @@ export const Header = styled.header`
     h1 {
         margin: 0;
         font-size: ${({ theme }) => theme.fontSize.xl};
-        font-weight: 800;
+        font-weight: 700;
         line-height: 1.2;
         letter-spacing: -0.02em;
     }
@@ -26,12 +26,11 @@ export const Tile = styled.span`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 52px;
-    height: 52px;
-    border-radius: ${({ theme }) => theme.radius.md};
-    background: linear-gradient(135deg, ${({ theme }) => theme.colors.primary}, #8f0d11);
-    color: ${({ theme }) => theme.colors.inverse};
-    box-shadow: 0 8px 20px rgba(215, 20, 26, 0.25);
+    width: 44px;
+    height: 44px;
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme }) => theme.colors.primarySoft};
+    color: ${({ theme }) => theme.colors.primary};
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         display: none;

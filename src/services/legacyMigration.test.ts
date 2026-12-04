@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { database } from './database';
 import { migrateFromLocalStorage } from './legacyMigration';
-import { makeRecord } from '../test/factories';
+import { makeCliente } from '../test/factories';
 
-const RECORDS_KEY = 'venngo-contatos:registros';
-const DELETED_KEY = 'venngo-contatos:registros:excluidos';
+const RECORDS_KEY = 'reconecta:registros';
+const DELETED_KEY = 'reconecta:registros:excluidos';
 
 const createFakeStorage = () => {
     const items = new Map<string, string>();
@@ -32,8 +32,8 @@ describe('migrateFromLocalStorage', () => {
     });
 
     it('leva os clientes para o banco e apaga as chaves antigas', async () => {
-        const ana = makeRecord({ name: 'Ana', phone: '5511911111111' });
-        const bruno = makeRecord({ name: 'Bruno', phone: '5511922222222' });
+        const ana = makeCliente({ name: 'Ana', phone: '5511911111111' });
+        const bruno = makeCliente({ name: 'Bruno', phone: '5511922222222' });
         localStorage.setItem(RECORDS_KEY, JSON.stringify([ana, bruno]));
         localStorage.setItem(DELETED_KEY, '{}');
 
@@ -46,12 +46,12 @@ describe('migrateFromLocalStorage', () => {
     });
 
     it('não duplica quem já está no banco', async () => {
-        await database.contacts.add(makeRecord({ name: 'Ana no banco', phone: '5511911111111' }));
+        await database.contacts.add(makeCliente({ name: 'Ana no banco', phone: '5511911111111' }));
         localStorage.setItem(
             RECORDS_KEY,
             JSON.stringify([
-                makeRecord({ name: 'Ana antiga', phone: '5511911111111' }),
-                makeRecord({ name: 'Bruno', phone: '5511922222222' }),
+                makeCliente({ name: 'Ana antiga', phone: '5511911111111' }),
+                makeCliente({ name: 'Bruno', phone: '5511922222222' }),
             ]),
         );
 

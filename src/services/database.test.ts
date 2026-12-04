@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { database } from './database';
 import { loadHandle, saveHandle } from './handleStorage';
-import { makeRecord } from '../test/factories';
+import { makeCliente } from '../test/factories';
 
 describe('database', () => {
     afterEach(async () => {
@@ -10,19 +10,19 @@ describe('database', () => {
     });
 
     it('salva e lê um cliente', async () => {
-        const record = makeRecord({ name: 'Ana Souza', phone: '5511911111111' });
+        const cliente = makeCliente({ name: 'Ana Souza', phone: '5511911111111' });
 
-        await database.contacts.add(record);
-        const saved = await database.contacts.get(record.id);
+        await database.contacts.add(cliente);
+        const saved = await database.contacts.get(cliente.id);
 
         expect(saved?.name).toBe('Ana Souza');
     });
 
     it('busca clientes pelo status usando o índice', async () => {
         await database.contacts.bulkAdd([
-            makeRecord({ phone: '5511911111111', status: 'Pendente' }),
-            makeRecord({ phone: '5511922222222', status: 'Pendente' }),
-            makeRecord({ phone: '5511933333333', status: 'WhatsApp enviado' }),
+            makeCliente({ phone: '5511911111111', status: 'Pendente' }),
+            makeCliente({ phone: '5511922222222', status: 'Pendente' }),
+            makeCliente({ phone: '5511933333333', status: 'WhatsApp enviado' }),
         ]);
 
         const pending = await database.contacts.where('status').equals('Pendente').count();
@@ -31,14 +31,14 @@ describe('database', () => {
     });
 
     it('não deixa cadastrar dois clientes com o mesmo telefone', async () => {
-        await database.contacts.add(makeRecord({ phone: '5511911111111' }));
+        await database.contacts.add(makeCliente({ phone: '5511911111111' }));
 
-        await expect(database.contacts.add(makeRecord({ phone: '5511911111111' }))).rejects.toThrow();
+        await expect(database.contacts.add(makeCliente({ phone: '5511911111111' }))).rejects.toThrow();
     });
 
     it('atualiza só um cliente, sem mexer nos outros', async () => {
-        const ana = makeRecord({ name: 'Ana', phone: '5511911111111' });
-        const bruno = makeRecord({ name: 'Bruno', phone: '5511922222222' });
+        const ana = makeCliente({ name: 'Ana', phone: '5511911111111' });
+        const bruno = makeCliente({ name: 'Bruno', phone: '5511922222222' });
         await database.contacts.bulkAdd([ana, bruno]);
 
         await database.contacts.update(ana.id, { response: 'Interessado' });

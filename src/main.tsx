@@ -9,8 +9,11 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { ThemeProvider } from 'styled-components';
 import { App } from './App';
 import { ErrorFallback } from './components/layout/ErrorFallback';
-import { SettingsProvider } from './context/SettingsContext';
+import { ConfiguracoesProvider } from './context/ConfiguracoesContext';
 import { migrateFromLocalStorage } from './services/legacyMigration';
+import { renameStoredData } from './services/storageRename';
+import { seedDemo } from './services/demo';
+import { IS_DEMO } from './services/storageNames';
 import { GlobalStyle } from './styles/GlobalStyle';
 import { theme } from './styles/theme';
 
@@ -28,14 +31,24 @@ const renderApp = () =>
             <ThemeProvider theme={theme}>
                 <GlobalStyle />
                 <ErrorBoundary FallbackComponent={ErrorFallback} onError={logRenderError}>
-                    <SettingsProvider>
+                    <ConfiguracoesProvider>
                         <App />
-                    </SettingsProvider>
+                    </ConfiguracoesProvider>
                 </ErrorBoundary>
             </ThemeProvider>
         </StrictMode>,
     );
 
-migrateFromLocalStorage()
-    .catch((error: unknown) => console.error('Não foi possível migrar os clientes antigos.', error))
-    .finally(renderApp);
+const prepareData = (): Promise<unknown> =>
+    IS_DEMO
+        ? seedDemo().catch((error: unknown) =>
+              console.error('Não foi possível montar a demonstração.', error),
+          )
+        : renameStoredData()
+              .catch((error: unknown) => console.error('Não foi possível renomear os dados salvos.', error))
+              .then(migrateFromLocalStorage)
+              .catch((error: unknown) =>
+                  console.error('Não foi possível migrar os clientes antigos.', error),
+              );
+
+void prepareData().finally(renderApp);

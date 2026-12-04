@@ -1,12 +1,12 @@
 import { useRef } from 'react';
 import { Search, X } from 'lucide-react';
-import { useSettings } from '../../context/useSettings';
+import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { useKeyDown } from '../../hooks/useKeyDown';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { theme } from '../../styles/theme';
-import type { AppNotification, NotificationTarget } from '../../utils/notifications';
+import type { Aviso, DestinoAviso } from '../../utils/avisos';
 import { getInitials } from '../../utils/format';
-import { NotificationsMenu } from './NotificationsMenu';
+import { MenuAvisos } from './MenuAvisos';
 import { Bar, SearchBox, SearchInput, Kbd, ClearButton, Right, Today, User } from './Topbar.styles';
 
 const TODAY = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -14,14 +14,14 @@ const TODAY = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'nu
 interface TopbarProps {
     query: string;
     onQueryChange: (query: string) => void;
-    notifications: AppNotification[];
-    onOpenTarget: (target: NotificationTarget) => void;
+    notifications: Aviso[];
+    onOpenTarget: (target: DestinoAviso) => void;
 }
 
 export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: TopbarProps) => {
     const isPhone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const inputRef = useRef<HTMLInputElement>(null);
-    const { company } = useSettings().settings;
+    const { company } = useConfiguracoes().configuracoes;
     const userName = company.senderName.trim() || `Equipe ${company.name}`;
 
     useKeyDown((event) => {
@@ -53,7 +53,7 @@ export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: To
 
             <Right>
                 <Today>{TODAY}</Today>
-                <NotificationsMenu notifications={notifications} onOpenTarget={onOpenTarget} />
+                <MenuAvisos notifications={notifications} onOpenTarget={onOpenTarget} />
                 <User>
                     <span aria-hidden="true">{getInitials(userName)}</span>
                     <div>

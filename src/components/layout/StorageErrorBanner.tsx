@@ -1,21 +1,21 @@
 import { Download, FileSpreadsheet, OctagonAlert, RotateCw } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Actions } from './BackupBanner.styles';
+import { Actions } from './AvisoBackup.styles';
 import { ErrorBanner } from './StorageErrorBanner.styles';
 
 interface StorageErrorBannerProps {
     isReadFailure?: boolean;
-    isSpreadsheetConnected: boolean;
+    isPlanilhaConectada: boolean;
     isSupported: boolean;
-    onOpenSpreadsheets: () => void;
+    onOpenPlanilhas: () => void;
     onDownload: () => void;
 }
 
 export const StorageErrorBanner = ({
     isReadFailure = false,
-    isSpreadsheetConnected,
+    isPlanilhaConectada,
     isSupported,
-    onOpenSpreadsheets,
+    onOpenPlanilhas,
     onDownload,
 }: StorageErrorBannerProps) =>
     isReadFailure ? (
@@ -37,7 +37,7 @@ export const StorageErrorBanner = ({
             <OctagonAlert size={24} aria-hidden="true" />
             <p>
                 <strong>O navegador não conseguiu salvar as últimas mudanças.</strong>{' '}
-                {isSpreadsheetConnected
+                {isPlanilhaConectada
                     ? 'Elas continuam sendo gravadas na planilha do Excel, mas não ficam guardadas no navegador.'
                     : 'Se esta aba for fechada, elas se perdem. Baixe uma cópia em Excel agora.'}{' '}
                 O armazenamento do navegador pode estar cheio.
@@ -47,8 +47,8 @@ export const StorageErrorBanner = ({
                     <Download size={16} aria-hidden="true" />
                     Baixar cópia em Excel
                 </Button>
-                {isSupported && !isSpreadsheetConnected && (
-                    <Button $variant="ghost" onClick={onOpenSpreadsheets}>
+                {isSupported && !isPlanilhaConectada && (
+                    <Button $variant="ghost" onClick={onOpenPlanilhas}>
                         <FileSpreadsheet size={16} aria-hidden="true" />
                         Conectar planilha
                     </Button>

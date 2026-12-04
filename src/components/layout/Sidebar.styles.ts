@@ -11,20 +11,6 @@ export const Aside = styled.aside`
     color: ${({ theme }) => theme.colors.inverse};
     overflow: hidden;
 
-    &::after {
-        content: '';
-        position: absolute;
-        left: -40px;
-        bottom: -105px;
-        width: 320px;
-        height: 140px;
-        border-top: 3px solid ${({ theme }) => theme.colors.primary};
-        border-radius: 50%;
-        transform: rotate(-12deg);
-        opacity: 0.9;
-        pointer-events: none;
-    }
-
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
         position: static;
         flex-direction: row;
@@ -33,10 +19,6 @@ export const Aside = styled.aside`
         height: auto;
         padding: 12px 16px;
         overflow-x: auto;
-
-        &::after {
-            display: none;
-        }
     }
 `;
 
@@ -46,7 +28,7 @@ export const Brand = styled.div`
     gap: 12px;
     padding: 0 10px 32px;
     font-size: ${({ theme }) => theme.fontSize.xl};
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
@@ -62,10 +44,9 @@ export const Mark = styled.span`
     width: 38px;
     height: 38px;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: linear-gradient(135deg, ${({ theme }) => theme.colors.primary}, #8f0d11);
-    box-shadow: 0 6px 16px rgba(215, 20, 26, 0.35);
+    background: ${({ theme }) => theme.colors.primary};
     font-size: ${({ theme }) => theme.fontSize.lg};
-    font-weight: 900;
+    font-weight: 700;
 `;
 
 export const Section = styled.p`
@@ -122,9 +103,8 @@ export const NavButton = styled.button<{ $active: boolean }>`
     padding: 12px 16px;
     border: 0;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme, $active }) =>
-        $active ? `linear-gradient(135deg, ${theme.colors.primary}, #b10f14)` : 'transparent'};
-    box-shadow: ${({ $active }) => ($active ? '0 8px 20px rgba(215, 20, 26, 0.3)' : 'none')};
+    background: ${({ theme, $active }) => ($active ? theme.colors.inkSoft : 'transparent')};
+    box-shadow: ${({ theme, $active }) => ($active ? `inset 3px 0 0 ${theme.colors.primary}` : 'none')};
     color: ${({ theme, $active }) => ($active ? theme.colors.inverse : 'rgba(255, 255, 255, 0.72)')};
     font-weight: ${({ $active }) => ($active ? 700 : 500)};
     text-align: left;
@@ -135,8 +115,7 @@ export const NavButton = styled.button<{ $active: boolean }>`
 
     &:hover {
         color: ${({ theme }) => theme.colors.inverse};
-        background: ${({ theme, $active }) =>
-            $active ? `linear-gradient(135deg, ${theme.colors.primary}, #b10f14)` : theme.colors.inkSoft};
+        background: ${({ theme, $active }) => ($active ? theme.colors.inkSoft : 'rgba(255, 255, 255, 0.06)')};
     }
 
     &:focus-visible {

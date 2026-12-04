@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../config';
+import { CONFIGURACOES_PADRAO } from '../config';
 import {
     buildEmailComposeLink,
     buildEmailHtml,
     buildWhatsAppLink,
     isValidEmail,
-    renderProposal,
+    renderProposta,
 } from './links';
 
 describe('buildWhatsAppLink', () => {
@@ -21,17 +21,19 @@ describe('buildWhatsAppLink', () => {
     });
 });
 
-describe('renderProposal', () => {
+describe('renderProposta', () => {
     it('troca os marcadores do modelo de proposta', () => {
-        const { subject, body } = renderProposal(
-            DEFAULT_SETTINGS.proposals[0],
-            DEFAULT_SETTINGS.company,
+        const { subject, body } = renderProposta(
+            CONFIGURACOES_PADRAO.proposals[0],
+            { ...CONFIGURACOES_PADRAO.company, senderName: 'Pamela' },
             'ana lima',
         );
 
-        expect(subject).toContain('Venngo');
+        expect(subject).toContain('Minha Empresa');
         expect(body).toContain('Olá, Ana! Tudo bem?');
-        expect(body).toContain('falo em nome da Venngo');
+        expect(body).toContain('Meu nome é Pamela e falo em nome da Minha Empresa.');
+        expect(body).not.toContain('\n\n\n');
+        expect(body.split('\n\n')).toHaveLength(4);
         expect(body).not.toMatch(/\{\w+\}/);
     });
 });
@@ -59,31 +61,32 @@ describe('isValidEmail', () => {
     });
 });
 
-describe('renderProposal com nome e telefone', () => {
+describe('renderProposta com nome e telefone', () => {
     const company = {
-        ...DEFAULT_SETTINGS.company,
+        ...CONFIGURACOES_PADRAO.company,
         senderName: 'Bia Montanari',
         contactPhone: '5511987654321',
+        website: 'www.minhaempresa.com.br',
     };
 
     const proposal = {
-        ...DEFAULT_SETTINGS.proposals[0],
+        ...CONFIGURACOES_PADRAO.proposals[0],
         body: 'Olá, {nome},\n\n{apresentacao}\n\n{contato}\n\nAtenciosamente,\n{assinatura}\n{site}',
     };
 
     it('mostra quem envia, o telefone e o link do WhatsApp', () => {
-        const { body } = renderProposal(proposal, company, 'carla dias');
+        const { body } = renderProposta(proposal, company, 'carla dias');
 
-        expect(body).toContain('Meu nome é Bia Montanari e faço parte da equipe da Venngo.');
+        expect(body).toContain('Meu nome é Bia Montanari e faço parte da equipe da Minha Empresa.');
         expect(body).toContain('https://wa.me/5511987654321');
         expect(body).toContain(
-            'Bia Montanari · Venngo\nTelefone e WhatsApp: (11) 98765-4321\nwww.venngo.com.br',
+            'Bia Montanari · Minha Empresa\nTelefone e WhatsApp: (11) 98765-4321\nwww.minhaempresa.com.br',
         );
         expect(body).not.toMatch(/\{\w+\}/);
     });
 
     it('sem telefone, não deixa linhas em branco sobrando', () => {
-        const { body } = renderProposal(proposal, DEFAULT_SETTINGS.company, 'carla');
+        const { body } = renderProposta(proposal, CONFIGURACOES_PADRAO.company, 'carla');
 
         expect(body).not.toContain('WhatsApp');
         expect(body).not.toMatch(/\n{3,}/);
@@ -91,35 +94,42 @@ describe('renderProposal com nome e telefone', () => {
 });
 
 describe('assinatura do e-mail padrão', () => {
-    const [proposal] = DEFAULT_SETTINGS.proposals;
+    const [proposal] = CONFIGURACOES_PADRAO.proposals;
 
     it('termina com o telefone das configurações', () => {
-        const { body } = renderProposal(
+        const { body } = renderProposta(
             proposal,
-            { ...DEFAULT_SETTINGS.company, contactPhone: '5511987654321' },
+            { ...CONFIGURACOES_PADRAO.company, contactPhone: '5511987654321' },
             'ana',
         );
-        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.\nTelefone e WhatsApp: (11) 98765-4321')).toBe(
+        expect(body.endsWith('Relacionamento | Minha Empresa\nTelefone e WhatsApp: (11) 98765-4321')).toBe(
             true,
         );
     });
 
     it('sem telefone nas configurações, a linha some (sem "Telefone e WhatsApp:" vazio)', () => {
-        const { body } = renderProposal(proposal, { ...DEFAULT_SETTINGS.company, contactPhone: '' }, 'ana');
-        expect(body.endsWith('Venngo Gestão e Consultoria Ltda.')).toBe(true);
+        const { body } = renderProposta(
+            proposal,
+            { ...CONFIGURACOES_PADRAO.company, contactPhone: '' },
+            'ana',
+        );
+        expect(body.endsWith('Relacionamento | Minha Empresa')).toBe(true);
         expect(body).not.toContain('Telefone e WhatsApp');
     });
 });
 
-describe('e-mail com "Venngo" em negrito', () => {
+describe('e-mail com "Minha Empresa" em negrito', () => {
     it('deixa em negrito só a primeira vez que o nome aparece, no começo', () => {
-        const html = buildEmailHtml('falo em nome da Venngo.\n\nAtendimento | Venngo Gestão', 'Venngo');
-        expect(html).toBe('falo em nome da <b>Venngo</b>.<br><br>Atendimento | Venngo Gestão');
+        const html = buildEmailHtml(
+            'falo em nome da Minha Empresa.\n\nAtendimento | Minha Empresa Gestão',
+            'Minha Empresa',
+        );
+        expect(html).toBe('falo em nome da <b>Minha Empresa</b>.<br><br>Atendimento | Minha Empresa Gestão');
     });
 
     it('não deixa o texto virar código (protege < > & e aspas)', () => {
-        expect(buildEmailHtml('Ana <ana@email.com> & "Venngo"', 'Venngo')).toBe(
-            'Ana &lt;ana@email.com&gt; &amp; &quot;<b>Venngo</b>&quot;',
+        expect(buildEmailHtml('Ana <ana@email.com> & "Minha Empresa"', 'Minha Empresa')).toBe(
+            'Ana &lt;ana@email.com&gt; &amp; &quot;<b>Minha Empresa</b>&quot;',
         );
     });
 

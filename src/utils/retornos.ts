@@ -1,0 +1,48 @@
+import type { TipoEvento, Cliente } from '../types/cliente';
+import type { ConfiguracoesAvisos } from '../types/configuracoes';
+
+export const PROPOSAL_EVENTS: TipoEvento[] = ['whatsapp', 'email'];
+
+const getLastProposalDate = ({ history }: Cliente): string | undefined =>
+    history.findLast(({ type }) => PROPOSAL_EVENTS.includes(type))?.date;
+
+export const hasProposta = (cliente?: Cliente): boolean =>
+    Boolean(cliente?.history.some(({ type }) => PROPOSAL_EVENTS.includes(type)));
+
+export const countRetornos = ({ history }: Cliente): number => {
+    const lastResponse = history.findLastIndex(({ type }) => type === 'resposta');
+    const proposals = history.slice(lastResponse + 1).filter(({ type }) => PROPOSAL_EVENTS.includes(type));
+    return lastResponse >= 0 ? proposals.length : Math.max(0, proposals.length - 1);
+};
+
+export type RegrasRetorno = Pick<ConfiguracoesAvisos, 'followUpDays' | 'maxFollowUps'>;
+
+export const isLimiteRetornosAtingido = (cliente: Cliente, { maxFollowUps }: RegrasRetorno): boolean =>
+    cliente.response === 'Aguardando resposta' && countRetornos(cliente) >= maxFollowUps;
+
+export const getRetornos = (clientes: Cliente[], rules: RegrasRetorno, now: Date = new Date()): Cliente[] => {
+    const limit = now.getTime() - rules.followUpDays * 24 * 60 * 60 * 1000;
+
+    return clientes.filter((cliente) => {
+        if (cliente.response !== 'Aguardando resposta' || cliente.status === 'Não deseja contato')
+            return false;
+        if (isLimiteRetornosAtingido(cliente, rules)) return false;
+        if (cliente.nextFollowUpAt) return Date.parse(cliente.nextFollowUpAt) <= now.getTime();
+        const lastProposal = getLastProposalDate(cliente);
+        return !!lastProposal && Date.parse(lastProposal) <= limit;
+    });
+};
+
+export const getFilaRetornos = (
+    clientes: Cliente[],
+    rules: RegrasRetorno,
+    skippedIds: ReadonlySet<string> = new Set(),
+    now: Date = new Date(),
+): Cliente[] =>
+    getRetornos(clientes, rules, now)
+        .filter(({ id }) => !skippedIds.has(id))
+        .toSorted((a, b) =>
+            (a.nextFollowUpAt ?? getLastProposalDate(a) ?? '').localeCompare(
+                b.nextFollowUpAt ?? getLastProposalDate(b) ?? '',
+            ),
+        );

@@ -1,152 +1,156 @@
 import { useMemo, useState } from 'react';
-import { ContactFlow } from './components/flow/ContactFlow';
-import { QueueBar, QueueFinishedBar } from './components/dashboard/QueueBar';
-import { BackupBanner } from './components/layout/BackupBanner';
+import { FluxoContato } from './components/fluxo/FluxoContato';
+import { BarraFila, BarraFilaConcluida } from './components/inicio/BarraFila';
+import { AvisoBackup } from './components/layout/AvisoBackup';
+import { AvisoDemo } from './components/layout/AvisoDemo';
 import { PageHeader } from './components/layout/PageHeader';
+import { DialogoNomeRemetente } from './components/layout/DialogoNomeRemetente';
 import { PAGES } from './components/layout/pages';
 import { Sidebar } from './components/layout/Sidebar';
 import { StorageErrorBanner } from './components/layout/StorageErrorBanner';
 import { Topbar } from './components/layout/Topbar';
-import { ClientsPage } from './components/pages/ClientsPage';
-import type { ClientsFilter } from './utils/clientFilters';
-import { HomePage } from './components/pages/HomePage';
-import { ReportsPage } from './components/pages/ReportsPage';
-import { SettingsPage } from './components/pages/SettingsPage';
-import { SpreadsheetsPage } from './components/pages/SpreadsheetsPage';
-import { DataPanel } from './components/settings/DataPanel';
-import { SpreadsheetPanel } from './components/spreadsheets/SpreadsheetPanel';
+import { ClientesPage } from './components/pages/ClientesPage';
+import type { FiltroClientes } from './utils/filtrosClientes';
+import { InicioPage } from './components/pages/InicioPage';
+import { RelatoriosPage } from './components/pages/RelatoriosPage';
+import { ConfiguracoesPage } from './components/pages/ConfiguracoesPage';
+import { PlanilhasPage } from './components/pages/PlanilhasPage';
+import { PainelDados } from './components/configuracoes/PainelDados';
+import { PainelPlanilha } from './components/planilhas/PainelPlanilha';
 import { UndoToast } from './components/ui/UndoToast';
-import { useSettings } from './context/useSettings';
-import { useAppNavigation } from './hooks/useAppNavigation';
-import { prefillFromRecord, type FlowPrefill } from './hooks/useContactFlow';
-import { useContactQueue } from './hooks/useContactQueue';
-import { useContactRecords } from './hooks/useContactRecords';
-import { useFlowLauncher } from './hooks/useFlowLauncher';
-import { useImportHistory } from './hooks/useImportHistory';
-import { useSpreadsheet } from './hooks/useSpreadsheet';
+import { useConfiguracoes } from './context/useConfiguracoes';
+import { useNavegacao } from './hooks/useNavegacao';
+import { prefillFromCliente, type FlowPrefill } from './hooks/useFluxoContato';
+import { useFilaContatos } from './hooks/useFilaContatos';
+import { useClientes } from './hooks/useClientes';
+import { useIniciarContato } from './hooks/useIniciarContato';
+import { useHistoricoImportacoes } from './hooks/useHistoricoImportacoes';
+import { usePlanilha } from './hooks/usePlanilha';
 import { useUndoToasts } from './hooks/useUndoToasts';
 import {
     countIssues,
     downloadForwarded,
-    downloadSpreadsheet,
+    downloadPlanilha,
     downloadTemplate,
-    type ImportPreview,
-} from './services/spreadsheet';
+    type PreviaImportacao,
+} from './services/planilha';
 import { useStorageFailure, useStorageReadFailure } from './services/storageHealth';
-import type { ContactAttempt, ContactRecord } from './types/contact';
-import { buildNotifications, type NotificationTarget } from './utils/notifications';
-import { countSentToday } from './utils/sending';
+import { IS_DEMO } from './services/storageNames';
+import type { TentativaContato, Cliente } from './types/cliente';
+import { buildAvisos, type DestinoAviso } from './utils/avisos';
+import { countEnviadosHoje } from './utils/envio';
 import { Shell, Main } from './App.styles';
 
-const NOTIFICATION_FILTERS: Record<Exclude<NotificationTarget, 'planilhas'>, ClientsFilter> = {
+const NOTIFICATION_FILTERS: Record<Exclude<DestinoAviso, 'planilhas'>, FiltroClientes> = {
     'clientes-aguardando': 'Aguardando resposta',
     'clientes-pendentes': 'Pendente',
     'clientes-interessados': 'Interessado',
 };
 
 export const App = () => {
-    const clients = useContactRecords();
-    const { records } = clients;
-    const spreadsheet = useSpreadsheet({
-        records,
-        isReady: clients.isLoaded,
-        onImport: clients.mergeRecords,
+    const cadastro = useClientes();
+    const { clientes } = cadastro;
+    const spreadsheet = usePlanilha({
+        clientes,
+        isReady: cadastro.isLoaded,
+        onImport: cadastro.mergeClientes,
     });
-    const importHistory = useImportHistory();
-    const { settings } = useSettings();
-    const nav = useAppNavigation();
-    const flow = useFlowLauncher(() => nav.showView('inicio'));
+    const importHistory = useHistoricoImportacoes();
+    const { configuracoes } = useConfiguracoes();
+    const nav = useNavegacao();
+    const flow = useIniciarContato(() => nav.showView('inicio'));
     const undo = useUndoToasts();
-    const { deletedClient, registered } = undo;
-    const contactQueue = useContactQueue(records, settings.notifications, flow.openFlow);
-    const { queue, finished } = contactQueue;
+    const { clienteExcluido, registered } = undo;
+    const filaContatos = useFilaContatos(clientes, configuracoes.notifications, flow.openFlow);
+    const { queue, finished } = filaContatos;
     const [isBackupBannerDismissed, setIsBackupBannerDismissed] = useState(false);
     const hasStorageFailure = useStorageFailure();
     const hasStorageReadFailure = useStorageReadFailure();
 
-    const sentToday = useMemo(() => countSentToday(records), [records]);
+    const sentToday = useMemo(() => countEnviadosHoje(clientes), [clientes]);
     const pendingCount = useMemo(
-        () => records.filter(({ status }) => status === 'Pendente').length,
-        [records],
+        () => clientes.filter(({ status }) => status === 'Pendente').length,
+        [clientes],
     );
     const notifications = useMemo(
-        () => buildNotifications(records, settings.notifications, Boolean(spreadsheet.fileName)),
-        [records, settings.notifications, spreadsheet.fileName],
+        () => buildAvisos(clientes, configuracoes.notifications, Boolean(spreadsheet.fileName)),
+        [clientes, configuracoes.notifications, spreadsheet.fileName],
     );
 
     const showBackupBanner =
+        !IS_DEMO &&
         !hasStorageFailure &&
-        records.length > 0 &&
+        clientes.length > 0 &&
         !spreadsheet.fileName &&
-        settings.notifications.spreadsheetEnabled &&
+        configuracoes.notifications.spreadsheetEnabled &&
         !isBackupBannerDismissed &&
         nav.view !== 'planilhas';
 
     const startFlow = (data?: FlowPrefill) => {
-        contactQueue.stop();
+        filaContatos.stop();
         flow.openFlow(data);
     };
 
-    const openClient = (id: string) => nav.openClients('Todos', id);
-    const openSpreadsheets = () => nav.navigate('planilhas');
+    const openCliente = (id: string) => nav.openClientes('Todos', id);
+    const openPlanilhas = () => nav.navigate('planilhas');
 
-    const handleNotification = (target: NotificationTarget) =>
-        target === 'planilhas' ? openSpreadsheets() : nav.openClients(NOTIFICATION_FILTERS[target]);
+    const handleAviso = (target: DestinoAviso) =>
+        target === 'planilhas' ? openPlanilhas() : nav.openClientes(NOTIFICATION_FILTERS[target]);
 
-    const handleImport = ({ valid, fileName, totalRows, issues }: ImportPreview) => {
-        clients.importClients(valid, fileName);
+    const handleImportacao = ({ valid, fileName, totalRows, issues }: PreviaImportacao) => {
+        cadastro.importClientes(valid, fileName);
         importHistory.addLog({ fileName, totalRows, imported: valid.length, ...countIssues(issues) });
     };
 
     const handleDelete = async (id: string) => {
-        const record = records.find((item) => item.id === id);
-        const isDeleted = await clients.deleteClient(id);
-        if (isDeleted) undo.showDeleted(record ?? null);
+        const cliente = clientes.find((item) => item.id === id);
+        const isDeleted = await cadastro.deleteCliente(id);
+        if (isDeleted) undo.showDeleted(cliente ?? null);
     };
 
-    const handleAttempt = async (attempt: ContactAttempt, previous?: ContactRecord) => {
-        const isSaved = await clients.registerAttempt(attempt);
+    const handleAttempt = async (attempt: TentativaContato, previous?: Cliente) => {
+        const isSaved = await cadastro.registerAttempt(attempt);
         if (isSaved) undo.showRegistered(attempt, previous);
     };
 
     const handleClearData = () => {
         spreadsheet.disconnect();
-        clients.clearRecords();
+        cadastro.clearClientes();
         importHistory.clearLogs();
         undo.closeDeleted();
     };
 
-    const exportForwarded = () => void downloadForwarded(records);
+    const exportForwarded = () => void downloadForwarded(clientes);
 
     const flowSection = (
         <>
             {queue && (
-                <QueueBar
+                <BarraFila
                     kind={queue.kind}
-                    position={contactQueue.position}
-                    total={contactQueue.total}
-                    name={contactQueue.current?.name ?? flow.prefill?.name ?? ''}
-                    onSkip={contactQueue.advance}
+                    position={filaContatos.position}
+                    total={filaContatos.total}
+                    name={filaContatos.current?.name ?? flow.prefill?.name ?? ''}
+                    onSkip={filaContatos.advance}
                     onExit={() => startFlow()}
                 />
             )}
             {finished && (
-                <QueueFinishedBar
+                <BarraFilaConcluida
                     kind={finished.kind}
                     count={finished.count}
-                    onClose={contactQueue.closeFinished}
+                    onClose={filaContatos.closeFinished}
                 />
             )}
-            <ContactFlow
+            <FluxoContato
                 key={flow.flowKey}
                 prefill={flow.prefill}
-                findByPhone={clients.findByPhone}
-                isOptedOut={clients.isOptedOut}
-                findByEmail={clients.findByEmail}
-                isEmailOptedOut={clients.isEmailOptedOut}
+                findByPhone={cadastro.findByPhone}
+                isOptedOut={cadastro.isOptedOut}
+                findByEmail={cadastro.findByEmail}
+                isEmailOptedOut={cadastro.isEmailOptedOut}
                 onAttempt={handleAttempt}
                 sentToday={sentToday}
-                onFinish={() => (queue ? contactQueue.advance() : flow.clearPrefill())}
+                onFinish={() => (queue ? filaContatos.advance() : flow.clearPrefill())}
             />
         </>
     );
@@ -165,27 +169,29 @@ export const App = () => {
                     query={nav.query}
                     onQueryChange={nav.changeQuery}
                     notifications={notifications}
-                    onOpenTarget={handleNotification}
+                    onOpenTarget={handleAviso}
                 />
 
                 <Main>
+                    {IS_DEMO && <AvisoDemo />}
+
                     {hasStorageFailure && (
                         <StorageErrorBanner
                             isReadFailure={hasStorageReadFailure}
-                            isSpreadsheetConnected={Boolean(spreadsheet.fileName)}
+                            isPlanilhaConectada={Boolean(spreadsheet.fileName)}
                             isSupported={spreadsheet.isSupported}
-                            onOpenSpreadsheets={openSpreadsheets}
+                            onOpenPlanilhas={openPlanilhas}
                             onDownload={spreadsheet.download}
                         />
                     )}
 
                     {showBackupBanner && (
-                        <BackupBanner
-                            total={records.length}
+                        <AvisoBackup
+                            total={clientes.length}
                             isSupported={spreadsheet.isSupported}
                             rememberedFileName={spreadsheet.rememberedFileName}
                             onReconnect={spreadsheet.reconnect}
-                            onOpenSpreadsheets={openSpreadsheets}
+                            onOpenPlanilhas={openPlanilhas}
                             onDownload={spreadsheet.download}
                             onDismiss={() => setIsBackupBannerDismissed(true)}
                         />
@@ -194,55 +200,55 @@ export const App = () => {
                     {nav.view !== 'inicio' && <PageHeader {...PAGES[nav.view]} />}
 
                     {nav.view === 'inicio' && (
-                        <HomePage
-                            records={records}
+                        <InicioPage
+                            clientes={clientes}
                             flow={flowSection}
                             onStart={() => startFlow()}
-                            onOpenClient={openClient}
-                            onSeeAllActivity={() => nav.openClients('Todos')}
-                            onOpenPending={() => nav.openClients('Pendente')}
-                            onStartQueue={() => contactQueue.start('pending')}
-                            onStartFollowUpQueue={() => contactQueue.start('followUp')}
-                            onOpenFollowUps={() => nav.openClients('Aguardando resposta')}
+                            onOpenCliente={openCliente}
+                            onSeeAllActivity={() => nav.openClientes('Todos')}
+                            onOpenPendentes={() => nav.openClientes('Pendente')}
+                            onStartFila={() => filaContatos.start('pending')}
+                            onStartFilaRetornos={() => filaContatos.start('followUp')}
+                            onOpenRetornos={() => nav.openClientes('Aguardando resposta')}
                         />
                     )}
 
                     {nav.view === 'clientes' && (
-                        <ClientsPage
-                            key={nav.clientsFilterSignal}
-                            records={records}
+                        <ClientesPage
+                            key={nav.sinalFiltroClientes}
+                            clientes={clientes}
                             query={nav.query}
-                            filter={nav.clientsFilter}
-                            selectedId={nav.selectedClientId}
-                            onFilterChange={nav.setClientsFilter}
+                            filter={nav.filtroClientes}
+                            selectedId={nav.clienteSelecionadoId}
+                            onFilterChange={nav.setFiltroClientes}
                             onClearQuery={nav.clearQuery}
-                            onSelect={nav.selectClient}
-                            onNewClient={() => startFlow()}
+                            onSelect={nav.selectCliente}
+                            onNovoCliente={() => startFlow()}
                             onExportForwarded={exportForwarded}
-                            onExportSelected={(selected) => void downloadSpreadsheet(selected)}
+                            onExportSelected={(selected) => void downloadPlanilha(selected)}
                             onSetResponseMany={(ids, response) =>
-                                ids.forEach((id) => clients.setResponse(id, response))
+                                ids.forEach((id) => cadastro.setResponse(id, response))
                             }
-                            onOptOutMany={(ids) => ids.forEach((id) => clients.optOut(id))}
-                            onContact={(record) => startFlow(prefillFromRecord(record))}
-                            onEdit={clients.editClient}
-                            onSetResponse={clients.setResponse}
-                            onOptOut={clients.optOut}
+                            onOptOutMany={(ids) => ids.forEach((id) => cadastro.optOut(id))}
+                            onContact={(cliente) => startFlow(prefillFromCliente(cliente))}
+                            onEdit={cadastro.editCliente}
+                            onSetResponse={cadastro.setResponse}
+                            onOptOut={cadastro.optOut}
                             onDelete={handleDelete}
                         />
                     )}
 
                     {nav.view === 'planilhas' && (
-                        <SpreadsheetsPage
-                            records={records}
+                        <PlanilhasPage
+                            clientes={clientes}
                             logs={importHistory.logs}
                             syncPanel={
-                                <SpreadsheetPanel
+                                <PainelPlanilha
                                     isSupported={spreadsheet.isSupported}
                                     fileName={spreadsheet.fileName}
                                     rememberedFileName={spreadsheet.rememberedFileName}
                                     status={spreadsheet.status}
-                                    total={records.length}
+                                    total={clientes.length}
                                     onConnectNew={spreadsheet.connectNew}
                                     onConnectExisting={spreadsheet.connectExisting}
                                     onReconnect={spreadsheet.reconnect}
@@ -251,20 +257,22 @@ export const App = () => {
                                     onDownload={spreadsheet.download}
                                 />
                             }
-                            onImport={handleImport}
+                            onImport={handleImportacao}
                             onExport={spreadsheet.download}
                             onExportForwarded={exportForwarded}
                             onDownloadTemplate={() => void downloadTemplate()}
                         />
                     )}
 
-                    {nav.view === 'relatorios' && <ReportsPage records={records} onOpenClient={openClient} />}
+                    {nav.view === 'relatorios' && (
+                        <RelatoriosPage clientes={clientes} onOpenCliente={openCliente} />
+                    )}
 
                     {nav.view === 'configuracoes' && (
-                        <SettingsPage
+                        <ConfiguracoesPage
                             privacyPanel={
-                                <DataPanel
-                                    total={records.length}
+                                <PainelDados
+                                    total={clientes.length}
                                     onClear={handleClearData}
                                     onBackup={spreadsheet.download}
                                 />
@@ -274,24 +282,26 @@ export const App = () => {
                 </Main>
             </div>
 
-            {deletedClient && (
+            {clienteExcluido && (
                 <UndoToast
-                    key={deletedClient.id}
-                    message={`${deletedClient.name} foi excluído.`}
+                    key={clienteExcluido.id}
+                    message={`${clienteExcluido.name} foi excluído.`}
                     onUndo={() => {
-                        clients.restoreClient(deletedClient);
+                        cadastro.restoreCliente(clienteExcluido);
                         undo.closeDeleted();
                     }}
                     onClose={undo.closeDeleted}
                 />
             )}
 
+            <DialogoNomeRemetente />
+
             {registered && (
                 <UndoToast
                     key={registered.id}
                     message={`Contato registrado: ${registered.attempt.name} · ${registered.attempt.status}.`}
                     onUndo={() => {
-                        clients.undoAttempt(registered.attempt, registered.previous);
+                        cadastro.undoAttempt(registered.attempt, registered.previous);
                         undo.closeRegistered();
                     }}
                     onClose={undo.closeRegistered}

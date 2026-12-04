@@ -1,0 +1,208 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useCallback, useMemo } from 'react';
+import { OPT_OUT_REASON } from '../config';
+import { database } from '../services/database';
+import { READ_FAILURE_SUFFIX, reportStorageWrite } from '../services/storageHealth';
+import type { RespostaCliente, TentativaContato, EventoCliente, Cliente } from '../types/cliente';
+import {
+    applyTentativa,
+    applyImportacao,
+    applyUpdate,
+    createEvent,
+    ENCAMINHADO,
+    getChaveContato,
+    hasEmail,
+    normalizeClientes,
+    type LinhaImportacao,
+} from '../utils/clientes';
+
+const STORAGE_KEY = 'indexeddb:contacts';
+const READ_KEY = `indexeddb:contacts${READ_FAILURE_SUFFIX}`;
+const NO_RECORDS: Cliente[] = [];
+
+const loadClientes = async (): Promise<Cliente[] | null> => {
+    try {
+        const clientes = await database.contacts.orderBy('createdAt').toArray();
+        reportStorageWrite(READ_KEY, true);
+        return clientes;
+    } catch (error) {
+        console.error('Não foi possível ler os clientes do banco do navegador.', error);
+        reportStorageWrite(READ_KEY, false);
+        return null;
+    }
+};
+
+export type EdicaoCliente = Partial<
+    Pick<
+        Cliente,
+        'name' | 'phone' | 'email' | 'notes' | 'tags' | 'preferredChannel' | 'nextFollowUpAt' | 'responsible'
+    >
+>;
+
+const save = async (task: () => Promise<unknown>): Promise<boolean> => {
+    try {
+        await database.transaction('rw', database.contacts, task);
+        reportStorageWrite(STORAGE_KEY, true);
+        return true;
+    } catch (error) {
+        console.error('Não foi possível salvar no banco do navegador.', error);
+        reportStorageWrite(STORAGE_KEY, false);
+        return false;
+    }
+};
+
+const findByPhones = (phones: string[]): Promise<Cliente[]> =>
+    database.contacts.where('phone').anyOf(phones).toArray();
+
+const updateCliente = (id: string, changes: Partial<Cliente>, event?: EventoCliente) =>
+    save(async () => {
+        const cliente = await database.contacts.get(id);
+        if (!cliente) return;
+
+        const [updated] = applyUpdate([cliente], id, changes, event);
+        await database.contacts.put(updated);
+    });
+
+const findByEmails = (email: string): Promise<Cliente[]> =>
+    database.contacts.where('email').equalsIgnoreCase(email.trim()).toArray();
+
+const findAttemptTargets = ({ phone, email }: TentativaContato): Promise<Cliente[]> =>
+    phone ? findByPhones([phone]) : email ? findByEmails(email) : Promise.resolve([]);
+
+const uniqueByKey = (clientes: Cliente[]): Cliente[] => {
+    const seen = new Set<string>();
+    return clientes.filter((cliente) => {
+        const key = getChaveContato(cliente) ?? cliente.id;
+        return !seen.has(key) && Boolean(seen.add(key));
+    });
+};
+
+export const useClientes = () => {
+    const clientesCarregados = useLiveQuery(loadClientes);
+    const clientes = clientesCarregados ?? NO_RECORDS;
+    const isLoaded = Array.isArray(clientesCarregados);
+
+    const actions = useMemo(
+        () => ({
+            registerAttempt: (attempt: TentativaContato) =>
+                save(async () => {
+                    const existing = await findAttemptTargets(attempt);
+                    await database.contacts.bulkPut(applyTentativa(existing, attempt));
+                }),
+
+            importClientes: (rows: LinhaImportacao[], fileName: string) =>
+                save(async () => {
+                    const phones = rows.flatMap(({ phone }) => (phone ? [phone] : []));
+                    const emails = rows.flatMap(({ phone, email }) =>
+                        !phone && email ? [email.trim()] : [],
+                    );
+                    const byPhone = await findByPhones(phones);
+                    const byEmail = emails.length
+                        ? await database.contacts.where('email').anyOfIgnoreCase(emails).toArray()
+                        : [];
+                    const existing = [...new Map([...byPhone, ...byEmail].map((r) => [r.id, r])).values()];
+                    const created = applyImportacao(existing, rows, fileName).slice(existing.length);
+                    await database.contacts.bulkAdd(uniqueByKey(created));
+                }),
+
+            setResponse: (id: string, response: RespostaCliente, specialist?: string) => {
+                const name = response === ENCAMINHADO ? specialist?.trim() : undefined;
+                return updateCliente(
+                    id,
+                    {
+                        response,
+                        ...(name && { specialist: name }),
+                        ...(response !== 'Aguardando resposta' && { nextFollowUpAt: undefined }),
+                    },
+                    createEvent('resposta', `Resposta registrada: ${response}${name ? ` (${name})` : ''}`),
+                );
+            },
+
+            editCliente: (id: string, changes: EdicaoCliente) =>
+                updateCliente(
+                    id,
+                    changes,
+                    createEvent(
+                        'edicao',
+                        'nextFollowUpAt' in changes
+                            ? changes.nextFollowUpAt
+                                ? `Retorno agendado para ${new Date(changes.nextFollowUpAt).toLocaleDateString('pt-BR')}`
+                                : 'Agendamento de retorno removido'
+                            : 'notes' in changes
+                              ? 'Observação atualizada'
+                              : 'Dados do cliente editados',
+                    ),
+                ),
+
+            optOut: (id: string) =>
+                updateCliente(
+                    id,
+                    {
+                        status: 'Não deseja contato',
+                        failureReason: OPT_OUT_REASON,
+                        nextFollowUpAt: undefined,
+                    },
+                    createEvent('bloqueio', 'Cliente pediu para não ser contatado'),
+                ),
+
+            deleteCliente: (id: string) => save(() => database.contacts.delete(id)),
+
+            restoreCliente: (cliente: Cliente) =>
+                save(async () => {
+                    const conflicts =
+                        (await database.contacts.get(cliente.id)) ??
+                        (cliente.phone
+                            ? await database.contacts.get({ phone: cliente.phone })
+                            : (await findByEmails(cliente.email ?? '')).find((item) => !item.phone));
+                    if (!conflicts) await database.contacts.add(cliente);
+                }),
+
+            mergeClientes: (incoming: Cliente[]) =>
+                save(async () => {
+                    const known = await database.contacts.toArray();
+                    const knownKeys = new Set(known.map((cliente) => getChaveContato(cliente)));
+                    const knownIds = new Set(known.map(({ id }) => id));
+                    const missing = normalizeClientes(incoming).filter(
+                        (cliente) => !knownKeys.has(getChaveContato(cliente)) && !knownIds.has(cliente.id),
+                    );
+                    await database.contacts.bulkAdd(missing);
+                }),
+
+            undoAttempt: (attempt: TentativaContato, previous?: Cliente) =>
+                save(async () => {
+                    if (previous) {
+                        await database.contacts.put(previous);
+                        return;
+                    }
+                    const [created] = await findAttemptTargets(attempt);
+                    if (created) await database.contacts.delete(created.id);
+                }),
+
+            clearClientes: () => save(() => database.contacts.clear()),
+        }),
+        [],
+    );
+
+    const findByPhone = useCallback(
+        (phone: string): Cliente | undefined => clientes.find((cliente) => cliente.phone === phone),
+        [clientes],
+    );
+
+    const isOptedOut = useCallback(
+        (phone: string): boolean => findByPhone(phone)?.status === 'Não deseja contato',
+        [findByPhone],
+    );
+
+    const findByEmail = useCallback(
+        (email: string): Cliente | undefined => clientes.find((cliente) => hasEmail(cliente, email)),
+        [clientes],
+    );
+
+    const isEmailOptedOut = useCallback(
+        (email: string): boolean =>
+            clientes.some((cliente) => hasEmail(cliente, email) && cliente.status === 'Não deseja contato'),
+        [clientes],
+    );
+
+    return { clientes, isLoaded, ...actions, findByPhone, isOptedOut, findByEmail, isEmailOptedOut };
+};

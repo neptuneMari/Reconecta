@@ -1,6 +1,6 @@
-import styled from 'styled-components';
 import { getInitials } from '../../utils/format';
 import { theme } from '../../styles/theme';
+import { Circle } from './Avatar.styles';
 
 const PALETTE = [
     { background: theme.colors.primarySoft, text: '#B3261E' },
@@ -14,22 +14,6 @@ const PALETTE = [
 
 const pickColor = (name: string) =>
     PALETTE[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % PALETTE.length];
-
-const Circle = styled.span<{ $color: (typeof PALETTE)[number]; $size: number }>`
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: ${({ $size }) => $size}px;
-    height: ${({ $size }) => $size}px;
-    border-radius: 50%;
-    font-size: ${({ $size }) => ($size > 48 ? '1.1rem' : '0.82rem')};
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: ${({ $color }) => $color.background};
-    color: ${({ $color }) => $color.text};
-    box-shadow: inset 0 0 0 1px rgba(16, 17, 20, 0.04);
-`;
 
 export const Avatar = ({ name, size = 40 }: { name: string; size?: number }) => (
     <Circle aria-hidden="true" $color={pickColor(name)} $size={size}>

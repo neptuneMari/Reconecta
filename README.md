@@ -1,40 +1,52 @@
-<div align="center">
+# Reconecta
 
-# Venngo · Recontato de clientes
+Uma ferramenta para recontatar clientes antigos pelo WhatsApp e por e-mail, sem copiar e colar
+número por número.
 
-Uma ferramenta simples para conversar de novo com quem já teve carro por assinatura
-e descobrir se essa pessoa quer voltar a ter um, agora com a Venngo.
+**[Ver a demonstração](https://neptunemari.github.io/Reconecta/?demo)** (dados fictícios) ·
+[Abrir a ferramenta](https://neptunemari.github.io/Reconecta/)
 
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
-![styled-components](https://img.shields.io/badge/styled--components-6-DB7093?style=flat-square&logo=styledcomponents&logoColor=white)
-![ECharts](https://img.shields.io/badge/ECharts-6-AA344D?style=flat-square&logo=apacheecharts&logoColor=white)
-![Vitest](https://img.shields.io/badge/testes-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Painel do Reconecta](docs/painel.png)
 
-<br/>
+## Por que eu fiz
 
-[![Abrir a ferramenta](https://img.shields.io/badge/Abrir_a_ferramenta-D7192D?style=for-the-badge&logo=googlechrome&logoColor=white)](https://neptunemari.github.io/Venngo-/)
+Uma pessoa da minha família trabalha recontatando clientes antigos. O dia dela era assim: copiar
+o número da planilha, abrir o WhatsApp, descobrir que o número nem tinha conta, escrever a mesma
+mensagem de novo, voltar para a planilha e anotar. Uma semana depois, tentar lembrar quem não
+tinha respondido.
 
-[Primeiros passos](#como-usar) · [No dia a dia](#funcionalidades) · [Cuidados](#lgpd) · [Para quem programa](#desenvolvedores)
+Fiz o Reconecta para tirar essa parte repetitiva do caminho. Ele confere se o número tem
+WhatsApp, monta a mensagem com o nome do cliente (variando o texto a cada envio), manda a
+proposta por e-mail quando não dá pelo WhatsApp, avisa quem precisa de retorno e mantém uma
+planilha do Excel atualizada. Ela usa todo dia, e boa parte do que está aqui veio de pedidos dela.
 
-</div>
+Nada depende de uma empresa específica: nome do negócio, textos e modelos de e-mail são
+configuráveis. E tudo roda no navegador; nenhum dado de cliente vai para servidor.
 
----
+## O que dá para fazer
 
-## Por que ela existe
+- **Demonstração:** abrindo o endereço com `?demo` no fim, o site carrega 48 clientes fictícios
+  num espaço separado, sem tocar nos dados reais. É o jeito mais rápido de ver tudo funcionando.
+- **Textos por ramo:** carros por assinatura, clínica, academia, imobiliária, escola ou um modelo
+  neutro. Escolher um preenche as mensagens do WhatsApp, os retornos e o e-mail.
+- **Tempo economizado:** conto 3 minutos por envio e somo na semana. O mesmo cartão gera um
+  resumo do dia para colar no grupo da equipe.
+- **Funil e quadro:** quantos clientes chegaram a cada etapa, e um quadro em colunas onde dá para
+  arrastar o cliente e registrar a resposta.
+- **Relatórios:** canais numa barra só, respostas por tipo, taxa de resposta em cada tabela e um
+  mapa de calor mostrando em que dia e horário os clientes mais respondem.
 
-Recontatar uma lista de clientes à mão cansa: copiar o número, abrir o WhatsApp, descobrir
-que o número nem tem conta, escrever a mesma mensagem pela vigésima vez, anotar tudo numa
-planilha e, uma semana depois, lembrar quem ficou sem responder.
+| Quadro de clientes                                | Textos por ramo                               |
+| ------------------------------------------------- | --------------------------------------------- |
+| ![Quadro de clientes em colunas](docs/quadro.png) | ![Escolha de textos por ramo](docs/ramos.png) |
 
-Esta ferramenta cuida dessa parte repetitiva para que você possa se concentrar na conversa.
-Ela confere se o número tem WhatsApp, sugere uma mensagem já com o nome do cliente (cada vez
-com um texto um pouco diferente), manda a proposta por e-mail quando não tem WhatsApp, lembra
-quem precisa de um retorno e mantém uma planilha do Excel sempre atualizada.
+![Relatórios com canais, respostas e mapa de calor](docs/relatorios.png)
 
-E um detalhe importante: **tudo acontece no seu navegador.** Nenhum dado de cliente sai do seu
-computador nem vai para servidor nenhum.
+Feito com React, TypeScript, Vite, styled-components, Dexie (IndexedDB), ECharts e ExcelJS.
+Testes com Vitest.
+
+[Primeiros passos](#como-usar) · [No dia a dia](#funcionalidades) · [Cuidados](#lgpd) ·
+[Para quem programa](#desenvolvedores)
 
 ---
 
@@ -42,27 +54,33 @@ computador nem vai para servidor nenhum.
 
 ## Primeiros passos
 
-Não precisa saber programar. Em cinco minutos dá para começar.
+Não precisa saber programar.
 
 **1. Abra a ferramenta.** Acesse
-[neptunemari.github.io/Venngo-](https://neptunemari.github.io/Venngo-/) no **Google Chrome**
+[neptunemari.github.io/Reconecta](https://neptunemari.github.io/Reconecta/) no **Google Chrome**
 ou no **Microsoft Edge** e salve nos favoritos. Se preferir usar sem internet, também dá para
-gerar um arquivo único (`dist/index.html`, com `npm run build`) e abrir com dois cliques.
+gerar um arquivo único (`dist-offline/index.html`, com `npm run build:offline`) e abrir com dois cliques.
 
-**2. Escolha onde o WhatsApp vai abrir.** Fica em **Configurações → Empresa → Onde abrir o
+**2. Preencha os dados da empresa.** No primeiro acesso, a ferramenta pergunta o seu nome e o
+tipo de negócio, e já deixa as mensagens prontas para o seu ramo. Em
+**Configurações → Empresa**, coloque o nome do negócio, o telefone e, se quiser, a razão social.
+Em **Configurações → Mensagens automáticas** e **Modelos de proposta**, adapte os textos ao seu
+ramo.
+
+**3. Escolha onde o WhatsApp vai abrir.** Fica em **Configurações → Empresa → Onde abrir o
 WhatsApp**, e há duas opções:
 
-- **App do WhatsApp no computador** (a que recomendamos). Instale o WhatsApp para Windows pela
-  Microsoft Store e entre com o WhatsApp Business da empresa. A cada cliente, o app só troca de
+- **App do WhatsApp no computador** (a que eu recomendo). Instale o WhatsApp para Windows pela
+  Microsoft Store e entre com o WhatsApp (ou WhatsApp Business) que você usa no trabalho. A cada cliente, o app só troca de
   conversa, sem encher a tela de abas. Na primeira vez, o navegador pergunta se pode abrir o
   WhatsApp: marque para sempre permitir.
 - **WhatsApp Web**. Funciona sem instalar nada, mas o navegador pode abrir uma aba nova a cada
   cliente, porque o WhatsApp Web não deixa outros sites reaproveitarem a aba dele.
 
-**3. Deixe o Gmail (ou o Outlook) da empresa aberto** no mesmo navegador, para as propostas
+**4. Deixe o Gmail (ou o Outlook) da empresa aberto** no mesmo navegador, para as propostas
 por e-mail.
 
-**4. Conecte a planilha de controle** em **Planilhas**. Isso é o que garante que nada se perca
+**5. Conecte a planilha de controle** em **Planilhas**. Isso é o que garante que nada se perca
 (mais sobre isso [aqui](#planilha)).
 
 Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a tudo:
@@ -119,10 +137,9 @@ WhatsApp**, aperte _Enviar_ lá no WhatsApp e volte para clicar em **Mensagem en
 <kbd>Enter</kbd> faz esses dois passos, um de cada vez.) Daí em diante, a conversa é com você.
 
 **Se apareceu "número inválido"**, clique em **Sem WhatsApp → e-mail** (ou aperte <kbd>E</kbd>),
-digite o e-mail do cliente e clique em **Abrir e-mail com a proposta**. O e-mail abre com o
-destinatário e o assunto, e o texto da proposta já fica copiado, com o nome da empresa em
-negrito: clique no corpo do e-mail e aperte <kbd>Ctrl</kbd> + <kbd>V</kbd>. Envie e confirme em
-**E-mail enviado**.
+digite o e-mail do cliente e confira a **prévia do e-mail** logo abaixo. Clique em **Abrir e-mail
+com a proposta**: o e-mail abre já preenchido, com destinatário, assunto e o texto da proposta.
+É só enviar e confirmar em **E-mail enviado**.
 
 Depois de registrar, a ficha fica limpa para o próximo cliente, e um aviso no rodapé confirma o
 registro. Registrou errado? Clique em **Desfazer** nesse aviso, que fica alguns segundos na tela.
@@ -262,12 +279,14 @@ npm run dev       # abre o ambiente de desenvolvimento
 npm test          # roda os testes (Vitest)
 npm run lint      # procura problemas no código (oxlint)
 npm run format    # formata o código (Prettier, 4 espaços)
-npm run build     # gera dist/index.html, um arquivo único que abre com dois cliques
+npm run build          # gera a versão do site em dist/ (é a que vai para o GitHub Pages)
+npm run build:offline  # gera dist-offline/index.html, um arquivo único que abre com dois cliques
 ```
 
 ### Do que é feito
 
-React 19 com TypeScript e styled-components, empacotado pelo Vite. O
+React 19 com TypeScript e styled-components, empacotado pelo Vite. No site, a parte de
+planilhas só é baixada quando é usada, para a página abrir mais rápido. No `build:offline`, o
 `vite-plugin-singlefile` junta tudo em um único `.html`, o que permite usar a ferramenta até
 sem internet. Os clientes ficam no IndexedDB do navegador, pelo Dexie. Os gráficos são do
 ECharts (importado por partes, para ficar leve), as planilhas são lidas e gravadas com o
@@ -281,14 +300,24 @@ Algumas combinações que seguimos:
 
 - As regras de negócio ficam em `utils/`, preferencialmente como **funções puras**; os módulos
   com testes têm o seu `.test.ts` ao lado.
-- Quando um componente precisa de estilos próprios, eles ficam em `X.styles.ts`, na mesma pasta.
-- Não há backend. Os clientes vivem no IndexedDB (banco `venngo-contatos-clientes`), as
+- Cada componente fica em `X.tsx` e, se tiver estilos próprios, eles ficam em `X.styles.ts`, na
+  mesma pasta. Assim o `.tsx` mostra só a estrutura e o comportamento. Peças de `ui/` que são só
+  estilo (`Button`, `Badge`, `Notice`) não têm JSX, então são arquivos `.ts`.
+- Gráficos reaproveitáveis ficam em `components/graficos/`. O que é só da página de relatórios
+  (cartão, tabela, colunas, filtro) fica em `components/relatorios/`.
+- Os dados que vêm de fora (planilha, backup, banco) passam pelas funções de `utils/clientes.ts`
+  (`normalizeStatus`, `normalizeChannel`, `migrateResponse`...). Valor desconhecido vira um valor
+  válido, nunca um `as` forçado.
+- Não há backend. Os clientes vivem no IndexedDB (banco `reconecta-clientes`), as
   configurações e o histórico de importações no `localStorage`, e tudo é copiado para a
   planilha conectada.
 - Mudou a estrutura do banco? Crie uma nova `database.version(n)` em `services/database.ts`.
   Nunca edite uma versão que já foi publicada.
-- Um cliente é identificado pelo telefone ou, se não tiver, pelo e-mail (`getContactKey`, em
-  `utils/records.ts`).
+- Um cliente é identificado pelo telefone ou, se não tiver, pelo e-mail (`getChaveContato`, em
+  `utils/clientes.ts`).
+- Os nomes do negócio estão em português (`Cliente`, `useClientes`, `FluxoContato`). Os campos
+  salvos no navegador e na planilha continuam com os nomes originais em inglês (`name`, `status`,
+  `nextFollowUpAt`...), para não quebrar os dados de quem já usa o site.
 
 <details>
 <summary>Ver a árvore de pastas</summary>
@@ -296,37 +325,48 @@ Algumas combinações que seguimos:
 ```
 src/
 ├── App.tsx / App.styles.ts    navegação entre as páginas
-├── config.ts                  valores padrão (textos, notificações)
-├── context/                   configurações editáveis (SettingsProvider e useSettings)
-├── types/                     tipos compartilhados (cliente, histórico, configurações)
+├── config.ts                  valores padrão (textos, avisos)
+├── context/                   configurações editáveis (ConfiguracoesProvider e useConfiguracoes)
+├── types/                     cliente.ts (cliente e histórico) e configuracoes.ts
 ├── utils/                     regras em funções puras, cada uma com seu .test.ts
-│   ├── records.ts             cadastro sem duplicar, importação, migração de dados antigos
-│   ├── reports.ts             indicadores, séries por dia, atividades
-│   ├── followUps.ts           fila de retorno e limite de retornos
-│   ├── settings.ts            migração das configurações salvas
-│   ├── legacySettings.ts      textos padrão de versões anteriores (usados só na migração)
-│   ├── notifications.ts       avisos do sino
-│   ├── messages.ts / template.ts   mensagens variadas e marcadores {nome}, {empresa}...
-│   └── phone.ts, links.ts, search.ts, format.ts
+│   ├── clientes.ts            cadastro sem duplicar, importação, migração de dados antigos
+│   ├── relatorios.ts          indicadores, séries por dia, atividades
+│   ├── retornos.ts            fila de retorno e limite de retornos
+│   ├── configuracoes.ts       junta as configurações salvas com os valores padrão
+│   ├── modelosRamo.ts         textos prontos por ramo de negócio
+│   ├── indicadores.ts         tempo economizado, funil, quadro e resumo do dia
+│   ├── clientesDemo.ts        clientes fictícios da demonstração (sempre os mesmos)
+│   ├── avisos.ts              avisos do sino
+│   ├── envio.ts               limite diário e horário comercial
+│   ├── mensagens.ts / template.ts   mensagens variadas e marcadores {nome}, {empresa}...
+│   └── telefone.ts, links.ts, busca.ts, filtrosClientes.ts, format.ts
 ├── services/
-│   ├── spreadsheet/           Excel: excel.ts (comum), controlSheet.ts (planilha de controle),
-│   │                          importSheet.ts (modelo e importação), files.ts (abrir, gravar, baixar),
-│   │                          controlSheet.worker.ts (gera a planilha em segundo plano)
+│   ├── planilha/              Excel: excel.ts (comum), planilhaControle.ts (planilha de controle),
+│   │                          importacao.ts (modelo e importação), files.ts (abrir, gravar, baixar),
+│   │                          planilhaControle.worker.ts (gera a planilha em segundo plano)
 │   ├── database.ts            banco dos clientes (IndexedDB com Dexie)
 │   ├── legacyMigration.ts     leva os clientes do localStorage antigo para o banco
+│   ├── storageNames.ts        nomes das chaves e bancos do navegador (e o espaço separado da demonstração)
+│   ├── demo.ts                entrar, sair e recomeçar a demonstração
+│   ├── storageRename.ts       leva dados salvos com o nome antigo do projeto para os nomes novos
 │   ├── handleStorage.ts       lembrar a planilha (IndexedDB, banco separado)
 │   └── storageHealth.ts       aviso quando o navegador não consegue salvar ou ler
-├── hooks/                     useStoredState, useContactRecords, useContactQueue (filas),
-│                              useContactFlow, useSpreadsheet, useImportHistory, useKeyDown, useSavedFlag
+├── hooks/                     useClientes, useFilaContatos (filas), useFluxoContato, usePlanilha,
+│                              useHistoricoImportacoes, useNavegacao, useRelatorio (dados dos relatórios),
+│                              useStoredState, useKeyDown...
 ├── components/                estilos próprios ficam em arquivos X.styles.ts
-│   ├── layout/                Sidebar, Topbar, NotificationsMenu, avisos do topo
-│   ├── pages/                 Home, Clients, Spreadsheets, Reports, Settings
-│   ├── dashboard/             Hero, KpiCards, EvolutionChart, ActivityFeed, QueueCard, QueueBar
-│   ├── flow/                  ContactFlow: ficha do cliente (ClientForm) e painéis de WhatsApp e e-mail (steps/)
-│   ├── clients/               ClientDetail, ContactList, ContactListItem
-│   ├── spreadsheets/          ImportCard, SpreadsheetPanel
-│   ├── settings/              formulários de cada aba e DataPanel
-│   ├── charts/                Chart (embrulho do ECharts), chartOptions, ModeToggle
+│   ├── layout/                Sidebar, Topbar, MenuAvisos, AvisoBackup, AvisoDemo, DialogoNomeRemetente
+│   ├── pages/                 InicioPage, ClientesPage, PlanilhasPage, RelatoriosPage, ConfiguracoesPage
+│   ├── inicio/                AvisoSemClientes, CartoesIndicadores, GraficoEvolucao, AtividadesRecentes,
+│   │                          CartaoFila, BarraFila, CartaoFunil, CartaoTempoEconomizado
+│   ├── fluxo/                 FluxoContato e as etapas (etapas/): nome, contato, WhatsApp e e-mail
+│   ├── clientes/              DetalheCliente, ListaClientes, ItemListaClientes, QuadroClientes
+│   ├── planilhas/             CartaoImportacao, PainelPlanilha
+│   ├── relatorios/            CartaoRelatorio (moldura de cada bloco), TabelaRelatorio, colunasRelatorio,
+│   │                          CelulasTabela, FiltroPeriodo, IndicadoresRelatorio, ExportCsvButton
+│   ├── configuracoes/         um formulário por aba (FormEmpresa, FormMensagens...) e PainelDados
+│   ├── graficos/              Chart (embrulho do ECharts), chartOptions, ModeToggle, BarraSegmentada,
+│   │                          BarrasHorizontais, MapaRespostas, Ranking
 │   └── ui/                    peças básicas: Button, TextField, Card, Badge, Avatar, EventIcon, UndoToast...
 └── styles/                    tema (vermelho, preto e branco) e estilos globais
 ```
@@ -336,12 +376,10 @@ src/
 ### Publicação
 
 Cada `push` na `main` roda os testes, gera o build e publica o site no
-[GitHub Pages](https://neptunemari.github.io/Venngo-/), pelo workflow
+[GitHub Pages](https://neptunemari.github.io/Reconecta/), pelo workflow
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Se algum teste falhar, nada é
 publicado e o site continua na última versão que funcionava.
 
 ---
 
-<div align="center">
-<sub>Feito para a equipe Venngo, para que cada conversa comece um pouco mais fácil.</sub>
-</div>
+Feito por Mariane Montanari. Sugestões e issues são bem-vindas.

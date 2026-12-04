@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { Banner } from './BackupBanner.styles';
+import { Banner } from './AvisoBackup.styles';
 
 export const ErrorBanner = styled(Banner)`
     border-color: ${({ theme }) => theme.colors.danger};

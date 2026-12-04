@@ -1,0 +1,7 @@
+# Mantém as quebras de linha iguais em qualquer computador (padrão do Linux/Prettier).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.woff binary
+*.woff2 binary

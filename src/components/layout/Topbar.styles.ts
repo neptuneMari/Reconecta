@@ -130,10 +130,7 @@ export const User = styled.div`
         width: 42px;
         height: 42px;
         border-radius: 50%;
-        background: linear-gradient(135deg, ${({ theme }) => theme.colors.ink}, #3a3c44);
-        box-shadow:
-            0 0 0 3px ${({ theme }) => theme.colors.surface},
-            0 0 0 4px ${({ theme }) => theme.colors.border};
+        background: ${({ theme }) => theme.colors.ink};
         color: ${({ theme }) => theme.colors.inverse};
     }
 

@@ -10,7 +10,7 @@ import {
     openEmailCompose,
     renderProposal,
 } from '../../../utils/links';
-import { FieldGroup, NativeSelect } from '../../settings/formStyles';
+import { FieldGroup, NativeSelect, Preview } from '../../settings/formStyles';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { FlowPanel } from './FlowPanel';
@@ -53,6 +53,8 @@ export const EmailStep = ({
         return renderProposal(proposal, settings.company, name);
     };
 
+    const preview = getContent();
+
     const copyBody = (body: string) => {
         copyFormattedText(buildEmailHtml(body, settings.company.name), body).then(
             () => setCopyState('copied'),
@@ -74,14 +76,9 @@ export const EmailStep = ({
             return;
         }
 
-        const content = getContent();
-        if (canCopyFormattedText()) {
-            copyBody(content.body);
-            openEmailCompose(email.trim(), { subject: content.subject, body: '' }, settings.emailProvider);
-        } else {
-            setCopyState('in-link');
-            openEmailCompose(email.trim(), content, settings.emailProvider);
-        }
+        // O texto da proposta vai direto no corpo do e-mail: nada de Ctrl+V.
+        openEmailCompose(email.trim(), getContent(), settings.emailProvider);
+        setCopyState('in-link');
         setIsOpened(true);
     };
 
@@ -139,6 +136,18 @@ export const EmailStep = ({
                     </FieldGroup>
                 )}
 
+                <FieldGroup style={{ marginTop: 16 }}>
+                    <strong>Prévia do e-mail</strong>
+                    <Preview
+                        aria-label="Prévia do e-mail"
+                        style={{ background: '#F5F6F8', maxHeight: 260, overflowY: 'auto' }}
+                    >
+                        <strong>Assunto: {preview.subject}</strong>
+                        {'\n\n'}
+                        {preview.body}
+                    </Preview>
+                </FieldGroup>
+
                 {isBlocked && (
                     <Notice $tone="danger" role="alert">
                         <p>
@@ -148,30 +157,30 @@ export const EmailStep = ({
                     </Notice>
                 )}
 
-                {isOpened && copyState === 'in-link' && (
-                    <Notice $tone="success" role="status">
-                        <p>O e-mail foi aberto já preenchido. Envie por lá e depois confirme abaixo.</p>
-                    </Notice>
-                )}
-
-                {isOpened && copyState !== 'in-link' && (
-                    <Notice $tone={copyState === 'copied' ? 'success' : 'warning'} role="status">
-                        {copyState === 'copied' ? (
+                {isOpened && (
+                    <Notice $tone={copyState === 'failed' ? 'warning' : 'success'} role="status">
+                        {copyState === 'in-link' && (
                             <p>
-                                O e-mail foi aberto com o destinatário e o assunto, e o texto da proposta foi
-                                copiado. <strong>Clique no corpo do e-mail e aperte Ctrl+V</strong>. Depois,
-                                envie e confirme abaixo.
-                            </p>
-                        ) : (
-                            <p>
-                                O e-mail foi aberto, mas não consegui copiar o texto da proposta. Clique em{' '}
-                                <strong>Copiar o texto</strong> e cole no corpo do e-mail com Ctrl+V.
+                                O e-mail foi aberto já preenchido, com destinatário, assunto e o texto da
+                                proposta. Envie por lá e depois confirme abaixo.
                             </p>
                         )}
-                        <Button $variant="ghost" onClick={() => copyBody(getContent().body)}>
-                            <Copy size={16} aria-hidden="true" />
-                            {copyState === 'copied' ? 'Copiar o texto de novo' : 'Copiar o texto'}
-                        </Button>
+                        {copyState === 'copied' && (
+                            <p>
+                                Texto copiado. O e-mail aberto já traz a proposta; use a cópia só se precisar.
+                            </p>
+                        )}
+                        {copyState === 'failed' && (
+                            <p>
+                                Não consegui copiar o texto, mas o e-mail aberto já traz a proposta no corpo.
+                            </p>
+                        )}
+                        {canCopyFormattedText() && (
+                            <Button $variant="ghost" onClick={() => copyBody(getContent().body)}>
+                                <Copy size={16} aria-hidden="true" />
+                                Copiar o texto (opcional)
+                            </Button>
+                        )}
                     </Notice>
                 )}
 

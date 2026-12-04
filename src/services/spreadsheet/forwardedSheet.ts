@@ -1,8 +1,8 @@
-import ExcelJS from 'exceljs';
+import type * as ExcelJS from 'exceljs';
 import type { ContactRecord } from '../../types/contact';
 import { formatOptionalPhone } from '../../utils/phone';
 import { getForwarded, getForwardedDate } from '../../utils/records';
-import { createSheet, toExcelUtc } from './excel';
+import { createSheet, newWorkbook, toExcelUtc } from './excel';
 
 const COLUMNS: Partial<ExcelJS.Column>[] = [
     { header: 'Nome', key: 'name', width: 30 },
@@ -15,7 +15,7 @@ const COLUMNS: Partial<ExcelJS.Column>[] = [
 ];
 
 export const buildForwardedBuffer = async (records: ContactRecord[]): Promise<ArrayBuffer> => {
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await newWorkbook();
     const sheet = createSheet(workbook, COLUMNS);
 
     getForwarded(records).forEach((record) => {

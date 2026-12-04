@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../config';
 import type { AppSettings, MessageBlocks } from '../types/settings';
-import { WITHOUT_EMOJI_FOLLOW_UPS, WITHOUT_EMOJI_MESSAGES } from './legacySettings';
+import {
+    LEGACY_OFFERS,
+    LEGACY_PROPOSAL_BODIES,
+    WITHOUT_EMOJI_FOLLOW_UPS,
+    WITHOUT_EMOJI_MESSAGES,
+} from './legacySettings';
 import { migrateSettings } from './settings';
+
+// Texto padrão do e-mail até dezembro de 2026 (antes da revisão do texto).
+const PREVIOUS_DEFAULT_BODY =
+    LEGACY_PROPOSAL_BODIES['retomar-assinatura'].find((body) =>
+        body.includes('Verificamos que você já utilizou o serviço'),
+    ) ?? '';
 
 const OLD_BODY = `Olá, {nome},
 
@@ -83,7 +94,7 @@ describe('migrateSettings', () => {
     it('troca o texto antigo não editado pelo novo', () => {
         const migrated = migrateSettings(savedWith(OLD_BODY));
         expect(migrated.proposals[0].body).toBe(DEFAULT_SETTINGS.proposals[0].body);
-        expect(migrated.proposals[0].body).toContain('Meu nome é {remetente}');
+        expect(migrated.proposals[0].body).toContain('Aqui é {remetente}');
     });
 
     it('reconhece o texto antigo salvo com \r\n', () => {
@@ -135,6 +146,12 @@ describe('migrateSettings', () => {
         expect(migrated.proposals[0].body).toBe(DEFAULT_SETTINGS.proposals[0].body);
     });
 
+    it('troca o e-mail padrão de antes de dezembro de 2026 pelo texto novo', () => {
+        const migrated = migrateSettings(savedWith(PREVIOUS_DEFAULT_BODY));
+        expect(migrated.proposals[0].body).toBe(DEFAULT_SETTINGS.proposals[0].body);
+        expect(migrated.proposals[0].body).toContain('pensamos em você');
+    });
+
     it('mantém os blocos de WhatsApp se algum foi editado', () => {
         const edited = { ...PREVIOUS_MESSAGES, closings: ['Abraço!'] };
         expect(migrateSettings({ messages: edited }).messages).toEqual(edited);
@@ -178,7 +195,7 @@ describe('migrateSettings', () => {
     it('troca a versão com "Pamela" escrito no texto pela que usa {remetente}', () => {
         const fixed = (text: string) => text.replaceAll('{remetente}', 'Pamela');
 
-        const bodyBeforePhoneLine = DEFAULT_SETTINGS.proposals[0].body.replace('\n{linhaTelefone}', '');
+        const bodyBeforePhoneLine = PREVIOUS_DEFAULT_BODY.replace('\n{linhaTelefone}', '');
 
         const migrated = migrateSettings({
             messages: oldMessages((text) => fixed(cotacao(text))),
@@ -189,9 +206,9 @@ describe('migrateSettings', () => {
         expect(migrated.proposals[0].body).toBe(DEFAULT_SETTINGS.proposals[0].body);
     });
 
-    it('sem nome de quem envia salvo, usa o padrão (as mensagens precisam de um nome)', () => {
+    it('sem nome de quem envia salvo, deixa vazio para o site perguntar no primeiro acesso', () => {
         const migrated = migrateSettings({ company: { ...DEFAULT_SETTINGS.company, senderName: ' ' } });
-        expect(migrated.company.senderName).toBe('Pamela');
+        expect(migrated.company.senderName).toBe('');
     });
 
     it('troca as mensagens de retorno antigas e mantém as editadas', () => {
@@ -215,10 +232,9 @@ describe('migrateSettings', () => {
 
 describe('textos revisados (assinatura do e-mail e "te" no WhatsApp)', () => {
     const [proposal] = DEFAULT_SETTINGS.proposals;
-    const previousBody = proposal.body.replace('\n{linhaTelefone}', '');
-    const previousOffers = DEFAULT_SETTINGS.messages.offers.map((offer) =>
-        offer.replace('para te oferecer!', 'para lhe oferecer!'),
-    );
+    const previousBody = PREVIOUS_DEFAULT_BODY.replace('\n{linhaTelefone}', '');
+    const previousOffers =
+        LEGACY_OFFERS.find((offers) => offers.join(' ').includes('para lhe oferecer!')) ?? [];
 
     it('quem tinha o e-mail padrão anterior recebe a assinatura nova', () => {
         const migrated = migrateSettings({ proposals: [{ ...proposal, body: previousBody }] });
@@ -240,5 +256,32 @@ describe('textos revisados (assinatura do e-mail e "te" no WhatsApp)', () => {
 
     it('as ofertas do WhatsApp não usam mais "lhe"', () => {
         expect(DEFAULT_SETTINGS.messages.offers.join(' ')).not.toMatch(/\blhe\b/);
+    });
+});
+
+describe('revisão de dezembro de 2026 (WhatsApp e razão social)', () => {
+    const [proposal] = DEFAULT_SETTINGS.proposals;
+
+    it('troca as ofertas "Verificamos que você já utilizou…" não editadas pelas novas', () => {
+        const old = LEGACY_OFFERS.at(-1) ?? [];
+        expect(old.join(' ')).toContain('Verificamos que você já utilizou');
+
+        const migrated = migrateSettings({ messages: { ...DEFAULT_SETTINGS.messages, offers: old } });
+        expect(migrated.messages.offers).toEqual(DEFAULT_SETTINGS.messages.offers);
+        expect(migrated.messages.offers.join(' ')).not.toContain('Verificamos');
+    });
+
+    it('troca o e-mail com a razão social escrita direto pelo que usa {razaoSocial}', () => {
+        const withFixedLegalName = proposal.body.replace(
+            '{razaoSocial}',
+            'Venngo Gestão e Consultoria Ltda.',
+        );
+        const migrated = migrateSettings({ proposals: [{ ...proposal, body: withFixedLegalName }] });
+        expect(migrated.proposals[0].body).toBe(proposal.body);
+    });
+
+    it('quem já tinha configurações salvas recebe a razão social padrão', () => {
+        const { company } = migrateSettings(savedWith(OLD_BODY));
+        expect(company.legalName).toBe('Venngo Gestão e Consultoria Ltda.');
     });
 });

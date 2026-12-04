@@ -34,7 +34,8 @@ describe('ContactList', () => {
         fireEvent.click(screen.getByRole('button', { name: /Mostrar mais 20/ }));
         expect(screen.getAllByRole('listitem')).toHaveLength(120);
         expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull();
-    });
+        // Desenha 120 linhas: em computador ocupado passa dos 5 s padrão.
+    }, 20_000);
 
     it('oferece seleção em lote e contato rápido por linha', () => {
         const onToggle = vi.fn();

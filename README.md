@@ -47,7 +47,7 @@ Não precisa saber programar. Em cinco minutos dá para começar.
 **1. Abra a ferramenta.** Acesse
 [neptunemari.github.io/Venngo-](https://neptunemari.github.io/Venngo-/) no **Google Chrome**
 ou no **Microsoft Edge** e salve nos favoritos. Se preferir usar sem internet, também dá para
-gerar um arquivo único (`dist/index.html`, com `npm run build`) e abrir com dois cliques.
+gerar um arquivo único (`dist-offline/index.html`, com `npm run build:offline`) e abrir com dois cliques.
 
 **2. Escolha onde o WhatsApp vai abrir.** Fica em **Configurações → Empresa → Onde abrir o
 WhatsApp**, e há duas opções:
@@ -119,10 +119,9 @@ WhatsApp**, aperte _Enviar_ lá no WhatsApp e volte para clicar em **Mensagem en
 <kbd>Enter</kbd> faz esses dois passos, um de cada vez.) Daí em diante, a conversa é com você.
 
 **Se apareceu "número inválido"**, clique em **Sem WhatsApp → e-mail** (ou aperte <kbd>E</kbd>),
-digite o e-mail do cliente e clique em **Abrir e-mail com a proposta**. O e-mail abre com o
-destinatário e o assunto, e o texto da proposta já fica copiado, com o nome da empresa em
-negrito: clique no corpo do e-mail e aperte <kbd>Ctrl</kbd> + <kbd>V</kbd>. Envie e confirme em
-**E-mail enviado**.
+digite o e-mail do cliente e confira a **prévia do e-mail** logo abaixo. Clique em **Abrir e-mail
+com a proposta**: o e-mail abre já preenchido, com destinatário, assunto e o texto da proposta.
+É só enviar e confirmar em **E-mail enviado**.
 
 Depois de registrar, a ficha fica limpa para o próximo cliente, e um aviso no rodapé confirma o
 registro. Registrou errado? Clique em **Desfazer** nesse aviso, que fica alguns segundos na tela.
@@ -262,12 +261,14 @@ npm run dev       # abre o ambiente de desenvolvimento
 npm test          # roda os testes (Vitest)
 npm run lint      # procura problemas no código (oxlint)
 npm run format    # formata o código (Prettier, 4 espaços)
-npm run build     # gera dist/index.html, um arquivo único que abre com dois cliques
+npm run build          # gera a versão do site em dist/ (é a que vai para o GitHub Pages)
+npm run build:offline  # gera dist-offline/index.html, um arquivo único que abre com dois cliques
 ```
 
 ### Do que é feito
 
-React 19 com TypeScript e styled-components, empacotado pelo Vite. O
+React 19 com TypeScript e styled-components, empacotado pelo Vite. No site, a parte de
+planilhas só é baixada quando é usada, para a página abrir mais rápido. No `build:offline`, o
 `vite-plugin-singlefile` junta tudo em um único `.html`, o que permite usar a ferramenta até
 sem internet. Os clientes ficam no IndexedDB do navegador, pelo Dexie. Os gráficos são do
 ECharts (importado por partes, para ficar leve), as planilhas são lidas e gravadas com o

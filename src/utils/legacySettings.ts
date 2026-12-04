@@ -55,6 +55,35 @@ Atenciosamente,
 {assinatura}
 {site}`);
 
+// Texto padrão usado até dezembro de 2026.
+LEGACY_PROPOSAL_BODIES['retomar-assinatura'].push(`Olá, {nome}! Tudo bem?
+Meu nome é {remetente} e falo em nome da {empresa} (especialista em carros por assinatura).
+
+Verificamos que você já utilizou o serviço de carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Caso esteja avaliando voltar a assinar, temos ótimas opções e condições disponíveis para lhe apresentar.
+Se fizer sentido para o seu momento atual, basta responder este e-mail informando o melhor número para contato, que já direciono você para um de nossos especialistas montar uma proposta personalizada e sem compromisso.
+
+Caso não tenha interesse no momento ou prefira não receber nossas comunicações, basta responder avisando para que possamos remover o seu contato da nossa base imediatamente.
+
+Atenciosamente,
+{remetente}
+Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.
+{linhaTelefone}`);
+
+// Texto padrão com a razão social escrita direto (antes do campo {razaoSocial}).
+LEGACY_PROPOSAL_BODIES['retomar-assinatura'].push(`Olá, {nome}! Tudo bem?
+Aqui é {remetente}, da {empresa}, especialista em carros por assinatura.
+
+Como você já teve um carro por assinatura, pensamos em você: temos modelos novos e condições que podem fazer sentido se estiver pensando em voltar a assinar.
+
+Se tiver interesse, é só responder este e-mail com o melhor número para contato. Um de nossos especialistas prepara uma proposta personalizada e sem compromisso.
+
+Se preferir não receber nossas mensagens, basta responder avisando, e removemos o seu contato da nossa base.
+
+Atenciosamente,
+{remetente}
+Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.
+{linhaTelefone}`);
+
 export const LEGACY_PROPOSAL_NAMES: Record<string, string[]> = {
     'retomar-assinatura': ['Retomar assinatura'],
 };
@@ -190,3 +219,11 @@ export const LEGACY_FOLLOW_UPS: string[][] = [
     WITHOUT_EMOJI_FOLLOW_UPS,
     WITHOUT_EMOJI_FOLLOW_UPS.map(withCotacao),
 ];
+
+// Ofertas do WhatsApp até dezembro de 2026 ("Verificamos que você já utilizou…").
+LEGACY_OFFERS.push([
+    'Verificamos que você já utilizou carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Se sim, temos ótimas opções para te oferecer!',
+    'Sabemos que você já utilizou carro por assinatura no passado e gostaríamos de saber se está buscando alguma opção nova para rodar. Caso queira conhecer, temos ótimos modelos para apresentar.',
+    'Vi que você já teve experiência com carro por assinatura e queria saber se você tem interesse em avaliar um novo modelo agora. Temos condições bem legais disponíveis!',
+    'Como você já conhece o serviço de assinatura, entrei em contato para saber se tem planos de pegar um carro novo em breve. Temos ótimas alternativas por aqui!',
+]);

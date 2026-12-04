@@ -64,6 +64,7 @@ export const buildTemplateVars = (
 ): TemplateVars => ({
     nome: firstName,
     empresa: company.name,
+    razaoSocial: company.legalName?.trim() || company.name,
     remetente: company.senderName.trim() || `Equipe ${company.name}`,
     apresentacao: getIntroduction(company),
     assinatura: getSignature(company),
@@ -77,6 +78,7 @@ export const buildTemplateVars = (
 export const TEMPLATE_PLACEHOLDERS = [
     { key: '{nome}', description: 'primeiro nome do cliente' },
     { key: '{empresa}', description: 'nome da empresa' },
+    { key: '{razaoSocial}', description: 'razão social da empresa (ou o nome, se estiver vazia)' },
     { key: '{remetente}', description: 'quem envia' },
     { key: '{apresentacao}', description: '"Meu nome é… e faço parte da equipe…"' },
     { key: '{telefone}', description: 'telefone/WhatsApp de contato' },

@@ -9,7 +9,8 @@ import {
 } from './messages';
 import { renderProposal } from './links';
 
-const { messages, company } = DEFAULT_SETTINGS;
+const { messages } = DEFAULT_SETTINGS;
+const company = { ...DEFAULT_SETTINGS.company, senderName: 'Pamela' };
 const generate = (name: string, previous?: string) =>
     generateWhatsAppMessage(name, messages, company, previous);
 

@@ -5,6 +5,8 @@ export type WhatsAppTarget = 'app' | 'web';
 export interface CompanySettings {
     name: string;
     senderName: string;
+    /** Razão social usada na assinatura do e-mail ({razaoSocial}). */
+    legalName: string;
     website: string;
     contactPhone: string;
 }

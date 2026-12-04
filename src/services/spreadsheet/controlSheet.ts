@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type * as ExcelJS from 'exceljs';
 import type {
     ClientResponse,
     ContactChannel,
@@ -8,7 +8,7 @@ import type {
 } from '../../types/contact';
 import { formatOptionalPhone, normalizeStoredPhone } from '../../utils/phone';
 import { getContactKey, normalizeRecords } from '../../utils/records';
-import { cellText, createSheet, loadWorkbook, toExcelUtc } from './excel';
+import { cellText, createSheet, loadWorkbook, newWorkbook, toExcelUtc } from './excel';
 
 const HEADERS = {
     name: 'Nome',
@@ -114,7 +114,7 @@ const readDataSheet = (workbook: ExcelJS.Workbook): Map<string, ContactRecord> =
 };
 
 export const buildWorkbookBuffer = async (records: ContactRecord[]): Promise<ArrayBuffer> => {
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await newWorkbook();
     const sheet = createSheet(workbook, COLUMNS);
 
     records.forEach((record) => {

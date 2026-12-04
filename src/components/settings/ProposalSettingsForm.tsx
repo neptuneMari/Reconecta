@@ -15,7 +15,7 @@ const newTemplate = (): ProposalTemplate => ({
     id: crypto.randomUUID(),
     name: 'Nova proposta',
     subject: 'Proposta especial para você | {empresa}',
-    body: 'Olá, {nome}! Tudo bem?\nMeu nome é {remetente} e falo em nome da {empresa}.\n\n\n\nCaso não tenha interesse no momento ou prefira não receber nossas comunicações, basta responder avisando para que possamos remover o seu contato da nossa base.\n\nAtenciosamente,\n{remetente}',
+    body: 'Olá, {nome}! Tudo bem?\nAqui é {remetente}, da {empresa}.\n\n\n\nSe preferir não receber nossas mensagens, basta responder avisando, e removemos o seu contato da nossa base.\n\nAtenciosamente,\n{remetente}\nAtendimento e Relacionamento | {razaoSocial}\n{linhaTelefone}',
 });
 
 export const ProposalSettingsForm = () => {

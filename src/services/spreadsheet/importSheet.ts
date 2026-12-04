@@ -1,10 +1,9 @@
-import ExcelJS from 'exceljs';
 import type { ContactRecord } from '../../types/contact';
 import { normalizeBrazilianPhone } from '../../utils/phone';
 import { normalizeText } from '../../utils/search';
 import { isValidEmail } from '../../utils/links';
 import { getContactKey, normalizeEmail, type ImportRow } from '../../utils/records';
-import { cellText, createSheet, loadWorkbook } from './excel';
+import { cellText, createSheet, loadWorkbook, newWorkbook } from './excel';
 
 export type ImportIssueType =
     | 'Nome vazio'
@@ -53,7 +52,7 @@ export const countIssues = (issues: ImportIssue[]) => {
 };
 
 export const buildTemplateBuffer = async (): Promise<ArrayBuffer> => {
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await newWorkbook();
     createSheet(workbook, [
         { header: 'Nome', key: 'name', width: 32 },
         { header: 'Telefone', key: 'phone', width: 20 },

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Building2, Globe, Phone, Save, User } from 'lucide-react';
+import { Building2, Globe, Landmark, Phone, Save, User } from 'lucide-react';
 import { useSettings } from '../../context/useSettings';
 import type { EmailProvider, WhatsAppTarget } from '../../types/settings';
 import { formatPhoneMask, normalizeBrazilianPhone } from '../../utils/phone';
@@ -58,6 +58,7 @@ export const CompanySettingsForm = () => {
         updateSettings({
             company: {
                 name: draft.name.trim(),
+                legalName: draft.legalName.trim(),
                 senderName: draft.senderName.trim(),
                 website: draft.website.trim(),
                 contactPhone: normalizedPhone ?? '',
@@ -81,12 +82,20 @@ export const CompanySettingsForm = () => {
                 }}
             />
             <TextField
+                label="Razão social (opcional)"
+                icon={<Landmark size={18} />}
+                placeholder="Ex.: Venngo Gestão e Consultoria Ltda."
+                value={draft.legalName}
+                hint="Aparece na assinatura do e-mail, no lugar de {razaoSocial}. Se ficar vazia, usa o nome da empresa."
+                onChange={({ target }) => setDraft({ ...draft, legalName: target.value })}
+            />
+            <TextField
                 label="Nome de quem envia"
                 icon={<User size={18} />}
-                placeholder="Ex.: Pamela"
+                placeholder="Ex.: Ana"
                 value={draft.senderName}
                 error={errors.senderName}
-                hint='Entra no lugar de {remetente}: "Aqui é a Pamela, da Venngo", no e-mail e na assinatura.'
+                hint="Entra no lugar de {remetente}, nas mensagens do WhatsApp, no e-mail e na assinatura."
                 onChange={({ target }) => {
                     setDraft({ ...draft, senderName: target.value });
                     setErrors({ ...errors, senderName: undefined });

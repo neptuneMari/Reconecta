@@ -1,4 +1,11 @@
-import ExcelJS from 'exceljs';
+import type * as ExcelJS from 'exceljs';
+
+// O ExcelJS é grande: só é baixado quando alguma planilha é lida ou gerada.
+export const newWorkbook = async (): Promise<ExcelJS.Workbook> => {
+    const module = await import('exceljs');
+    const { Workbook } = (module as { default?: typeof ExcelJS }).default ?? module;
+    return new Workbook();
+};
 
 export const SHEET_NAME = 'Clientes';
 export const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -17,7 +24,7 @@ export const createSheet = (workbook: ExcelJS.Workbook, columns: Partial<ExcelJS
 };
 
 export const loadWorkbook = async (buffer: ArrayBuffer) => {
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await newWorkbook();
     await workbook.xlsx.load(buffer);
     return { workbook, sheet: workbook.getWorksheet(SHEET_NAME) ?? workbook.worksheets[0] };
 };

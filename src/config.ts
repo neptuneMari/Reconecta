@@ -3,7 +3,8 @@ import type { AppSettings } from './types/settings';
 export const DEFAULT_SETTINGS: AppSettings = {
     company: {
         name: 'Venngo',
-        senderName: 'Pamela',
+        legalName: 'Venngo Gestão e Consultoria Ltda.',
+        senderName: '',
         website: 'www.venngo.com.br',
         contactPhone: '',
     },
@@ -22,9 +23,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
             'Aqui é a {remetente}, da {empresa} (carros por assinatura).',
         ],
         offers: [
-            'Verificamos que você já utilizou carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Se sim, temos ótimas opções para te oferecer!',
-            'Sabemos que você já utilizou carro por assinatura no passado e gostaríamos de saber se está buscando alguma opção nova para rodar. Caso queira conhecer, temos ótimos modelos para apresentar.',
-            'Vi que você já teve experiência com carro por assinatura e queria saber se você tem interesse em avaliar um novo modelo agora. Temos condições bem legais disponíveis!',
+            'Como você já teve um carro por assinatura, lembrei de você: temos modelos novos e condições bem legais para quem pensa em voltar a assinar.',
+            'Você já conhece o carro por assinatura, então queria saber se está pensando em ter um carro novo. Temos ótimas opções para te mostrar!',
+            'Vi que você já teve carro por assinatura e queria saber se tem interesse em conhecer os modelos novos. Temos condições bem legais disponíveis!',
             'Como você já conhece o serviço de assinatura, entrei em contato para saber se tem planos de pegar um carro novo em breve. Temos ótimas alternativas por aqui!',
         ],
         optOuts: [
@@ -52,16 +53,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
             name: 'Voltar a ter carro por assinatura',
             subject: 'Que tal voltar a ter um carro por assinatura? | {empresa}',
             body: `Olá, {nome}! Tudo bem?
-Meu nome é {remetente} e falo em nome da {empresa} (especialista em carros por assinatura).
+Aqui é {remetente}, da {empresa}, especialista em carros por assinatura.
 
-Verificamos que você já utilizou o serviço de carro por assinatura anteriormente e gostaríamos de saber se tem interesse em conhecer um novo modelo. Caso esteja avaliando voltar a assinar, temos ótimas opções e condições disponíveis para lhe apresentar.
-Se fizer sentido para o seu momento atual, basta responder este e-mail informando o melhor número para contato, que já direciono você para um de nossos especialistas montar uma proposta personalizada e sem compromisso.
+Como você já teve um carro por assinatura, pensamos em você: temos modelos novos e condições que podem fazer sentido se estiver pensando em voltar a assinar.
 
-Caso não tenha interesse no momento ou prefira não receber nossas comunicações, basta responder avisando para que possamos remover o seu contato da nossa base imediatamente.
+Se tiver interesse, é só responder este e-mail com o melhor número para contato. Um de nossos especialistas prepara uma proposta personalizada e sem compromisso.
+
+Se preferir não receber nossas mensagens, basta responder avisando, e removemos o seu contato da nossa base.
 
 Atenciosamente,
 {remetente}
-Atendimento e Relacionamento | Venngo Gestão e Consultoria Ltda.
+Atendimento e Relacionamento | {razaoSocial}
 {linhaTelefone}`,
         },
     ],

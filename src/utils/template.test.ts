@@ -69,3 +69,13 @@ describe('renderTemplate com marcadores vazios', () => {
         expect(renderTemplate('A\n\nB', {})).toBe('A\n\nB');
     });
 });
+
+describe('{razaoSocial}', () => {
+    it('usa a razão social e, se estiver vazia, o nome da empresa', () => {
+        const company = { ...DEFAULT_SETTINGS.company, name: 'Venngo' };
+        expect(buildTemplateVars({ ...company, legalName: 'Venngo Ltda.' }, 'Ana').razaoSocial).toBe(
+            'Venngo Ltda.',
+        );
+        expect(buildTemplateVars({ ...company, legalName: ' ' }, 'Ana').razaoSocial).toBe('Venngo');
+    });
+});

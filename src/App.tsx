@@ -3,6 +3,7 @@ import { ContactFlow } from './components/flow/ContactFlow';
 import { QueueBar, QueueFinishedBar } from './components/dashboard/QueueBar';
 import { BackupBanner } from './components/layout/BackupBanner';
 import { PageHeader } from './components/layout/PageHeader';
+import { SenderNameDialog } from './components/layout/SenderNameDialog';
 import { PAGES } from './components/layout/pages';
 import { Sidebar } from './components/layout/Sidebar';
 import { StorageErrorBanner } from './components/layout/StorageErrorBanner';
@@ -285,6 +286,8 @@ export const App = () => {
                     onClose={undo.closeDeleted}
                 />
             )}
+
+            <SenderNameDialog />
 
             {registered && (
                 <UndoToast

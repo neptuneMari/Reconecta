@@ -279,7 +279,7 @@ describe('ContactFlow: só e-mail', () => {
         expect(screen.getByRole('radio', { name: /Só e-mail/ })).toBeTruthy();
     });
 
-    it('copia a proposta com "Venngo" em negrito e abre o e-mail só com destinatário e assunto', async () => {
+    it('abre o e-mail já com o texto da proposta no corpo, sem precisar de Ctrl+V', async () => {
         class FakeClipboardItem {
             types: Record<string, Blob>;
             constructor(types: Record<string, Blob>) {
@@ -297,13 +297,15 @@ describe('ContactFlow: só e-mail', () => {
             fireEvent.click(button(/Abrir e-mail com a proposta/));
 
             const [, content] = openEmail.mock.calls[0];
-            expect(content.body).toBe('');
+            expect(content.body).toContain('Olá, Ana!');
             expect(content.subject).not.toBe('');
+            expect(write).not.toHaveBeenCalled();
+            expect(screen.getByText(/já preenchido/)).toBeTruthy();
 
+            fireEvent.click(button(/Copiar o texto/));
             const [[[item]]] = write.mock.calls;
             const html = await item.types['text/html'].text();
             expect(html).toContain('<b>Venngo</b>');
-            expect(await screen.findByText(/aperte Ctrl\+V/)).toBeTruthy();
         } finally {
             vi.unstubAllGlobals();
             Reflect.deleteProperty(navigator, 'clipboard');

@@ -25,13 +25,13 @@ describe('renderProposal', () => {
     it('troca os marcadores do modelo de proposta', () => {
         const { subject, body } = renderProposal(
             DEFAULT_SETTINGS.proposals[0],
-            DEFAULT_SETTINGS.company,
+            { ...DEFAULT_SETTINGS.company, senderName: 'Pamela' },
             'ana lima',
         );
 
         expect(subject).toContain('Venngo');
         expect(body).toContain('Olá, Ana! Tudo bem?');
-        expect(body).toContain('falo em nome da Venngo');
+        expect(body).toContain('Aqui é Pamela, da Venngo, especialista em carros por assinatura.');
         expect(body).not.toMatch(/\{\w+\}/);
     });
 });

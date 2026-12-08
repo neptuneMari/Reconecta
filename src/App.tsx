@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { FluxoContato } from './components/fluxo/FluxoContato';
 import { BarraFila, BarraFilaConcluida } from './components/inicio/BarraFila';
 import { AvisoBackup } from './components/layout/AvisoBackup';
@@ -13,12 +13,10 @@ import { Topbar } from './components/layout/Topbar';
 import { ClientesPage } from './components/pages/ClientesPage';
 import type { FiltroClientes } from './utils/filtrosClientes';
 import { InicioPage } from './components/pages/InicioPage';
-import { RelatoriosPage } from './components/pages/RelatoriosPage';
-import { ConfiguracoesPage } from './components/pages/ConfiguracoesPage';
-import { PlanilhasPage } from './components/pages/PlanilhasPage';
 import { PainelDados } from './components/configuracoes/PainelDados';
 import { PainelPlanilha } from './components/planilhas/PainelPlanilha';
 import { UndoToast } from './components/ui/UndoToast';
+import { AcoesClientesContext, type AcoesClientes } from './context/useAcoesClientes';
 import { useConfiguracoes } from './context/useConfiguracoes';
 import { useNavegacao } from './hooks/useNavegacao';
 import { prefillFromCliente, type FlowPrefill } from './hooks/useFluxoContato';
@@ -43,10 +41,22 @@ import { buildAvisos, type DestinoAviso } from './utils/avisos';
 import { countEnviadosHoje } from './utils/envio';
 import { Shell, Main } from './App.styles';
 
+// Páginas abertas com menos frequência: o código delas só é baixado quando alguém as abre.
+const RelatoriosPage = lazy(() =>
+    import('./components/pages/RelatoriosPage').then((module) => ({ default: module.RelatoriosPage })),
+);
+const PlanilhasPage = lazy(() =>
+    import('./components/pages/PlanilhasPage').then((module) => ({ default: module.PlanilhasPage })),
+);
+const ConfiguracoesPage = lazy(() =>
+    import('./components/pages/ConfiguracoesPage').then((module) => ({ default: module.ConfiguracoesPage })),
+);
+
 const NOTIFICATION_FILTERS: Record<Exclude<DestinoAviso, 'planilhas'>, FiltroClientes> = {
     'clientes-aguardando': 'Aguardando resposta',
     'clientes-pendentes': 'Pendente',
     'clientes-interessados': 'Interessado',
+    'clientes-ligar': 'Para ligar',
 };
 
 export const App = () => {
@@ -129,6 +139,17 @@ export const App = () => {
     };
 
     const exportForwarded = () => void downloadForwarded(clientes);
+
+    const acoesClientes: AcoesClientes = {
+        contact: (cliente) => startFlow(prefillFromCliente(cliente)),
+        edit: cadastro.editCliente,
+        setResponse: cadastro.setResponse,
+        setResponseMany: (ids, response) => ids.forEach((id) => cadastro.setResponse(id, response)),
+        registerCall: cadastro.registerCall,
+        optOut: cadastro.optOut,
+        optOutMany: (ids) => ids.forEach((id) => cadastro.optOut(id)),
+        remove: (id) => void handleDelete(id),
+    };
 
     const flowSection = (
         <>
@@ -225,75 +246,71 @@ export const App = () => {
                             onStartFila={() => filaContatos.start('pending')}
                             onStartFilaRetornos={() => filaContatos.start('followUp')}
                             onOpenRetornos={() => nav.openClientes('Aguardando resposta')}
+                            onOpenLigacoes={() => nav.openClientes('Para ligar')}
                         />
                     )}
 
                     {nav.view === 'clientes' && (
-                        <ClientesPage
-                            key={nav.sinalFiltroClientes}
-                            clientes={clientes}
-                            query={nav.query}
-                            filter={nav.filtroClientes}
-                            selectedId={nav.clienteSelecionadoId}
-                            onFilterChange={nav.setFiltroClientes}
-                            onClearQuery={nav.clearQuery}
-                            onSelect={nav.selectCliente}
-                            onNovoCliente={() => startFlow()}
-                            onExportForwarded={exportForwarded}
-                            onExportSelected={(selected) => void downloadPlanilha(selected)}
-                            onSetResponseMany={(ids, response) =>
-                                ids.forEach((id) => cadastro.setResponse(id, response))
-                            }
-                            onOptOutMany={(ids) => ids.forEach((id) => cadastro.optOut(id))}
-                            onContact={(cliente) => startFlow(prefillFromCliente(cliente))}
-                            onEdit={cadastro.editCliente}
-                            onSetResponse={cadastro.setResponse}
-                            onOptOut={cadastro.optOut}
-                            onDelete={handleDelete}
-                        />
+                        <AcoesClientesContext.Provider value={acoesClientes}>
+                            <ClientesPage
+                                key={nav.sinalFiltroClientes}
+                                clientes={clientes}
+                                query={nav.query}
+                                filter={nav.filtroClientes}
+                                selectedId={nav.clienteSelecionadoId}
+                                onFilterChange={nav.setFiltroClientes}
+                                onClearQuery={nav.clearQuery}
+                                onSelect={nav.selectCliente}
+                                onNovoCliente={() => startFlow()}
+                                onExportForwarded={exportForwarded}
+                                onExportSelected={(selected) => void downloadPlanilha(selected)}
+                            />
+                        </AcoesClientesContext.Provider>
                     )}
 
-                    {nav.view === 'planilhas' && (
-                        <PlanilhasPage
-                            clientes={clientes}
-                            logs={importHistory.logs}
-                            syncPanel={
-                                <PainelPlanilha
-                                    isSupported={spreadsheet.isSupported}
-                                    fileName={spreadsheet.fileName}
-                                    rememberedFileName={spreadsheet.rememberedFileName}
-                                    status={spreadsheet.status}
-                                    total={clientes.length}
-                                    onConnectNew={spreadsheet.connectNew}
-                                    onConnectExisting={spreadsheet.connectExisting}
-                                    onReconnect={spreadsheet.reconnect}
-                                    onDisconnect={spreadsheet.disconnect}
-                                    onRetry={spreadsheet.retry}
-                                    onDownload={spreadsheet.download}
-                                />
-                            }
-                            onImport={handleImportacao}
-                            onExport={spreadsheet.download}
-                            onExportForwarded={exportForwarded}
-                            onDownloadTemplate={() => void downloadTemplate()}
-                        />
-                    )}
+                    <Suspense fallback={<p role="status">Carregando…</p>}>
+                        {nav.view === 'planilhas' && (
+                            <PlanilhasPage
+                                clientes={clientes}
+                                logs={importHistory.logs}
+                                syncPanel={
+                                    <PainelPlanilha
+                                        isSupported={spreadsheet.isSupported}
+                                        fileName={spreadsheet.fileName}
+                                        rememberedFileName={spreadsheet.rememberedFileName}
+                                        status={spreadsheet.status}
+                                        total={clientes.length}
+                                        onConnectNew={spreadsheet.connectNew}
+                                        onConnectExisting={spreadsheet.connectExisting}
+                                        onReconnect={spreadsheet.reconnect}
+                                        onDisconnect={spreadsheet.disconnect}
+                                        onRetry={spreadsheet.retry}
+                                        onDownload={spreadsheet.download}
+                                    />
+                                }
+                                onImport={handleImportacao}
+                                onExport={spreadsheet.download}
+                                onExportForwarded={exportForwarded}
+                                onDownloadTemplate={() => void downloadTemplate()}
+                            />
+                        )}
 
-                    {nav.view === 'relatorios' && (
-                        <RelatoriosPage clientes={clientes} onOpenCliente={openCliente} />
-                    )}
+                        {nav.view === 'relatorios' && (
+                            <RelatoriosPage clientes={clientes} onOpenCliente={openCliente} />
+                        )}
 
-                    {nav.view === 'configuracoes' && (
-                        <ConfiguracoesPage
-                            privacyPanel={
-                                <PainelDados
-                                    total={clientes.length}
-                                    onClear={handleClearData}
-                                    onBackup={spreadsheet.download}
-                                />
-                            }
-                        />
-                    )}
+                        {nav.view === 'configuracoes' && (
+                            <ConfiguracoesPage
+                                privacyPanel={
+                                    <PainelDados
+                                        total={clientes.length}
+                                        onClear={handleClearData}
+                                        onBackup={spreadsheet.download}
+                                    />
+                                }
+                            />
+                        )}
+                    </Suspense>
                 </Main>
             </div>
 

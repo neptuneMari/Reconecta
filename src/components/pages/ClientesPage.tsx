@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { FileDown, KanbanSquare, List, UserPlus, Users } from 'lucide-react';
-import type { EdicaoCliente } from '../../hooks/useClientes';
-import type { RespostaCliente, Cliente } from '../../types/cliente';
+import { useAcoesClientes } from '../../context/useAcoesClientes';
+import type { Cliente } from '../../types/cliente';
 import {
     countByStatusFilter,
     filterAndSortClientes,
@@ -36,13 +36,6 @@ interface ClientesPageProps {
     onNovoCliente: () => void;
     onExportForwarded: () => void;
     onExportSelected: (clientes: Cliente[]) => void;
-    onSetResponseMany: (ids: string[], response: RespostaCliente) => void;
-    onOptOutMany: (ids: string[]) => void;
-    onContact: (cliente: Cliente) => void;
-    onEdit: (id: string, changes: EdicaoCliente) => void;
-    onSetResponse: (id: string, response: RespostaCliente, specialist?: string) => void;
-    onOptOut: (id: string) => void;
-    onDelete: (id: string) => void;
 }
 
 export const ClientesPage = ({
@@ -56,10 +49,8 @@ export const ClientesPage = ({
     onNovoCliente,
     onExportForwarded,
     onExportSelected,
-    onSetResponseMany,
-    onOptOutMany,
-    ...detailActions
 }: ClientesPageProps) => {
+    const acoes = useAcoesClientes();
     const deferredQuery = useDeferredValue(query);
     const [sort, setSort] = useState<SortOption>('recent');
     const [channel, setChannel] = useState<FiltroCanal>('Todos');
@@ -166,8 +157,8 @@ export const ClientesPage = ({
                     <AcoesEmMassa
                         selected={clientesSelecionados}
                         onExport={onExportSelected}
-                        onSetResponse={onSetResponseMany}
-                        onOptOut={onOptOutMany}
+                        onSetResponse={acoes.setResponseMany}
+                        onOptOut={acoes.optOutMany}
                         onClear={() => setSelectedIds(new Set())}
                     />
                 )}
@@ -176,7 +167,7 @@ export const ClientesPage = ({
                     <QuadroClientes
                         clientes={visible}
                         onSelect={onSelect}
-                        onSetResponse={(id, response) => detailActions.onSetResponse(id, response)}
+                        onSetResponse={(id, response) => acoes.setResponse(id, response)}
                     />
                 ) : (
                     <ListaClientes
@@ -200,7 +191,7 @@ export const ClientesPage = ({
                                 return next;
                             })
                         }
-                        onContact={detailActions.onContact}
+                        onContact={acoes.contact}
                         emptyMessage={
                             clientes.length === 0
                                 ? 'Nenhum cliente cadastrado ainda.'
@@ -226,11 +217,6 @@ export const ClientesPage = ({
                         clientes.some((cliente) => hasEmail(cliente, email) && cliente.id !== exceptId)
                     }
                     onClose={() => onSelect(undefined)}
-                    {...detailActions}
-                    onDelete={(id) => {
-                        detailActions.onDelete(id);
-                        onSelect(undefined);
-                    }}
                 />
             )}
         </Layout>

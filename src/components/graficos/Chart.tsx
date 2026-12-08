@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
-import { LineChart } from 'echarts/charts';
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
-import * as echarts from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import type { ECharts, EChartsCoreOption } from 'echarts/core';
 import { Container } from './Chart.styles';
 
-echarts.use([LineChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+export type ChartOption = EChartsCoreOption;
 
-export type ChartOption = echarts.EChartsCoreOption;
+let echartsPromise: Promise<typeof import('./echartsSetup').echarts> | undefined;
+
+/** O ECharts é pesado: só é baixado quando o primeiro gráfico aparece na tela. */
+const loadEcharts = () => {
+    echartsPromise ??= import('./echartsSetup').then(({ echarts }) => echarts);
+    return echartsPromise;
+};
 
 interface ChartProps {
     option: ChartOption;
@@ -17,25 +20,34 @@ interface ChartProps {
 
 export const Chart = ({ option, height, ariaLabel }: ChartProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const chartRef = useRef<echarts.ECharts | null>(null);
+    const chartRef = useRef<ECharts | null>(null);
+    const optionRef = useRef(option);
 
     useEffect(() => {
-        if (!containerRef.current) return;
+        let isMounted = true;
+        let observer: ResizeObserver | undefined;
 
-        const chart = echarts.init(containerRef.current, undefined, { renderer: 'canvas' });
-        chartRef.current = chart;
+        void loadEcharts().then((echarts) => {
+            if (!isMounted || !containerRef.current) return;
 
-        const observer = new ResizeObserver(() => chart.resize());
-        observer.observe(containerRef.current);
+            const chart = echarts.init(containerRef.current, undefined, { renderer: 'canvas' });
+            chart.setOption(optionRef.current, { notMerge: true });
+            chartRef.current = chart;
+
+            observer = new ResizeObserver(() => chart.resize());
+            observer.observe(containerRef.current);
+        });
 
         return () => {
-            observer.disconnect();
-            chart.dispose();
+            isMounted = false;
+            observer?.disconnect();
+            chartRef.current?.dispose();
             chartRef.current = null;
         };
     }, []);
 
     useEffect(() => {
+        optionRef.current = option;
         chartRef.current?.setOption(option, { notMerge: true });
     }, [option]);
 

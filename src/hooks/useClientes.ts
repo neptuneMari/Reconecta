@@ -3,7 +3,14 @@ import { useCallback, useMemo } from 'react';
 import { OPT_OUT_REASON } from '../config';
 import { database } from '../services/database';
 import { READ_FAILURE_SUFFIX, reportStorageWrite } from '../services/storageHealth';
-import type { RespostaCliente, TentativaContato, EventoCliente, Cliente } from '../types/cliente';
+import type {
+    RespostaCliente,
+    ResultadoLigacao,
+    TentativaContato,
+    EventoCliente,
+    Cliente,
+} from '../types/cliente';
+import { descreverLigacao } from '../utils/ligacoes';
 import {
     applyTentativa,
     applyImportacao,
@@ -117,6 +124,9 @@ export const useClientes = () => {
                     createEvent('resposta', `Resposta registrada: ${response}${name ? ` (${name})` : ''}`),
                 );
             },
+
+            registerCall: (id: string, resultado: ResultadoLigacao) =>
+                updateCliente(id, {}, createEvent('ligacao', descreverLigacao(resultado))),
 
             editCliente: (id: string, changes: EdicaoCliente) =>
                 updateCliente(

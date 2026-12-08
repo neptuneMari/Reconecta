@@ -198,6 +198,7 @@ const EVENT_TYPES: readonly TipoEvento[] = [
     'resposta',
     'edicao',
     'bloqueio',
+    'ligacao',
 ];
 
 const normalizeEvent = (event: unknown): EventoCliente | null => {

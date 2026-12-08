@@ -2,7 +2,7 @@ import styled from 'styled-components';
 
 export const Board = styled.div`
     display: grid;
-    grid-template-columns: repeat(5, minmax(200px, 1fr));
+    grid-template-columns: repeat(6, minmax(160px, 1fr));
     gap: 12px;
     overflow-x: auto;
     padding-bottom: 6px;

@@ -1,10 +1,11 @@
 import type { Cliente } from '../types/cliente';
 import type { ConfiguracoesAvisos } from '../types/configuracoes';
 import { pluralize } from './format';
+import { precisaLigar } from './ligacoes';
 import { getRetornos } from './retornos';
 
 export type DestinoAviso =
-    'clientes-aguardando' | 'clientes-pendentes' | 'clientes-interessados' | 'planilhas';
+    'clientes-aguardando' | 'clientes-pendentes' | 'clientes-interessados' | 'clientes-ligar' | 'planilhas';
 
 export interface Aviso {
     id: string;
@@ -29,6 +30,16 @@ export const buildAvisos = (
                 title: `${pluralize(followUps.length, 'cliente')} sem resposta`,
                 description: `Proposta enviada há ${configuracoes.followUpDays} dias ou mais. Que tal um novo contato?`,
                 target: 'clientes-aguardando',
+            });
+        }
+
+        const toCall = clientes.filter((cliente) => precisaLigar(cliente, now)).length;
+        if (toCall) {
+            notifications.push({
+                id: 'call',
+                title: `${pluralize(toCall, 'cliente')} para ligar`,
+                description: 'Sem WhatsApp e sem e-mail que funcione. Só resta o telefone.',
+                target: 'clientes-ligar',
             });
         }
     }

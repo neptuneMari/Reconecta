@@ -23,6 +23,7 @@ export const EtapaSemWhatsApp = ({ name, email, onUseEmail, onSkip, onBack }: Et
                 <p>
                     <strong>{question}</strong> A proposta vai por e-mail e o contato fica registrado.
                 </p>
+                {!hasEmail && <p>Sem e-mail, o cliente entra na lista “Para ligar” da página Clientes.</p>}
             </Notice>
 
             <ButtonRow>

@@ -15,6 +15,7 @@ import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { PainelFluxo } from './PainelFluxo';
 import { TextField } from '../../ui/TextField';
+import { SugestaoEmail } from '../../ui/SugestaoEmail';
 import { SeletorMotivoFalha } from './SeletorMotivoFalha';
 
 type CopyState = 'in-link' | 'copied' | 'failed';
@@ -113,6 +114,14 @@ export const EtapaEmail = ({
                     error={error}
                     autoComplete="off"
                     autoFocus={!initialEmail}
+                />
+                <SugestaoEmail
+                    email={email}
+                    onApply={(fixed) => {
+                        setEmail(fixed);
+                        setIsOpened(false);
+                        setIsBlocked(false);
+                    }}
                 />
 
                 {configuracoes.proposals.length > 1 && (

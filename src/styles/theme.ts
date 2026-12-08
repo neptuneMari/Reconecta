@@ -50,6 +50,7 @@ export const theme = {
         Interessado: { background: '#FFF4D6', text: '#8A5A00' },
         'Encaminhado ao especialista': { background: '#FFE9D9', text: '#8A3B00' },
         'Não interessado': { background: '#FDECEC', text: '#B3261E' },
+        'Não recebe e-mail': { background: '#EDE7F6', text: '#4A2C8A' },
     },
     chart: {
         clientes: '#3B4FA8',

@@ -1,5 +1,15 @@
 import { useMemo } from 'react';
-import { Ban, Hourglass, Mail, MessageCircle, PhoneOff, ThumbsDown, ThumbsUp, UserCheck } from 'lucide-react';
+import {
+    Ban,
+    Hourglass,
+    Mail,
+    MailX,
+    MessageCircle,
+    PhoneOff,
+    ThumbsDown,
+    ThumbsUp,
+    UserCheck,
+} from 'lucide-react';
 import { theme } from '../styles/theme';
 import { RESPOSTAS_CLIENTE, type Cliente, type RespostaCliente } from '../types/cliente';
 import {
@@ -24,6 +34,7 @@ const RESPONSE_STYLE: Record<RespostaCliente, Pick<Barra, 'color' | 'icon'>> = {
     Interessado: { color: theme.chart.clientes, icon: ThumbsUp },
     'Encaminhado ao especialista': { color: theme.chart.respostas, icon: UserCheck },
     'Não interessado': { color: theme.chart.propostas, icon: ThumbsDown },
+    'Não recebe e-mail': { color: theme.chart.neutro, icon: MailX },
 };
 
 const toCustomRange = ({ start, end }: CustomRange): DateRange => {

@@ -31,6 +31,8 @@ configuráveis. E tudo roda no navegador; nenhum dado de cliente vai para servid
   neutro. Escolher um preenche as mensagens do WhatsApp, os retornos e o e-mail.
 - **Tempo economizado:** conto 3 minutos por envio e somo na semana. O mesmo cartão gera um
   resumo do dia para colar no grupo da equipe.
+- **Lista de ligações:** quando o cliente não tem WhatsApp e o e-mail volta, ele entra na lista
+  **Para ligar**. Quem não atende volta no dia seguinte, até três tentativas.
 - **Funil e quadro:** quantos clientes chegaram a cada etapa, e um quadro em colunas onde dá para
   arrastar o cliente e registrar a resposta.
 - **Relatórios:** canais numa barra só, respostas por tipo, taxa de resposta em cada tabela e um
@@ -87,7 +89,7 @@ Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a 
 
 - **Início**: onde você cadastra clientes e vê como andam os contatos do dia.
 - **Clientes**: a lista completa, com busca e filtros. Clicando em alguém, você vê o
-  histórico, registra a resposta, edita, contata de novo, bloqueia ou exclui.
+  histórico, registra a resposta e as ligações, edita, contata de novo, bloqueia ou exclui.
 - **Planilhas**: importar uma lista, exportar para o Excel e conectar a planilha de controle.
 - **Relatórios**: quem recebeu proposta, quem respondeu, qual canal e qual mensagem funcionam
   melhor, e exportação em CSV por período.
@@ -97,7 +99,7 @@ Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a 
 > [!TIP]
 > Procurando alguém? Aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite o nome, o telefone ou o
 > e-mail. E fique de olho no **sino** do topo: ele avisa quando tem cliente esperando retorno,
-> cliente pendente ou planilha desconectada.
+> cliente pendente, cliente para ligar ou planilha desconectada.
 
 ---
 
@@ -113,33 +115,41 @@ flowchart LR
     B -- telefone --> C{Verificar no<br/>WhatsApp}
     B -- só tenho o e-mail --> E
     C -- abriu a conversa --> D[Escolher a mensagem<br/>e enviar]
-    C -- número inválido --> E[Enviar a proposta<br/>por e-mail]
+    C -- número inválido --> G{Tem e-mail?}
+    G -- sim --> E[Enviar a proposta<br/>por e-mail]
+    G -- não --> H[Registrar sem contato<br/>e ir para Para ligar]
     D --> F[Contato registrado]
     E --> F
 ```
 
-Comece pela página **Início**, no cartão **Novo contato**. À esquerda fica a ficha do cliente;
-à direita, a mensagem. Preencha o **nome** e o **telefone** e clique em **Verificar no
-WhatsApp**. A conversa abre vazia, só para você ver se o número existe, e a mensagem pronta
-aparece ao lado. Precisa corrigir algo? Clique em **Alterar dados**.
+Comece pela página **Início**, no cartão **Cadastrar cliente**. Digite o **nome** e escolha como
+vai falar com a pessoa: **Só telefone**, **Só e-mail** ou **Telefone e e-mail**.
+
+Com telefone, clique em **Verificar no WhatsApp**. A conversa abre vazia, só para você ver se o
+número existe, e a mensagem pronta aparece no Reconecta. Digitou algo errado? Clique em
+**Voltar**.
 
 > [!NOTE]
 > Por que abrir o WhatsApp para conferir? Porque o WhatsApp não permite que sites perguntem se
 > um número tem conta. Ferramentas que prometem fazer isso vão contra as regras do WhatsApp e
 > podem fazer o número ser bloqueado.
 
-**Só tem o e-mail do cliente?** Deixe o telefone em branco, preencha o e-mail e clique em
-**Enviar por e-mail**. O cliente fica cadastrado só com o e-mail.
+**Só tem o e-mail do cliente?** Escolha **Só e-mail**, preencha o endereço e clique em
+**Continuar para o e-mail**. Se o e-mail parecer digitado errado (um `gmal.com`, por exemplo),
+aparece um aviso **Você quis dizer…?** com um botão para corrigir.
 
 **Se a conversa abriu**, a ferramenta mostra uma mensagem pronta. Não gostou do texto? Clique em
 **Gerar outra versão** quantas vezes quiser. Quando achar a certa, clique em **Usar este texto no
 WhatsApp**, aperte _Enviar_ lá no WhatsApp e volte para clicar em **Mensagem enviada**. (A tecla
 <kbd>Enter</kbd> faz esses dois passos, um de cada vez.) Daí em diante, a conversa é com você.
 
-**Se apareceu "número inválido"**, clique em **Sem WhatsApp → e-mail** (ou aperte <kbd>E</kbd>),
-digite o e-mail do cliente e confira a **prévia do e-mail** logo abaixo. Clique em **Abrir e-mail
-com a proposta**: o e-mail abre já preenchido, com destinatário, assunto e o texto da proposta.
-É só enviar e confirmar em **E-mail enviado**.
+**Se apareceu "número inválido"**, clique em **Não tem WhatsApp** (ou aperte <kbd>E</kbd>).
+Se o cliente tiver e-mail, confira a **prévia do e-mail** e clique em **Abrir e-mail com a
+proposta**: o e-mail abre já preenchido, com destinatário, assunto e o texto da proposta. É só
+enviar e confirmar em **E-mail enviado**.
+
+Se ele também não tiver e-mail, clique em **Não, registrar sem contato**. O cliente vai para a
+lista **Para ligar** (mais sobre isso [aqui](#ligacoes)).
 
 Depois de registrar, a ficha fica limpa para o próximo cliente, e um aviso no rodapé confirma o
 registro. Registrou errado? Clique em **Desfazer** nesse aviso, que fica alguns segundos na tela.
@@ -154,7 +164,9 @@ o nome e o telefone, o e-mail ou os dois, e arraste o arquivo para **Importar cl
 
 Antes de importar, a ferramenta mostra o que ficou de fora e por quê: telefones ou e-mails
 inválidos, nomes em branco, linhas sem telefone e sem e-mail, repetidos, gente que já está
-cadastrada e quem pediu para não ser mais contatado. O resto entra como **Pendente**.
+cadastrada e quem pediu para não ser mais contatado. O resto entra como **Pendente**. Se algum
+e-mail parecer digitado errado, a ferramenta mostra a sugestão de correção e um botão para
+corrigir todos de uma vez.
 
 Depois, na página **Início**, clique em **Contatar pendentes em sequência**. A ferramenta abre um
 cliente depois do outro, do mais antigo para o mais novo, já com os dados preenchidos (quem só
@@ -187,11 +199,29 @@ Para registrar como foi, abra o cliente em **Clientes** e marque a resposta:
 
 `Aguardando resposta` → `Interessado` → `Encaminhado ao especialista` (ou `Não interessado`)
 
+Se o e-mail voltou, marque `Não recebe e-mail`. Esse caso não conta como resposta nos relatórios,
+e o cliente vai para a lista de ligações.
+
 O sino avisa quando tem alguém **Interessado** que ainda não foi encaminhado. Para mandar a
 lista ao especialista, use **Planilhas → Exportar encaminhados ao especialista**: sai uma
 planilha com nome, telefone, e-mail, especialista, data e observações.
 
 A **taxa de resposta**, na página Início, mostra quantos dos que receberam proposta responderam.
+
+<a id="ligacoes"></a>
+
+### Quando só resta ligar
+
+Às vezes o número não tem WhatsApp e o e-mail volta. Para esses casos, a página **Clientes** tem
+o filtro **Para ligar**, e a página **Início** mostra quantos estão esperando ligação.
+
+Na ficha do cliente, o botão **Ligar para…** abre a discagem. Depois da ligação, marque como foi:
+**Atendeu**, **Não atendeu**, **Caixa postal** ou **Número errado**. Cada tentativa fica no
+histórico.
+
+Quem não atende sai da lista naquele dia e volta no dia seguinte, até três tentativas. Quem
+atende sai da lista, e aí dá para registrar a resposta normalmente (`Interessado`, por exemplo),
+mesmo que nunca tenha recebido proposta por WhatsApp ou e-mail.
 
 <a id="planilha"></a>
 
@@ -246,9 +276,10 @@ cliente · Observações · Especialista · Responsável · Próximo retorno
 ### Privacidade e LGPD
 
 Toda mensagem traz uma forma simples de o cliente dizer que não quer mais ser contatado.
-Quando isso acontece, abra o cliente em **Clientes** e clique em **Bloquear**. Ele passa a
-aparecer como **Não deseja contato**, e a ferramenta não deixa mais ninguém enviar mensagem
-para aquele número ou e-mail, nem sem querer. Isso vale também na importação de planilhas.
+Quando isso acontece, abra o cliente em **Clientes**, clique em **Pediu para sair** e confirme
+em **Sim, bloquear**. Ele passa a aparecer como **Não deseja contato**, e a ferramenta não deixa
+mais ninguém enviar mensagem para aquele número ou e-mail, nem sem querer. Isso vale também na
+importação de planilhas.
 
 Se o computador for compartilhado, use **Configurações → Privacidade → Limpar dados** ao
 terminar. Na mesma tela dá para baixar uma cópia de segurança, e a ferramenta lembra você se já
@@ -285,8 +316,9 @@ npm run build:offline  # gera dist-offline/index.html, um arquivo único que abr
 
 ### Do que é feito
 
-React 19 com TypeScript e styled-components, empacotado pelo Vite. No site, a parte de
-planilhas só é baixada quando é usada, para a página abrir mais rápido. No `build:offline`, o
+React 19 com TypeScript e styled-components, empacotado pelo Vite. No site, o que é pesado só é
+baixado quando é usado: a parte de planilhas, os gráficos e as páginas de Relatórios, Planilhas e
+Configurações. Assim a primeira tela abre mais rápido. No `build:offline`, o
 `vite-plugin-singlefile` junta tudo em um único `.html`, o que permite usar a ferramenta até
 sem internet. Os clientes ficam no IndexedDB do navegador, pelo Dexie. Os gráficos são do
 ECharts (importado por partes, para ficar leve), as planilhas são lidas e gravadas com o
@@ -326,12 +358,15 @@ Algumas combinações que seguimos:
 src/
 ├── App.tsx / App.styles.ts    navegação entre as páginas
 ├── config.ts                  valores padrão (textos, avisos)
-├── context/                   configurações editáveis (ConfiguracoesProvider e useConfiguracoes)
+├── context/                   configurações editáveis (useConfiguracoes) e ações dos clientes
+│                              (useAcoesClientes: contatar, editar, responder, ligar, bloquear, excluir)
 ├── types/                     cliente.ts (cliente e histórico) e configuracoes.ts
 ├── utils/                     regras em funções puras, cada uma com seu .test.ts
 │   ├── clientes.ts            cadastro sem duplicar, importação, migração de dados antigos
 │   ├── relatorios.ts          indicadores, séries por dia, atividades
 │   ├── retornos.ts            fila de retorno e limite de retornos
+│   ├── ligacoes.ts            lista "Para ligar" e tentativas de ligação
+│   ├── emailSugestao.ts       sugestão de correção para e-mails digitados errado
 │   ├── configuracoes.ts       junta as configurações salvas com os valores padrão
 │   ├── modelosRamo.ts         textos prontos por ramo de negócio
 │   ├── indicadores.ts         tempo economizado, funil, quadro e resumo do dia
@@ -361,13 +396,17 @@ src/
 │   │                          CartaoFila, BarraFila, CartaoFunil, CartaoTempoEconomizado
 │   ├── fluxo/                 FluxoContato e as etapas (etapas/): nome, contato, WhatsApp e e-mail
 │   ├── clientes/              DetalheCliente, ListaClientes, ItemListaClientes, QuadroClientes
+│   │   └── ficha/             as partes da ficha do cliente: cabeçalho, resumo, ligação, resposta,
+│   │                          observações, retorno e histórico
 │   ├── planilhas/             CartaoImportacao, PainelPlanilha
 │   ├── relatorios/            CartaoRelatorio (moldura de cada bloco), TabelaRelatorio, colunasRelatorio,
 │   │                          CelulasTabela, FiltroPeriodo, IndicadoresRelatorio, ExportCsvButton
 │   ├── configuracoes/         um formulário por aba (FormEmpresa, FormMensagens...) e PainelDados
-│   ├── graficos/              Chart (embrulho do ECharts), chartOptions, ModeToggle, BarraSegmentada,
+│   ├── graficos/              Chart (embrulho do ECharts, carregado sob demanda), chartOptions,
+│   │                          ModeToggle, BarraSegmentada,
 │   │                          BarrasHorizontais, MapaRespostas, Ranking
-│   └── ui/                    peças básicas: Button, TextField, Card, Badge, Avatar, EventIcon, UndoToast...
+│   └── ui/                    peças básicas: Button, TextField, Card, Badge, Avatar, EventIcon,
+│                              SugestaoEmail, UndoToast...
 └── styles/                    tema (vermelho, preto e branco) e estilos globais
 ```
 

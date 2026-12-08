@@ -5,21 +5,27 @@ import {
     type CanalContato,
     type Cliente,
 } from '../types/cliente';
+import { precisaLigar } from './ligacoes';
 
-export type FiltroClientes = 'Todos' | Cliente['status'] | RespostaCliente;
+export const PARA_LIGAR = 'Para ligar';
+
+export type FiltroClientes = 'Todos' | Cliente['status'] | RespostaCliente | typeof PARA_LIGAR;
 export type SortOption = 'recent' | 'name';
 export type FiltroCanal = CanalContato | 'Todos';
 export type FiltroResposta = RespostaCliente | 'Todas';
 
-export const STATUS_FILTERS: FiltroClientes[] = ['Todos', ...STATUS_CONTATO];
+export const STATUS_FILTERS: FiltroClientes[] = ['Todos', ...STATUS_CONTATO, PARA_LIGAR];
 
 const RESPONSE_FILTERS = new Set<FiltroClientes>(RESPOSTAS_CLIENTE);
 
 export const isResponseFilter = (filter: FiltroClientes): filter is RespostaCliente =>
     RESPONSE_FILTERS.has(filter);
 
-export const matchesFilter = (cliente: Cliente, filter: FiltroClientes): boolean =>
-    filter === 'Todos' || (isResponseFilter(filter) ? cliente.response : cliente.status) === filter;
+export const matchesFilter = (cliente: Cliente, filter: FiltroClientes): boolean => {
+    if (filter === 'Todos') return true;
+    if (filter === PARA_LIGAR) return precisaLigar(cliente);
+    return (isResponseFilter(filter) ? cliente.response : cliente.status) === filter;
+};
 
 export const countByStatusFilter = (clientes: Cliente[]): Record<string, number> =>
     Object.fromEntries(

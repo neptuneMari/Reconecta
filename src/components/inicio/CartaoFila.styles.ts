@@ -26,7 +26,7 @@ export const Box = styled.section`
 
 export const Numbers = styled.dl`
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 12px;
     margin: 0;
 

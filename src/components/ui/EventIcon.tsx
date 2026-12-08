@@ -5,6 +5,7 @@ import {
     MessageCircle,
     MessageSquareReply,
     PencilLine,
+    Phone,
     UserPlus,
     XCircle,
     type LucideIcon,
@@ -22,6 +23,7 @@ const EVENT_STYLES: Record<TipoEvento, { icon: LucideIcon; background: string; c
     resposta: { icon: MessageSquareReply, background: theme.colors.warningBg, color: theme.colors.warning },
     edicao: { icon: PencilLine, background: '#F3F4F6', color: theme.colors.muted },
     bloqueio: { icon: Ban, background: theme.colors.primarySoft, color: '#B3261E' },
+    ligacao: { icon: Phone, background: '#E8EAF6', color: '#3B4FA8' },
 };
 
 interface EventIconProps {

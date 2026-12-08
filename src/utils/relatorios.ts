@@ -1,5 +1,5 @@
 import type { RespostaCliente, TipoEvento, Cliente } from '../types/cliente';
-import { RESPOSTAS_CLIENTE } from '../types/cliente';
+import { RESPOSTAS_CLIENTE, clienteRespondeu, isRespostaDoCliente } from '../types/cliente';
 import { PROPOSAL_EVENTS } from './retornos';
 
 export interface DateRange {
@@ -94,13 +94,13 @@ export const buildDailySeries = (clientes: Cliente[], range: DateRange): DailySe
     };
 
     clientes.forEach(({ history }) =>
-        history.forEach(({ date, type }) => {
+        history.forEach(({ date, type, description }) => {
             const position = index.get(toInputDate(new Date(date)));
             if (position === undefined) return;
 
             if (NEW_CLIENT_EVENTS.includes(type)) series.clientes[position] += 1;
             if (PROPOSAL_EVENTS.includes(type)) series.proposals[position] += 1;
-            if (type === 'resposta') series.responses[position] += 1;
+            if (isRespostaDoCliente({ type, description })) series.responses[position] += 1;
         }),
     );
 
@@ -147,7 +147,7 @@ export const buildIndicadoresOperacionais = (
         const proposals = cliente.history.filter(
             ({ type, date }) => PROPOSAL_EVENTS.includes(type) && inRange(date, range),
         );
-        const responded = Boolean(cliente.response && cliente.response !== 'Aguardando resposta');
+        const responded = clienteRespondeu(cliente.response);
 
         proposals.forEach(({ type, messageCategory, proposalTemplateName }) => {
             const channel = type === 'email' ? 'E-mail' : 'WhatsApp';
@@ -188,7 +188,7 @@ export const buildIndicadoresOperacionais = (
             });
 
         cliente.history
-            .filter(({ type, date }) => type === 'resposta' && inRange(date, range))
+            .filter((event) => isRespostaDoCliente(event) && inRange(event.date, range))
             .forEach(({ date }) => {
                 const timestamp = new Date(date);
                 weekdayCounts[timestamp.getDay()] += 1;
@@ -255,7 +255,7 @@ export const buildResumo = (clientes: Cliente[], range: DateRange): ResumoRelato
     });
 
     const notResponded = byResponse['Aguardando resposta'];
-    const responded = clientesComProposta - notResponded;
+    const responded = clientesComProposta - notResponded - byResponse['Não recebe e-mail'];
 
     return {
         novosClientes,

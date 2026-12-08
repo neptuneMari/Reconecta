@@ -15,12 +15,35 @@ export const RESPOSTAS_CLIENTE = [
     'Interessado',
     'Encaminhado ao especialista',
     'Não interessado',
+    'Não recebe e-mail',
 ] as const;
 
 export type RespostaCliente = (typeof RESPOSTAS_CLIENTE)[number];
 
+/** Situações em que o cliente ainda não deu um retorno de verdade (inclui e-mail que voltou). */
+const SEM_RETORNO: readonly RespostaCliente[] = ['Aguardando resposta', 'Não recebe e-mail'];
+
+export const clienteRespondeu = (response?: RespostaCliente): boolean =>
+    Boolean(response && !SEM_RETORNO.includes(response));
+
+export const RESULTADOS_LIGACAO = ['Atendeu', 'Não atendeu', 'Caixa postal', 'Número errado'] as const;
+
+export type ResultadoLigacao = (typeof RESULTADOS_LIGACAO)[number];
+
 export type TipoEvento =
-    'cadastro' | 'importacao' | 'whatsapp' | 'email' | 'sem-contato' | 'resposta' | 'edicao' | 'bloqueio';
+    | 'cadastro'
+    | 'importacao'
+    | 'whatsapp'
+    | 'email'
+    | 'sem-contato'
+    | 'resposta'
+    | 'edicao'
+    | 'bloqueio'
+    | 'ligacao';
+
+/** Evento de resposta que veio do cliente (e-mail que voltou não conta). */
+export const isRespostaDoCliente = ({ type, description }: Pick<EventoCliente, 'type' | 'description'>) =>
+    type === 'resposta' && !description.includes('Não recebe e-mail');
 
 export interface EventoCliente {
     id: string;

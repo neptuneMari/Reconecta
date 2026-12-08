@@ -1,7 +1,8 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { AlertTriangle, CheckCircle2, FileUp, UploadCloud } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileUp, Lightbulb, UploadCloud } from 'lucide-react';
 import { countIssues, parseArquivoImportacao, type PreviaImportacao } from '../../services/planilha';
 import type { Cliente } from '../../types/cliente';
+import { sugerirEmail } from '../../utils/emailSugestao';
 import { pluralize } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Card, CardHeader, IconTile } from '../ui/Card';
@@ -50,6 +51,22 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
     };
 
     const { duplicates, errors } = countIssues(preview?.issues ?? []);
+    const emailFixes = (preview?.valid ?? []).flatMap(({ name, email }) => {
+        const suggested = email ? sugerirEmail(email) : undefined;
+        return suggested && email ? [{ name, email, suggested }] : [];
+    });
+
+    const applyEmailFixes = () =>
+        setPreview(
+            (current) =>
+                current && {
+                    ...current,
+                    valid: current.valid.map((row) => ({
+                        ...row,
+                        email: (row.email && sugerirEmail(row.email)) || row.email,
+                    })),
+                },
+        );
 
     return (
         <Card aria-labelledby="import-title">
@@ -117,6 +134,43 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                             <span>com erro (ignorados)</span>
                         </li>
                     </Summary>
+
+                    {emailFixes.length > 0 && (
+                        <>
+                            <IconLine>
+                                <Lightbulb size={16} color={theme.colors.warning} aria-hidden="true" />
+                                {pluralize(emailFixes.length, 'e-mail parece', 'e-mails parecem')} ter erro de
+                                digitação. Se não corrigir, a mensagem pode voltar.
+                            </IconLine>
+                            <TableWrapper>
+                                <Table>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Nome</th>
+                                            <th scope="col">Na planilha</th>
+                                            <th scope="col">Sugestão</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {emailFixes.map(({ name, email, suggested }, index) => (
+                                            <tr key={`${index}-${email}`}>
+                                                <td>{name}</td>
+                                                <td>{email}</td>
+                                                <td>
+                                                    <strong>{suggested}</strong>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </TableWrapper>
+                            <Actions>
+                                <Button $variant="secondary" onClick={applyEmailFixes}>
+                                    Corrigir {pluralize(emailFixes.length, 'e-mail')}
+                                </Button>
+                            </Actions>
+                        </>
+                    )}
 
                     {preview.issues.length > 0 ? (
                         <>

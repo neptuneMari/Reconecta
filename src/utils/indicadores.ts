@@ -1,4 +1,4 @@
-import type { Cliente } from '../types/cliente';
+import { clienteRespondeu, isRespostaDoCliente, type Cliente } from '../types/cliente';
 import { hasProposta, PROPOSAL_EVENTS } from './retornos';
 
 export const MINUTOS_ECONOMIZADOS_POR_CONTATO = 3;
@@ -57,7 +57,7 @@ const POSITIVE = new Set(['Interessado', 'Encaminhado ao especialista']);
 
 export const buildFunil = (clientes: Cliente[]): EtapaFunil[] => {
     const contacted = clientes.filter((cliente) => hasProposta(cliente));
-    const responded = contacted.filter(({ response }) => response && response !== 'Aguardando resposta');
+    const responded = contacted.filter(({ response }) => clienteRespondeu(response));
     const interested = responded.filter(({ response }) => POSITIVE.has(response ?? ''));
     const forwarded = interested.filter(({ response }) => response === 'Encaminhado ao especialista');
 
@@ -90,7 +90,7 @@ export const buildResumoDiario = (clientes: Cliente[], now: Date = new Date()): 
             .filter(({ date }) => isToday(date))
             .forEach(({ type, description }) => {
                 if (PROPOSAL_EVENTS.includes(type)) contacts += 1;
-                if (type !== 'resposta') return;
+                if (!isRespostaDoCliente({ type, description })) return;
                 responses += 1;
                 if (description.includes('Interessado')) interested += 1;
                 if (description.includes('Encaminhado')) forwarded += 1;
@@ -114,6 +114,7 @@ export const COLUNAS_QUADRO = [
     { id: 'Interessado', title: 'Interessados', droppable: true },
     { id: 'Encaminhado ao especialista', title: 'Encaminhados', droppable: true },
     { id: 'Não interessado', title: 'Não interessados', droppable: true },
+    { id: 'Não recebe e-mail', title: 'E-mail voltou', droppable: true },
 ] as const;
 
 export type ColunaQuadro = (typeof COLUNAS_QUADRO)[number]['id'];

@@ -17,6 +17,7 @@ interface InicioPageProps {
     onSeeAllActivity: () => void;
     onOpenPendentes: () => void;
     onOpenRetornos: () => void;
+    onOpenLigacoes: () => void;
     onStartFila: () => void;
     onStartFilaRetornos: () => void;
 }
@@ -29,6 +30,7 @@ export const InicioPage = ({
     onSeeAllActivity,
     onOpenPendentes,
     onOpenRetornos,
+    onOpenLigacoes,
     onStartFila,
     onStartFilaRetornos,
 }: InicioPageProps) => {
@@ -50,6 +52,7 @@ export const InicioPage = ({
                         clientes={clientes}
                         onOpenPendentes={onOpenPendentes}
                         onOpenRetornos={onOpenRetornos}
+                        onOpenLigacoes={onOpenLigacoes}
                         onStartFila={onStartFila}
                         onStartFilaRetornos={onStartFilaRetornos}
                     />

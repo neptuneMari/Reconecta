@@ -7,6 +7,7 @@ import { isValidEmail } from '../../../utils/links';
 import { formatPhoneMask, normalizeBrazilianPhone } from '../../../utils/telefone';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
+import { SugestaoEmail } from '../../ui/SugestaoEmail';
 import { TextField } from '../../ui/TextField';
 import { Fields, Option, Options } from './EtapaContato.styles';
 import { PainelFluxo } from './PainelFluxo';
@@ -195,6 +196,15 @@ export const EtapaContato = ({
                             error={errors.email}
                             autoComplete="off"
                             autoFocus={isEmailOnly}
+                        />
+                    )}
+                    {usesEmail(mode) && (
+                        <SugestaoEmail
+                            email={email}
+                            onApply={(fixed) => {
+                                setEmail(fixed);
+                                resetWarnings();
+                            }}
                         />
                     )}
                 </Fields>

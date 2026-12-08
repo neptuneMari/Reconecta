@@ -40,3 +40,16 @@ describe('interessados sem encaminhamento', () => {
         expect(buildAvisos(clientes, off, true, now)).toEqual([]);
     });
 });
+
+describe('clientes para ligar', () => {
+    it('avisa quando só resta o telefone e leva para a lista "Para ligar"', () => {
+        const clientes = [
+            makeCliente({ phone: '5511980110866', response: 'Não recebe e-mail', history: [] }),
+        ];
+        const [notice] = buildAvisos(clientes, CONFIGURACOES_PADRAO.notifications, true, now);
+        expect(notice).toMatchObject({ id: 'call', target: 'clientes-ligar', title: '1 cliente para ligar' });
+
+        const off = { ...CONFIGURACOES_PADRAO.notifications, followUpEnabled: false };
+        expect(buildAvisos(clientes, off, true, now)).toEqual([]);
+    });
+});

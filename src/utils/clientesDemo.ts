@@ -198,6 +198,10 @@ export const buildClientesDemo = ({
                         `Retorno agendado para ${new Date(nextFollowUpAt).toLocaleDateString('pt-BR')}`,
                     );
                 }
+            } else if (byEmail && answer < 0.6) {
+                // Alguns e-mails voltam: são esses que aparecem na lista "Para ligar".
+                response = 'Não recebe e-mail';
+                event('resposta', answerTime, 'Resposta registrada: Não recebe e-mail');
             } else if (answer < 0.6) {
                 response = 'Não interessado';
                 event('resposta', answerTime, 'Resposta registrada: Não interessado');

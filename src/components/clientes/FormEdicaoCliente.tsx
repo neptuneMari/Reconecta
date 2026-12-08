@@ -8,6 +8,7 @@ import { formatPhoneMask, normalizeBrazilianPhone, normalizeStoredPhone } from '
 import { FieldGroup, NativeSelect } from '../configuracoes/formStyles';
 import { Button } from '../ui/Button';
 import { TextField } from '../ui/TextField';
+import { SugestaoEmail } from '../ui/SugestaoEmail';
 import { Form, Row, Section } from './DetalheCliente.styles';
 
 interface FormEdicaoClienteProps {
@@ -123,6 +124,7 @@ export const FormEdicaoCliente = ({
                     error={errors.email}
                     onChange={({ target }) => update({ email: target.value })}
                 />
+                <SugestaoEmail email={fields.email} onApply={(email) => update({ email })} />
                 <TextField
                     label="Responsável pelo contato"
                     placeholder="Ex.: Mariana"

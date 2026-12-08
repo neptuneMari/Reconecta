@@ -25,18 +25,25 @@ configuráveis. E tudo roda no navegador; nenhum dado de cliente vai para servid
 
 ## O que dá para fazer
 
-- **Demonstração:** abrindo o endereço com `?demo` no fim, o site carrega 48 clientes fictícios
-  num espaço separado, sem tocar nos dados reais. É o jeito mais rápido de ver tudo funcionando.
-- **Textos por ramo:** carros por assinatura, clínica, academia, imobiliária, escola ou um modelo
-  neutro. Escolher um preenche as mensagens do WhatsApp, os retornos e o e-mail.
-- **Tempo economizado:** conto 3 minutos por envio e somo na semana. O mesmo cartão gera um
-  resumo do dia para colar no grupo da equipe.
-- **Lista de ligações:** quando o cliente não tem WhatsApp e o e-mail volta, ele entra na lista
-  **Para ligar**. Quem não atende volta no dia seguinte, até três tentativas.
-- **Funil e quadro:** quantos clientes chegaram a cada etapa, e um quadro em colunas onde dá para
-  arrastar o cliente e registrar a resposta.
-- **Relatórios:** canais numa barra só, respostas por tipo, taxa de resposta em cada tabela e um
-  mapa de calor mostrando em que dia e horário os clientes mais respondem.
+O mais rápido para entender é abrir a [demonstração](https://neptunemari.github.io/Reconecta/?demo):
+ela carrega 48 clientes fictícios num espaço separado, sem tocar nos dados de verdade.
+
+Na primeira vez, você escolhe o ramo do negócio (carros por assinatura, clínica, academia,
+imobiliária, escola ou um modelo neutro) e as mensagens do WhatsApp, os retornos e o e-mail já
+vêm escritos para ele. Depois é só ir ajustando.
+
+No dia a dia, a página inicial mostra quem está pendente, quem não respondeu e quem precisa de
+ligação. Quando o número não tem WhatsApp e o e-mail volta, o cliente vai para a lista
+**Para ligar**; se ninguém atender, ele volta no dia seguinte, até três tentativas.
+
+Tem também um quadro em colunas onde dá para arrastar o cliente para registrar a resposta, um
+funil com quantos chegaram a cada etapa e uma conta de tempo economizado (3 minutos por envio,
+que é mais ou menos o que levava achar o número, escrever e anotar). Esse mesmo cartão gera um
+resumo do dia para colar no grupo da equipe.
+
+Os relatórios mostram por qual canal cada cliente foi abordado, as respostas por tipo, a taxa de
+resposta por canal e por mensagem, e um mapa de calor com o dia e o horário em que as pessoas
+mais respondem.
 
 | Quadro de clientes                                | Textos por ramo                               |
 | ------------------------------------------------- | --------------------------------------------- |
@@ -58,48 +65,40 @@ Testes com Vitest.
 
 Não precisa saber programar.
 
-**1. Abra a ferramenta.** Acesse
-[neptunemari.github.io/Reconecta](https://neptunemari.github.io/Reconecta/) no **Google Chrome**
-ou no **Microsoft Edge** e salve nos favoritos. Se preferir usar sem internet, também dá para
-gerar um arquivo único (`dist-offline/index.html`, com `npm run build:offline`) e abrir com dois cliques.
+1. Abra [neptunemari.github.io/Reconecta](https://neptunemari.github.io/Reconecta/) no
+   **Google Chrome** ou no **Microsoft Edge** e salve nos favoritos. Precisa ser um dos dois:
+   é o que permite gravar direto na planilha do Excel. Para usar sem internet, dá para gerar um
+   arquivo único com `npm run build:offline` e abrir o `dist-offline/index.html` com dois
+   cliques.
 
-**2. Preencha os dados da empresa.** No primeiro acesso, a ferramenta pergunta o seu nome e o
-tipo de negócio, e já deixa as mensagens prontas para o seu ramo. Em
-**Configurações → Empresa**, coloque o nome do negócio, o telefone e, se quiser, a razão social.
-Em **Configurações → Mensagens automáticas** e **Modelos de proposta**, adapte os textos ao seu
-ramo.
+2. No primeiro acesso, a ferramenta pergunta o seu nome e o tipo de negócio. Depois, em
+   **Configurações → Empresa**, coloque o nome do negócio, o telefone e, se quiser, a razão
+   social. Os textos ficam em **Configurações → Mensagens automáticas** e
+   **Modelos de proposta**.
 
-**3. Escolha onde o WhatsApp vai abrir.** Fica em **Configurações → Empresa → Onde abrir o
-WhatsApp**, e há duas opções:
+3. Escolha onde o WhatsApp vai abrir, em **Configurações → Empresa → Onde abrir o WhatsApp**. Eu
+   recomendo o app do WhatsApp para Windows (pela Microsoft Store), entrando com o número que
+   você usa no trabalho: a cada cliente ele só troca de conversa. O WhatsApp Web funciona sem
+   instalar nada, mas costuma abrir uma aba nova por cliente, porque não deixa outros sites
+   reaproveitarem a aba dele. Na primeira vez, o navegador pergunta se pode abrir o WhatsApp;
+   marque para sempre permitir.
 
-- **App do WhatsApp no computador** (a que eu recomendo). Instale o WhatsApp para Windows pela
-  Microsoft Store e entre com o WhatsApp (ou WhatsApp Business) que você usa no trabalho. A cada cliente, o app só troca de
-  conversa, sem encher a tela de abas. Na primeira vez, o navegador pergunta se pode abrir o
-  WhatsApp: marque para sempre permitir.
-- **WhatsApp Web**. Funciona sem instalar nada, mas o navegador pode abrir uma aba nova a cada
-  cliente, porque o WhatsApp Web não deixa outros sites reaproveitarem a aba dele.
+4. Deixe o Gmail (ou o Outlook) da empresa aberto no mesmo navegador, para as propostas por
+   e-mail.
 
-**4. Deixe o Gmail (ou o Outlook) da empresa aberto** no mesmo navegador, para as propostas
-por e-mail.
+5. Conecte a planilha de controle em **Planilhas**. É o passo que mais importa, porque é ela que
+   guarda a cópia dos dados (explico [aqui](#planilha)).
 
-**5. Conecte a planilha de controle** em **Planilhas**. Isso é o que garante que nada se perca
-(mais sobre isso [aqui](#planilha)).
+Depois disso, tudo fica no menu da esquerda (no celular, ele vai para o topo). Em **Início** você
+cadastra clientes e vê os contatos do dia. Em **Clientes** fica a lista completa: clicando em
+alguém, dá para ver o histórico, registrar resposta e ligação, editar, contatar de novo, bloquear
+ou excluir. **Planilhas** é para importar uma lista, exportar e conectar a planilha de controle.
+**Relatórios** mostra o que está funcionando e exporta CSV por período. E **Configurações** tem
+os dados da empresa, os textos, os avisos e a privacidade.
 
-Pronto. A partir daí, o menu da esquerda (no celular, ele fica no topo) leva a tudo:
-
-- **Início**: onde você cadastra clientes e vê como andam os contatos do dia.
-- **Clientes**: a lista completa, com busca e filtros. Clicando em alguém, você vê o
-  histórico, registra a resposta e as ligações, edita, contata de novo, bloqueia ou exclui.
-- **Planilhas**: importar uma lista, exportar para o Excel e conectar a planilha de controle.
-- **Relatórios**: quem recebeu proposta, quem respondeu, qual canal e qual mensagem funcionam
-  melhor, e exportação em CSV por período.
-- **Configurações**: os dados da empresa, os textos das mensagens, os modelos de proposta, os
-  avisos e a privacidade.
-
-> [!TIP]
-> Procurando alguém? Aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite o nome, o telefone ou o
-> e-mail. E fique de olho no **sino** do topo: ele avisa quando tem cliente esperando retorno,
-> cliente pendente, cliente para ligar ou planilha desconectada.
+Para achar alguém rápido, aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite o nome, o telefone ou o
+e-mail. O **sino** no topo avisa quando tem cliente esperando retorno, cliente pendente, cliente
+para ligar ou planilha desconectada.
 
 ---
 
@@ -129,10 +128,9 @@ Com telefone, clique em **Verificar no WhatsApp**. A conversa abre vazia, só pa
 número existe, e a mensagem pronta aparece no Reconecta. Digitou algo errado? Clique em
 **Voltar**.
 
-> [!NOTE]
-> Por que abrir o WhatsApp para conferir? Porque o WhatsApp não permite que sites perguntem se
-> um número tem conta. Ferramentas que prometem fazer isso vão contra as regras do WhatsApp e
-> podem fazer o número ser bloqueado.
+Abrir a conversa é a única forma de conferir: o WhatsApp não deixa sites perguntarem se um
+número tem conta. As ferramentas que prometem fazer isso vão contra as regras dele e podem fazer
+o número ser bloqueado, então preferi esse passo a mais.
 
 **Só tem o e-mail do cliente?** Escolha **Só e-mail**, preencha o endereço e clique em
 **Continuar para o e-mail**. Se o e-mail parecer digitado errado (um `gmal.com`, por exemplo),
@@ -411,6 +409,38 @@ src/
 ```
 
 </details>
+
+### Algumas escolhas
+
+Não tem servidor de propósito. Os dados são de clientes reais, com telefone e e-mail, e assim
+eles não saem do computador de quem usa. De quebra, o site fica no GitHub Pages sem custo.
+
+Os clientes começaram no `localStorage` e depois passaram para o IndexedDB, com o Dexie, que
+aguenta listas bem maiores (o `localStorage` fica em poucos MB). Quem já usava a versão antiga é
+migrado automaticamente (`services/legacyMigration.ts`).
+
+A ferramenta nunca envia mensagem sozinha. Daria para automatizar com APIs não oficiais do
+WhatsApp, mas isso é contra as regras e costuma terminar com o número bloqueado. Por isso ela
+abre a conversa com o texto pronto e quem aperta _Enviar_ é a pessoa.
+
+A planilha do Excel é gerada num Web Worker, para a tela não travar enquanto o arquivo é montado
+com listas grandes. O ExcelJS e o ECharts são pesados, então só são baixados
+quando alguém abre uma planilha ou um gráfico.
+
+### O que ainda não funciona bem
+
+- Sem a planilha conectada, os dados ficam só naquele navegador. Limpar os dados de navegação ou
+  trocar de computador faz perder tudo. O aviso no topo existe por isso.
+- Não dá para duas pessoas trabalharem na mesma lista ao mesmo tempo, em computadores
+  diferentes. Para isso precisaria de um servidor.
+- A ferramenta não percebe sozinha quando um e-mail volta. É preciso marcar `Não recebe e-mail`
+  na mão.
+- O botão de voltar do navegador não volta de página dentro do sistema, porque a navegação não
+  usa a URL.
+- Na importação, se a correção de um e-mail deixar ele igual ao de um cliente já cadastrado que
+  não tem telefone, o cliente pode entrar duplicado.
+- O build ainda avisa que o arquivo principal passa de 500 kB, mesmo com os gráficos e as
+  planilhas separados.
 
 ### Publicação
 

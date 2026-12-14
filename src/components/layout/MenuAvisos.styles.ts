@@ -1,4 +1,5 @@
-import styled from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
+import type { UrgenciaAviso } from '../../utils/avisos';
 
 export const Wrapper = styled.div`
     position: relative;
@@ -38,38 +39,172 @@ export const Count = styled.span`
     line-height: 16px;
 `;
 
-export const Panel = styled.div`
+const subir = keyframes`
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+`;
+
+export const Backdrop = styled.div`
+    position: fixed;
+    inset: 0;
+    z-index: 69;
+    background: rgba(16, 17, 20, 0.5);
+`;
+
+export const Panel = styled.div<{ $sheet: boolean }>`
     position: absolute;
     top: calc(100% + 10px);
     right: 0;
-    z-index: 20;
-    width: min(360px, calc(100vw - 32px));
-    padding: 8px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: min(400px, calc(100vw - 32px));
+    max-height: min(560px, calc(100vh - 100px));
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
     box-shadow: 0 16px 40px rgba(16, 17, 20, 0.16);
+    overflow: hidden;
+
+    ${({ $sheet }) =>
+        $sheet &&
+        css`
+            position: fixed;
+            inset: auto 0 0 0;
+            z-index: 70;
+            width: 100%;
+            max-height: 85vh;
+            border-radius: 16px 16px 0 0;
+            animation: ${subir} 0.2s ease-out;
+
+            &::before {
+                content: '';
+                align-self: center;
+                width: 40px;
+                height: 4px;
+                margin-top: 8px;
+                border-radius: 2px;
+                background: ${({ theme }) => theme.colors.borderStrong};
+            }
+        `}
+`;
+
+export const PanelHead = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px 6px;
 
     h2 {
-        margin: 8px 10px 6px;
+        margin: 0 auto 0 0;
         font-size: ${({ theme }) => theme.fontSize.md};
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 4px 8px;
+        border: 0;
+        border-radius: ${({ theme }) => theme.radius.sm};
+        background: transparent;
+        color: ${({ theme }) => theme.colors.muted};
+        font-size: ${({ theme }) => theme.fontSize.sm};
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            background: ${({ theme }) => theme.colors.background};
+            color: ${({ theme }) => theme.colors.text};
+        }
     }
 `;
 
-export const Item = styled.button`
+export const Tabs = styled.div`
+    display: flex;
+    gap: 4px;
+    padding: 0 16px;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+`;
+
+export const Tab = styled.button<{ $active: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px;
+    margin-right: 12px;
+    border: 0;
+    border-bottom: 2px solid ${({ theme, $active }) => ($active ? theme.colors.primary : 'transparent')};
+    background: transparent;
+    color: ${({ theme, $active }) => ($active ? theme.colors.text : theme.colors.muted)};
+    font-size: ${({ theme }) => theme.fontSize.sm};
+    font-weight: ${({ $active }) => ($active ? 700 : 500)};
+    cursor: pointer;
+
+    small {
+        min-width: 20px;
+        padding: 0 6px;
+        border-radius: ${({ theme }) => theme.radius.pill};
+        background: ${({ theme }) => theme.colors.background};
+        font-size: ${({ theme }) => theme.fontSize.xs};
+        font-weight: 700;
+        text-align: center;
+    }
+`;
+
+export const List = styled.ul`
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 10px;
+    overflow-y: auto;
+    list-style: none;
+`;
+
+const TOM: Record<UrgenciaAviso, (theme: import('styled-components').DefaultTheme) => string> = {
+    atrasado: (theme) => theme.colors.danger,
+    hoje: () => '#D99A00',
+    info: (theme) => theme.colors.borderStrong,
+};
+
+export const Item = styled.li<{ $urgencia: UrgenciaAviso; $lido: boolean }>`
+    position: relative;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-left: 3px solid ${({ theme, $urgencia }) => TOM[$urgencia](theme)};
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme, $lido }) => ($lido ? theme.colors.surface : theme.colors.surfaceMuted)};
+
+    ${({ $lido, theme }) =>
+        !$lido &&
+        css`
+            &::after {
+                content: '';
+                position: absolute;
+                top: 16px;
+                left: 10px;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: ${theme.colors.primary};
+            }
+        `}
+`;
+
+export const ItemMain = styled.button`
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 10px;
+    padding: 10px 36px 10px 26px;
     border: 0;
-    border-radius: ${({ theme }) => theme.radius.sm};
     background: transparent;
     text-align: left;
     cursor: pointer;
 
     &:hover {
-        background: ${({ theme }) => theme.colors.background};
+        background: rgba(16, 17, 20, 0.03);
     }
 
     strong {
@@ -82,16 +217,117 @@ export const Item = styled.button`
         color: ${({ theme }) => theme.colors.muted};
     }
 
-    svg {
+    > svg {
         flex-shrink: 0;
         margin-left: auto;
         color: ${({ theme }) => theme.colors.muted};
     }
 `;
 
+export const Dismiss = styled.button`
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    padding: 6px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.muted};
+    cursor: pointer;
+
+    &:hover {
+        background: ${({ theme }) => theme.colors.background};
+        color: ${({ theme }) => theme.colors.text};
+    }
+`;
+
+export const Pessoas = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 10px 10px 26px;
+
+    > button {
+        align-self: flex-start;
+        padding: 4px 0;
+        border: 0;
+        background: none;
+        color: ${({ theme }) => theme.colors.primary};
+        font-size: ${({ theme }) => theme.fontSize.sm};
+        font-weight: 600;
+        cursor: pointer;
+    }
+`;
+
+export const Pessoa = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+
+    & + & {
+        border-top: 1px solid ${({ theme }) => theme.colors.border};
+    }
+
+    > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    strong,
+    small {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    strong {
+        font-size: ${({ theme }) => theme.fontSize.sm};
+    }
+
+    small {
+        font-size: ${({ theme }) => theme.fontSize.xs};
+        color: ${({ theme }) => theme.colors.muted};
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+        min-height: 32px;
+        padding: 4px 10px;
+        border: 1px solid ${({ theme }) => theme.colors.border};
+        border-radius: ${({ theme }) => theme.radius.sm};
+        background: ${({ theme }) => theme.colors.surface};
+        color: ${({ theme }) => theme.colors.text};
+        font-size: ${({ theme }) => theme.fontSize.xs};
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+            border-color: ${({ theme }) => theme.colors.text};
+        }
+    }
+
+    button:first-of-type {
+        border-color: ${({ theme }) => theme.colors.primary};
+        background: ${({ theme }) => theme.colors.primary};
+        color: ${({ theme }) => theme.colors.inverse};
+    }
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+        button {
+            min-height: 40px;
+        }
+    }
+`;
+
 export const Empty = styled.p`
     margin: 0;
-    padding: 10px;
+    padding: 20px 16px;
     font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;

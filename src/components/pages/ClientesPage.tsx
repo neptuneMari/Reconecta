@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { FileDown, KanbanSquare, List, UserPlus, Users } from 'lucide-react';
+import { FileDown, FilterX, KanbanSquare, List, UserPlus, Users } from 'lucide-react';
 import { useAcoesClientes } from '../../context/useAcoesClientes';
 import type { Cliente } from '../../types/cliente';
 import {
@@ -22,11 +22,13 @@ import { FiltrosClientes } from '../clientes/FiltrosClientes';
 import { ResumoClientes } from '../clientes/ResumoClientes';
 import { ListaClientes } from '../clientes/ListaClientes';
 import { Button } from '../ui/Button';
+import { EsqueletoLinhas } from '../ui/Esqueleto';
 import { Card, CardHeader, IconTile } from '../ui/Card';
 import { Layout, SearchInfo } from './ClientesPage.styles';
 
 interface ClientesPageProps {
     clientes: Cliente[];
+    isLoaded?: boolean;
     query: string;
     filter: FiltroClientes;
     selectedId?: string;
@@ -40,6 +42,7 @@ interface ClientesPageProps {
 
 export const ClientesPage = ({
     clientes,
+    isLoaded = true,
     query,
     filter,
     selectedId,
@@ -73,6 +76,19 @@ export const ClientesPage = ({
         [clientes, statusFilter, responseFilter, deferredQuery, sort, channel],
     );
 
+    const hasFilters =
+        statusFilter !== 'Todos' ||
+        responseFilter !== 'Todas' ||
+        channel !== 'Todos' ||
+        Boolean(query.trim());
+    const clearFilters = () => {
+        setStatusFilter('Todos');
+        setResponseFilter('Todas');
+        setChannel('Todos');
+        onFilterChange('Todos');
+        onClearQuery();
+    };
+
     const selected = clientes.find(({ id }) => id === selectedId);
     const clientesSelecionados = clientes.filter(({ id }) => selectedIds.has(id));
 
@@ -89,15 +105,14 @@ export const ClientesPage = ({
                         </IconTile>
                     }
                     action={
-                        responseFilter === ENCAMINHADO || statusFilter === ENCAMINHADO ? (
-                            <Button onClick={onExportForwarded} disabled={visible.length === 0}>
+                        (responseFilter === ENCAMINHADO || statusFilter === ENCAMINHADO) && (
+                            <Button
+                                $variant="secondary"
+                                onClick={onExportForwarded}
+                                disabled={visible.length === 0}
+                            >
                                 <FileDown size={18} aria-hidden="true" />
                                 Exportar para o especialista
-                            </Button>
-                        ) : (
-                            <Button onClick={onNovoCliente}>
-                                <UserPlus size={18} aria-hidden="true" />
-                                Novo cliente
                             </Button>
                         )
                     }
@@ -121,7 +136,18 @@ export const ClientesPage = ({
                     }}
                 />
 
-                <ResumoClientes clientes={clientes} />
+                <ResumoClientes
+                    clientes={clientes}
+                    statusFilter={statusFilter}
+                    responseFilter={responseFilter}
+                    onSelect={(atalho) => {
+                        const status = atalho?.kind === 'status' ? atalho.filter : 'Todos';
+                        const resposta = atalho?.kind === 'resposta' ? atalho.filter : 'Todas';
+                        setStatusFilter(status);
+                        setResponseFilter(resposta);
+                        onFilterChange(resposta === 'Todas' ? status : resposta);
+                    }}
+                />
 
                 <Group
                     role="group"
@@ -163,11 +189,14 @@ export const ClientesPage = ({
                     />
                 )}
 
-                {view === 'quadro' ? (
+                {!isLoaded ? (
+                    <EsqueletoLinhas />
+                ) : view === 'quadro' ? (
                     <QuadroClientes
                         clientes={visible}
                         onSelect={onSelect}
                         onSetResponse={(id, response) => acoes.setResponse(id, response)}
+                        onSchedule={acoes.agendarRetorno}
                     />
                 ) : (
                     <ListaClientes
@@ -191,7 +220,12 @@ export const ClientesPage = ({
                                 return next;
                             })
                         }
-                        onContact={acoes.contact}
+                        onContact={(cliente) =>
+                            // Lead não qualificado: abre a ficha, que pede confirmação antes do novo contato.
+                            cliente.status === 'Lead não qualificado'
+                                ? onSelect(cliente.id)
+                                : acoes.contact(cliente)
+                        }
                         emptyMessage={
                             clientes.length === 0
                                 ? 'Nenhum cliente cadastrado ainda.'
@@ -201,6 +235,21 @@ export const ClientesPage = ({
                             clientes.length === 0
                                 ? 'Cadastre um cliente ou importe uma lista para começar.'
                                 : 'Revise os filtros ou tente buscar por outro nome, telefone ou e-mail.'
+                        }
+                        emptyAction={
+                            clientes.length === 0 ? (
+                                <Button onClick={onNovoCliente}>
+                                    <UserPlus size={18} aria-hidden="true" />
+                                    Cadastrar cliente
+                                </Button>
+                            ) : (
+                                hasFilters && (
+                                    <Button $variant="secondary" onClick={clearFilters}>
+                                        <FilterX size={18} aria-hidden="true" />
+                                        Limpar filtros
+                                    </Button>
+                                )
+                            )
                         }
                     />
                 )}

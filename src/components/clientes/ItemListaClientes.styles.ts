@@ -20,7 +20,7 @@ export const columns = css`
 
 export const Item = styled.li`
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 42px;
+    grid-template-columns: 36px minmax(0, 1fr) 76px;
     align-items: center;
 
     & + & {
@@ -166,4 +166,27 @@ export const BotaoContato = styled.button`
         color: ${({ theme }) => theme.colors.muted};
         cursor: not-allowed;
     }
+`;
+
+export const SeloRetorno = styled.span<{ $late: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 1px 8px;
+    border-radius: ${({ theme }) => theme.radius.pill};
+    background: ${({ theme, $late }) => ($late ? theme.colors.primarySoft : '#E3EEFB')};
+    color: ${({ theme, $late }) => ($late ? theme.colors.danger : '#1F4E8A')};
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    font-weight: 700;
+    white-space: nowrap;
+`;
+
+export const Acoes = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding-right: 4px;
 `;

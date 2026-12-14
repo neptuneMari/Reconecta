@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { ChevronDown, SearchX } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, SearchX } from 'lucide-react';
 import type { Cliente } from '../../types/cliente';
 import { ItemListaClientes } from './ItemListaClientes';
 import { Button } from '../ui/Button';
-import { Table, Head, List, Empty, More } from './ListaClientes.styles';
+import { Table, Head, List, Empty, Paginacao } from './ListaClientes.styles';
 
 export const PAGE_SIZE = 50;
 
@@ -11,6 +11,7 @@ interface ListaClientesProps {
     clientes: Cliente[];
     emptyMessage: string;
     emptyHint?: string;
+    emptyAction?: ReactNode;
     selectedId?: string;
     selectedIds?: ReadonlySet<string>;
     onSelect?: (id: string) => void;
@@ -23,6 +24,7 @@ export const ListaClientes = ({
     clientes,
     emptyMessage,
     emptyHint,
+    emptyAction,
     selectedId,
     selectedIds = new Set(),
     onSelect,
@@ -30,7 +32,8 @@ export const ListaClientes = ({
     onToggleAll,
     onContact,
 }: ListaClientesProps) => {
-    const [limit, setLimit] = useState(PAGE_SIZE);
+    const [page, setPage] = useState(0);
+    const tableRef = useRef<HTMLDivElement>(null);
 
     if (clientes.length === 0)
         return (
@@ -38,15 +41,23 @@ export const ListaClientes = ({
                 <SearchX aria-hidden="true" />
                 <p>{emptyMessage}</p>
                 {emptyHint && <small>{emptyHint}</small>}
+                {emptyAction}
             </Empty>
         );
 
-    const shown = clientes.slice(0, limit);
-    const remaining = clientes.length - shown.length;
+    const pages = Math.ceil(clientes.length / PAGE_SIZE);
+    // Se um filtro encolheu a lista, fica na última página que ainda existe.
+    const current = Math.min(page, pages - 1);
+    const start = current * PAGE_SIZE;
+    const shown = clientes.slice(start, start + PAGE_SIZE);
+    const goTo = (next: number) => {
+        setPage(next);
+        tableRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    };
     const allShownSelected = shown.length > 0 && shown.every(({ id }) => selectedIds.has(id));
 
     return (
-        <Table>
+        <Table ref={tableRef}>
             <Head>
                 {onToggleAll ? (
                     <label>
@@ -70,7 +81,7 @@ export const ListaClientes = ({
                 <span>Status</span>
                 <span>Resposta</span>
                 <span>Atualizado</span>
-                <span />
+                <span className="sr-only">Ações</span>
             </Head>
             <List>
                 {shown.map((cliente) => (
@@ -85,18 +96,38 @@ export const ListaClientes = ({
                     />
                 ))}
             </List>
-            {remaining > 0 && (
-                <More>
-                    <span role="status">
-                        Mostrando {shown.length.toLocaleString('pt-BR')} de{' '}
-                        {clientes.length.toLocaleString('pt-BR')}
-                    </span>
-                    <Button $variant="secondary" onClick={() => setLimit((value) => value + PAGE_SIZE)}>
-                        <ChevronDown size={16} aria-hidden="true" />
-                        Mostrar mais {Math.min(PAGE_SIZE, remaining)}
-                    </Button>
-                </More>
-            )}
+            <Paginacao>
+                <span role="status">
+                    {pages > 1
+                        ? `${(start + 1).toLocaleString('pt-BR')}–${(start + shown.length).toLocaleString('pt-BR')} de ${clientes.length.toLocaleString('pt-BR')} clientes`
+                        : `${clientes.length.toLocaleString('pt-BR')} ${clientes.length === 1 ? 'cliente' : 'clientes'}`}
+                </span>
+                {pages > 1 && (
+                    <nav aria-label="Páginas da lista">
+                        <Button
+                            $variant="secondary"
+                            onClick={() => goTo(current - 1)}
+                            disabled={current === 0}
+                            aria-label="Página anterior"
+                        >
+                            <ChevronLeft size={16} aria-hidden="true" />
+                            Anterior
+                        </Button>
+                        <span>
+                            Página {current + 1} de {pages}
+                        </span>
+                        <Button
+                            $variant="secondary"
+                            onClick={() => goTo(current + 1)}
+                            disabled={current === pages - 1}
+                            aria-label="Próxima página"
+                        >
+                            Próxima
+                            <ChevronRight size={16} aria-hidden="true" />
+                        </Button>
+                    </nav>
+                )}
+            </Paginacao>
         </Table>
     );
 };

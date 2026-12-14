@@ -17,21 +17,28 @@ export const Grid = styled.ul`
     }
 `;
 
-export const Kpi = styled.li`
+export const Kpi = styled.li<{ $clickable: boolean }>`
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 20px;
+    gap: 6px;
+    height: 100%;
+    padding: 18px 20px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
-    box-shadow: ${({ theme }) => theme.shadow};
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: ${({ theme, $clickable }) => ($clickable ? theme.colors.borderStrong : theme.colors.border)};
+    }
 `;
 
 export const Top = styled.div`
     display: flex;
     align-items: center;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 12px;
 `;
 
 export const Icon = styled.span<{ $background: string; $color: string }>`
@@ -39,23 +46,24 @@ export const Icon = styled.span<{ $background: string; $color: string }>`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ $background }) => $background};
     color: ${({ $color }) => $color};
 `;
 
 export const Value = styled.strong`
     display: block;
-    font-size: ${({ theme }) => theme.fontSize.xl};
+    font-size: 2rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     line-height: 1.1;
 `;
 
 export const Label = styled.span`
     font-size: ${({ theme }) => theme.fontSize.sm};
+    font-weight: 600;
     color: ${({ theme }) => theme.colors.muted};
 `;
 
@@ -65,6 +73,7 @@ export const Bottom = styled.div`
     justify-content: space-between;
     gap: 8px;
     min-height: 44px;
+    margin-top: auto;
 `;
 
 export const Trend = styled.p<{ $up: boolean }>`
@@ -90,4 +99,20 @@ export const Trend = styled.p<{ $up: boolean }>`
 export const Spark = styled.div`
     flex: 1;
     max-width: 130px;
+`;
+
+export const Abrir = styled.button`
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: ${({ theme }) => theme.radius.md};
+    background: transparent;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid ${({ theme }) => theme.colors.focus};
+        outline-offset: 2px;
+    }
 `;

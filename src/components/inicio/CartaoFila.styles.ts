@@ -24,25 +24,46 @@ export const Box = styled.section`
     }
 `;
 
-export const Numbers = styled.dl`
+export const Numbers = styled.div`
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 12px;
     margin: 0;
 
-    div {
+    button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
         padding: 12px;
+        border: 1px solid transparent;
         border-radius: ${({ theme }) => theme.radius.sm};
         background: rgba(255, 255, 255, 0.07);
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.13);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        &:disabled {
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline-color: ${({ theme }) => theme.colors.inverse};
+        }
     }
 
-    dt {
+    span {
         font-size: ${({ theme }) => theme.fontSize.sm};
         color: rgba(255, 255, 255, 0.7);
     }
 
-    dd {
-        margin: 2px 0 0;
+    strong {
+        margin-top: 2px;
         font-size: ${({ theme }) => theme.fontSize.xl};
         font-weight: 700;
     }
@@ -77,14 +98,4 @@ export const Cta = styled.button<{ $outline?: boolean }>`
     &:focus-visible {
         outline-color: ${({ theme }) => theme.colors.inverse};
     }
-`;
-
-export const Link = styled.button`
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: ${({ theme }) => theme.fontSize.sm};
-    text-decoration: underline;
-    cursor: pointer;
 `;

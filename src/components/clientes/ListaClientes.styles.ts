@@ -7,7 +7,7 @@ export const Table = styled.div`
 
 export const Head = styled.div`
     ${columns}
-    grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 96px 42px;
+    grid-template-columns: 36px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.5fr) 96px 76px;
     padding-top: 10px;
     padding-bottom: 10px;
     border-radius: ${({ theme }) => theme.radius.sm};
@@ -19,7 +19,7 @@ export const Head = styled.div`
     text-transform: uppercase;
     color: ${({ theme }) => theme.colors.muted};
 
-    span:last-child {
+    span:nth-last-child(2) {
         text-align: right;
     }
 
@@ -76,13 +76,27 @@ export const Empty = styled.div`
     }
 `;
 
-export const More = styled.div`
+export const Paginacao = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 12px;
-    padding: 16px 0 4px;
+    padding: 14px 4px 2px;
+    margin-top: 4px;
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
     color: ${({ theme }) => theme.colors.muted};
     font-size: ${({ theme }) => theme.fontSize.sm};
+
+    nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    button {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: ${({ theme }) => theme.fontSize.sm};
+    }
 `;

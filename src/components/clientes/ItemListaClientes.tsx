@@ -1,5 +1,6 @@
-import { Mail, MessageCircle, PhoneOff, Send } from 'lucide-react';
+import { CalendarClock, Mail, MessageCircle, PhoneOff, Send } from 'lucide-react';
 import type { CanalContato, Cliente } from '../../types/cliente';
+import { descreverDistancia, getDiaRetorno, isAtrasado } from '../../utils/agenda';
 import { formatShortDateTime } from '../../utils/format';
 import { formatOptionalPhone } from '../../utils/telefone';
 import { Avatar } from '../ui/Avatar';
@@ -15,7 +16,10 @@ import {
     Time,
     SelectBox,
     BotaoContato,
+    SeloRetorno,
+    Acoes,
 } from './ItemListaClientes.styles';
+import { MenuLinha } from './MenuLinha';
 
 const CHANNEL_ICONS: Record<CanalContato, typeof Mail> = {
     WhatsApp: MessageCircle,
@@ -42,7 +46,12 @@ export const ItemListaClientes = ({
 }: ItemListaClientesProps) => {
     const { id, name, phone, email, status, response, channel, updatedAt } = cliente;
     const ChannelIcon = CHANNEL_ICONS[channel];
-    const responseBadge = response && <SeloResposta $response={response}>{response}</SeloResposta>;
+    const diaRetorno = getDiaRetorno(cliente);
+    const responseBadge = response && (
+        <SeloResposta $response={response} title={response}>
+            {response}
+        </SeloResposta>
+    );
 
     return (
         <Item>
@@ -66,6 +75,13 @@ export const ItemListaClientes = ({
                     <Info>
                         <strong>{name}</strong>
                         <small>{formatOptionalPhone(phone, email ?? '')}</small>
+                        {diaRetorno && (
+                            <SeloRetorno $late={isAtrasado(cliente)} title={cliente.followUpNote}>
+                                <CalendarClock size={12} aria-hidden="true" />
+                                Retorno {diaRetorno.slice(8, 10)}/{diaRetorno.slice(5, 7)} ·{' '}
+                                {descreverDistancia(diaRetorno)}
+                            </SeloRetorno>
+                        )}
                     </Info>
                 </Person>
                 <Channel>
@@ -83,21 +99,24 @@ export const ItemListaClientes = ({
                     <Time dateTime={updatedAt}>{formatShortDateTime(updatedAt)}</Time>
                 </Mobile>
             </Row>
-            <BotaoContato
-                type="button"
-                title={status === 'Não deseja contato' ? 'Contato bloqueado' : `Contatar ${name}`}
-                aria-label={
-                    status === 'Não deseja contato' ? `${name}: contato bloqueado` : `Contatar ${name}`
-                }
-                disabled={!onContact || status === 'Não deseja contato'}
-                onClick={() => onContact?.(cliente)}
-            >
-                {status === 'Não deseja contato' ? (
-                    <PhoneOff size={16} aria-hidden="true" />
-                ) : (
-                    <Send size={16} aria-hidden="true" />
-                )}
-            </BotaoContato>
+            <Acoes>
+                <BotaoContato
+                    type="button"
+                    title={status === 'Não deseja contato' ? 'Contato bloqueado' : `Contatar ${name}`}
+                    aria-label={
+                        status === 'Não deseja contato' ? `${name}: contato bloqueado` : `Contatar ${name}`
+                    }
+                    disabled={!onContact || status === 'Não deseja contato'}
+                    onClick={() => onContact?.(cliente)}
+                >
+                    {status === 'Não deseja contato' ? (
+                        <PhoneOff size={16} aria-hidden="true" />
+                    ) : (
+                        <Send size={16} aria-hidden="true" />
+                    )}
+                </BotaoContato>
+                <MenuLinha cliente={cliente} onOpenFicha={onSelect} />
+            </Acoes>
         </Item>
     );
 };

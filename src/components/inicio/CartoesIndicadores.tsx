@@ -19,11 +19,14 @@ import {
 } from '../../utils/relatorios';
 import { Chart } from '../graficos/Chart';
 import { buildSparklineOption } from '../graficos/chartOptions';
-import { Grid, Kpi, Top, Icon, Value, Label, Bottom, Trend, Spark } from './CartoesIndicadores.styles';
+import { Abrir, Grid, Kpi, Top, Icon, Value, Label, Bottom, Trend, Spark } from './CartoesIndicadores.styles';
 import { theme } from '../../styles/theme';
+
+export type DestinoIndicador = 'clientes' | 'relatorios';
 
 interface CartoesIndicadoresProps {
     clientes: Cliente[];
+    onOpen?: (destino: DestinoIndicador) => void;
 }
 
 interface KpiItem {
@@ -36,9 +39,10 @@ interface KpiItem {
     sparkColor?: string;
     trend?: { current: number; previous: number };
     note?: string;
+    destino: DestinoIndicador;
 }
 
-export const CartoesIndicadores = ({ clientes }: CartoesIndicadoresProps) => {
+export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps) => {
     const items = useMemo<KpiItem[]>(() => {
         const summary = buildResumo(clientes, getPresetRange('tudo', clientes));
         const series = buildDailySeries(clientes, getPresetRange('30d', clientes));
@@ -48,39 +52,43 @@ export const CartoesIndicadores = ({ clientes }: CartoesIndicadoresProps) => {
                 label: 'Total de clientes',
                 value: clientes.length.toLocaleString('pt-BR'),
                 icon: Users,
-                background: theme.colors.ink,
-                color: theme.colors.inverse,
+                background: theme.colors.background,
+                color: theme.colors.text,
                 spark: toCumulative(series.clientes),
                 sparkColor: theme.chart.clientes,
                 trend: compareWithPrevious(series.clientes),
+                destino: 'clientes',
             },
             {
                 label: 'Propostas enviadas',
                 value: summary.proposalsSent.toLocaleString('pt-BR'),
                 icon: Send,
-                background: theme.colors.primarySoft,
-                color: theme.colors.primary,
+                background: theme.colors.background,
+                color: theme.colors.text,
                 spark: toCumulative(series.proposals),
                 sparkColor: theme.chart.propostas,
                 trend: compareWithPrevious(series.proposals),
+                destino: 'relatorios',
             },
             {
                 label: 'Respostas',
                 value: summary.responded.toLocaleString('pt-BR'),
                 icon: MessageSquareReply,
-                background: theme.colors.successBg,
-                color: theme.colors.success,
+                background: theme.colors.background,
+                color: theme.colors.text,
                 spark: toCumulative(series.responses),
                 sparkColor: theme.chart.respostas,
                 trend: compareWithPrevious(series.responses),
+                destino: 'relatorios',
             },
             {
                 label: 'Taxa de resposta',
                 value: `${summary.responseRate}%`,
                 icon: Percent,
-                background: theme.colors.primary,
-                color: theme.colors.inverse,
+                background: theme.colors.background,
+                color: theme.colors.text,
                 note: `${summary.responded} de ${summary.clientesComProposta} clientes com proposta responderam`,
+                destino: 'relatorios',
             },
         ];
     }, [clientes]);
@@ -88,7 +96,18 @@ export const CartoesIndicadores = ({ clientes }: CartoesIndicadoresProps) => {
     return (
         <Grid aria-label="Indicadores">
             {items.map(
-                ({ label, value, icon: ItemIcon, background, color, spark, sparkColor, trend, note }) => {
+                ({
+                    label,
+                    value,
+                    icon: ItemIcon,
+                    background,
+                    color,
+                    spark,
+                    sparkColor,
+                    trend,
+                    note,
+                    destino,
+                }) => {
                     const direction =
                         !trend || trend.current === trend.previous
                             ? 'flat'
@@ -98,16 +117,21 @@ export const CartoesIndicadores = ({ clientes }: CartoesIndicadoresProps) => {
                     const TrendIcon = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight }[direction];
 
                     return (
-                        <Kpi key={label}>
+                        <Kpi key={label} $clickable={Boolean(onOpen)}>
                             <Top>
+                                <Label>{label}</Label>
                                 <Icon $background={background} $color={color} aria-hidden="true">
-                                    <ItemIcon size={24} />
+                                    <ItemIcon size={18} />
                                 </Icon>
-                                <div>
-                                    <Value>{value}</Value>
-                                    <Label>{label}</Label>
-                                </div>
                             </Top>
+                            <Value>{value}</Value>
+                            {onOpen && (
+                                <Abrir
+                                    type="button"
+                                    onClick={() => onOpen(destino)}
+                                    aria-label={`${label}: ${value}. ${destino === 'clientes' ? 'Ver a lista de clientes' : 'Ver nos relatórios'}`}
+                                />
+                            )}
                             <Bottom>
                                 {trend ? (
                                     <Trend

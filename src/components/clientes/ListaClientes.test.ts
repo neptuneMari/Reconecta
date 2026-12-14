@@ -23,17 +23,24 @@ const renderList = () =>
 describe('ListaClientes', () => {
     afterEach(cleanup);
 
-    it(`mostra ${PAGE_SIZE} por vez e carrega mais ao clicar`, () => {
+    it(`mostra ${PAGE_SIZE} por página, com o total e as setas`, () => {
         renderList();
         expect(screen.getAllByRole('listitem')).toHaveLength(PAGE_SIZE);
-        expect(screen.getByText('Mostrando 50 de 120')).toBeTruthy();
+        expect(screen.getByText('1–50 de 120 clientes')).toBeTruthy();
+        expect((screen.getByRole('button', { name: 'Página anterior' }) as HTMLButtonElement).disabled).toBe(
+            true,
+        );
 
-        fireEvent.click(screen.getByRole('button', { name: /Mostrar mais 50/ }));
-        expect(screen.getAllByRole('listitem')).toHaveLength(100);
+        fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+        expect(screen.getByText('51–100 de 120 clientes')).toBeTruthy();
+        expect(screen.getByText('Cliente 51')).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: /Mostrar mais 20/ }));
-        expect(screen.getAllByRole('listitem')).toHaveLength(120);
-        expect(screen.queryByRole('button', { name: /Mostrar mais/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+        expect(screen.getAllByRole('listitem')).toHaveLength(20);
+        expect(screen.getByText('Página 3 de 3')).toBeTruthy();
+        expect((screen.getByRole('button', { name: 'Próxima página' }) as HTMLButtonElement).disabled).toBe(
+            true,
+        );
     }, 20_000);
 
     it('oferece seleção em lote e contato rápido por linha', () => {

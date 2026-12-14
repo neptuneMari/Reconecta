@@ -81,17 +81,18 @@ export const generateMensagemRetorno = (
     return message;
 };
 
-export const retornosParaTexto = (mensagens: string[]): string =>
-    mensagens.map((mensagem) => mensagem.replace(/\n\s*\n/g, '\n')).join('\n\n');
-
-export const textoParaRetornos = (texto: string): string[] =>
-    texto
-        .split(/\n\s*\n/)
+/**
+ * Limpa as mensagens de retorno digitadas, uma por campo. Linhas em branco dentro de uma
+ * mensagem são mantidas (viram parágrafos no WhatsApp); campos vazios são descartados.
+ */
+export const limparRetornos = (mensagens: string[]): string[] =>
+    mensagens
         .map((mensagem) =>
             mensagem
                 .split('\n')
                 .map((linha) => linha.trim())
                 .join('\n')
+                .replace(/\n{3,}/g, '\n\n')
                 .trim(),
         )
         .filter(Boolean);

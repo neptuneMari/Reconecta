@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { RotateCcw, Save, Shuffle } from 'lucide-react';
+import { Plus, RotateCcw, Save, Shuffle, Trash2 } from 'lucide-react';
 import { CONFIGURACOES_PADRAO } from '../../config';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import type { BlocosMensagem } from '../../types/configuracoes';
@@ -7,10 +7,10 @@ import {
     countCombinations,
     generateMensagemRetorno,
     generateMensagemWhatsApp,
-    retornosParaTexto,
-    textoParaRetornos,
+    limparRetornos,
 } from '../../utils/mensagens';
 import { Button } from '../ui/Button';
+import { TextField } from '../ui/TextField';
 import { ErrorText, FieldGroup, Form, FormActions, Preview, Saved, Textarea } from './formStyles';
 import { AjudaMarcadores } from './AjudaMarcadores';
 import { useSavedFlag } from '../../hooks/useSavedFlag';
@@ -56,14 +56,14 @@ const SAMPLE_NAME = 'Maria Souza';
 export const FormMensagens = () => {
     const { configuracoes, updateConfiguracoes } = useConfiguracoes();
     const [draft, setDraft] = useState(() => toDraft(configuracoes.messages));
-    const [followUpDraft, setFollowUpDraft] = useState(() =>
-        retornosParaTexto(configuracoes.followUpMessages),
-    );
+    const [followUpDraft, setFollowUpDraft] = useState<string[]>(() => [...configuracoes.followUpMessages]);
+    const [followUpEmail, setFollowUpEmail] = useState(configuracoes.followUpEmail);
+    const [followUpEmailError, setFollowUpEmailError] = useState<string>();
     const [errors, setErrors] = useState<Partial<Record<BlockKey, string>>>({});
     const { isSaved, markSaved } = useSavedFlag();
 
     const blocks = useMemo(() => toBlocks(draft), [draft]);
-    const followUps = useMemo(() => textoParaRetornos(followUpDraft), [followUpDraft]);
+    const followUps = useMemo(() => limparRetornos(followUpDraft), [followUpDraft]);
 
     const [sample, setSample] = useState(() =>
         generateMensagemWhatsApp(SAMPLE_NAME, blocks, configuracoes.company),
@@ -77,16 +77,16 @@ export const FormMensagens = () => {
         setSample(generateMensagemWhatsApp(SAMPLE_NAME, toBlocks(next), configuracoes.company));
     };
 
-    const updateFollowUpDraft = (next: string) => {
+    const updateFollowUpDraft = (next: string[]) => {
         setFollowUpDraft(next);
-        setFollowUpSample(
-            generateMensagemRetorno(SAMPLE_NAME, textoParaRetornos(next), configuracoes.company),
-        );
+        setFollowUpSample(generateMensagemRetorno(SAMPLE_NAME, limparRetornos(next), configuracoes.company));
     };
 
     const restoreDefaults = () => {
         updateDraft(toDraft(CONFIGURACOES_PADRAO.messages));
-        updateFollowUpDraft(retornosParaTexto(CONFIGURACOES_PADRAO.followUpMessages));
+        updateFollowUpDraft([...CONFIGURACOES_PADRAO.followUpMessages]);
+        setFollowUpEmail(CONFIGURACOES_PADRAO.followUpEmail);
+        setFollowUpEmailError(undefined);
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -98,10 +98,20 @@ export const FormMensagens = () => {
                 nextErrors[key] = `“${label}” precisa de pelo menos uma frase.`;
         });
 
-        setErrors(nextErrors);
-        if (Object.keys(nextErrors).length) return;
+        const emailError =
+            followUpEmail.subject.trim() && followUpEmail.body.trim()
+                ? undefined
+                : 'O e-mail de retorno precisa de assunto e texto.';
 
-        updateConfiguracoes({ messages: blocks, followUpMessages: followUps });
+        setErrors(nextErrors);
+        setFollowUpEmailError(emailError);
+        if (Object.keys(nextErrors).length || emailError) return;
+
+        updateConfiguracoes({
+            messages: blocks,
+            followUpMessages: followUps,
+            followUpEmail: { subject: followUpEmail.subject.trim(), body: followUpEmail.body.trim() },
+        });
         markSaved();
     };
 
@@ -157,21 +167,40 @@ export const FormMensagens = () => {
             <SectionTitle>Mensagens de retorno (follow-up)</SectionTitle>
             <p style={{ margin: 0 }}>
                 Usadas quando você contata de novo quem <strong>já recebeu a proposta</strong> e não
-                respondeu. Separe uma mensagem da outra com <strong>uma linha em branco</strong>; uma delas é
-                sorteada. Inclua sempre uma forma de o cliente deixar de receber mensagens. Sem nenhuma
-                mensagem aqui, o retorno usa a mensagem de primeiro contato.
+                respondeu. Escreva <strong>uma mensagem inteira em cada campo</strong> (pode ter parágrafos);
+                uma delas é sorteada a cada envio. Inclua sempre uma forma de o cliente deixar de receber
+                mensagens. Sem nenhuma mensagem aqui, o retorno usa a mensagem de primeiro contato.
             </p>
-            <FieldGroup>
-                <label htmlFor="follow-up-messages">
-                    Mensagens de retorno <small>({followUps.length})</small>
-                </label>
-                <Textarea
-                    id="follow-up-messages"
-                    value={followUpDraft}
-                    style={{ minHeight: 160 }}
-                    onChange={({ target }) => updateFollowUpDraft(target.value)}
-                />
-            </FieldGroup>
+            {followUpDraft.map((mensagem, index) => (
+                <FieldGroup key={index}>
+                    <label htmlFor={`follow-up-${index}`}>Mensagem de retorno {index + 1}</label>
+                    <Textarea
+                        id={`follow-up-${index}`}
+                        value={mensagem}
+                        style={{ minHeight: 120 }}
+                        onChange={({ target }) =>
+                            updateFollowUpDraft(
+                                followUpDraft.map((item, i) => (i === index ? target.value : item)),
+                            )
+                        }
+                    />
+                    <div>
+                        <Button
+                            $variant="ghost"
+                            onClick={() => updateFollowUpDraft(followUpDraft.filter((_, i) => i !== index))}
+                        >
+                            <Trash2 size={16} aria-hidden="true" />
+                            Remover mensagem {index + 1}
+                        </Button>
+                    </div>
+                </FieldGroup>
+            ))}
+            <div>
+                <Button $variant="ghost" onClick={() => updateFollowUpDraft([...followUpDraft, ''])}>
+                    <Plus size={16} aria-hidden="true" />
+                    Adicionar mensagem de retorno
+                </Button>
+            </div>
             {followUpSample && (
                 <FieldGroup>
                     <strong>Exemplo de retorno</strong>
@@ -196,6 +225,28 @@ export const FormMensagens = () => {
                     </div>
                 </FieldGroup>
             )}
+
+            <SectionTitle>E-mail de retorno</SectionTitle>
+            <p style={{ margin: 0 }}>
+                Usado quando o contato é por e-mail e o cliente <strong>já recebeu a proposta</strong>. É mais
+                curto e não repete a proposta inteira. Na hora do envio dá para trocar pela proposta completa.
+            </p>
+            <TextField
+                label="Assunto do e-mail de retorno"
+                value={followUpEmail.subject}
+                onChange={({ target }) => setFollowUpEmail({ ...followUpEmail, subject: target.value })}
+            />
+            <FieldGroup>
+                <label htmlFor="follow-up-email-body">Texto do e-mail de retorno</label>
+                <Textarea
+                    id="follow-up-email-body"
+                    value={followUpEmail.body}
+                    $hasError={Boolean(followUpEmailError)}
+                    style={{ minHeight: 200 }}
+                    onChange={({ target }) => setFollowUpEmail({ ...followUpEmail, body: target.value })}
+                />
+                {followUpEmailError && <ErrorText role="alert">{followUpEmailError}</ErrorText>}
+            </FieldGroup>
 
             <FormActions>
                 {isSaved && <Saved role="status">Salvo!</Saved>}

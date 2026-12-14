@@ -6,8 +6,7 @@ import {
     generateMensagemRetorno,
     generateMensagemWhatsApp,
     getFirstName,
-    retornosParaTexto,
-    textoParaRetornos,
+    limparRetornos,
 } from './mensagens';
 import { renderProposta } from './links';
 
@@ -59,7 +58,7 @@ describe('generateMensagemWhatsApp', () => {
         }
     });
 
-    it('monta na ordem das mensagens padrão, uma parte por linha e sem linha em branco', () => {
+    it('monta as partes na ordem padrão', () => {
         const message = generate('ana lima');
         const [intro, offer, optOut, question, ...rest] = message.split('\n');
 
@@ -128,20 +127,13 @@ describe('negrito no nome da empresa', () => {
     });
 });
 
-describe('campo das mensagens de retorno', () => {
-    it('separa as mensagens pela linha em branco e mantém as linhas de cada uma', () => {
-        const texto = 'Oi, {nome}!\nTudo bem?\n\n  \nOlá de novo!\nSe preferir, me avise.  \n';
-        expect(textoParaRetornos(texto)).toEqual([
-            'Oi, {nome}!\nTudo bem?',
-            'Olá de novo!\nSe preferir, me avise.',
-        ]);
+describe('campos das mensagens de retorno', () => {
+    it('mantém os parágrafos', () => {
+        const mensagem = 'Oi, {nome}!\n\nPassando para saber.\n\nSe preferir, me avise.';
+        expect(limparRetornos([mensagem])).toEqual([mensagem]);
     });
 
-    it('ida e volta não muda nada, e mensagens antigas com linha em branco não se partem', () => {
-        const antigas = ['Oi!\n\nPassando para saber.\n\nSe preferir, me avise.', 'Olá!\nTudo certo?'];
-        const lidas = textoParaRetornos(retornosParaTexto(antigas));
-
-        expect(lidas).toEqual(['Oi!\nPassando para saber.\nSe preferir, me avise.', 'Olá!\nTudo certo?']);
-        expect(textoParaRetornos(retornosParaTexto(lidas))).toEqual(lidas);
+    it('limpa espaços e linhas vazias', () => {
+        expect(limparRetornos(['  Oi!  \n  \n\n\n Tudo bem?  ', '   ', ''])).toEqual(['Oi!\n\nTudo bem?']);
     });
 });

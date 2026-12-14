@@ -13,7 +13,7 @@ describe('clientes da demonstração', () => {
         expect(clientes).toHaveLength(48);
     });
 
-    it('usa só valores válidos, telefones únicos e e-mails de domínio reservado para exemplos', () => {
+    it('gera dados válidos e telefones únicos', () => {
         expect(new Set(clientes.map(({ phone }) => phone)).size).toBe(clientes.length);
         clientes.forEach((cliente) => {
             expect(STATUS_CONTATO).toContain(cliente.status);

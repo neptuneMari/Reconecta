@@ -55,7 +55,7 @@ describe('DialogoBoasVindas', () => {
         expect(root.contains(screen.getByRole('dialog'))).toBe(false);
     });
 
-    it('pede o seu nome e o nome da empresa, que começa vazio em vez de "Minha Empresa"', () => {
+    it('pede o nome da pessoa e da empresa', () => {
         mount();
 
         expect((screen.getByLabelText('Nome da empresa') as HTMLInputElement).value).toBe('');

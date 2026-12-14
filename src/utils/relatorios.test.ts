@@ -95,6 +95,18 @@ describe('getRetornos', () => {
         expect(getRetornos([insisted], rules(3, 1), now)).toHaveLength(0);
     });
 
+    it('volta na data marcada ou após o prazo', () => {
+        const pediu = makeCliente({
+            response: 'Pediu para entrar em contato depois',
+            history: [event('whatsapp', day(1)), event('resposta', day(8))],
+        });
+        const comData = { ...pediu, nextFollowUpAt: new Date(2026, 11, 9).toISOString() };
+
+        expect(getRetornos([pediu], rules(3), now)).toHaveLength(0);
+        expect(getRetornos([pediu], rules(2), now)).toHaveLength(1);
+        expect(getRetornos([comData], rules(30), now)).toHaveLength(1);
+    });
+
     it('respeita o agendamento manual em vez do prazo padrão', () => {
         const scheduled = makeCliente({
             response: 'Aguardando resposta',
@@ -109,7 +121,7 @@ describe('getRetornos', () => {
 });
 
 describe('countRetornos', () => {
-    it('conta as propostas depois da primeira, recomeçando quando o cliente responde', () => {
+    it('conta as propostas seguidas', () => {
         const history = [
             event('whatsapp', day(1)),
             event('whatsapp', day(3)),
@@ -135,7 +147,7 @@ describe('toCumulative', () => {
     });
 
     describe('buildIndicadoresOperacionais', () => {
-        it('resume taxa por categoria de mensagem, especialistas e padrões de resposta', () => {
+        it('resume a taxa por categoria', () => {
             const cliente = makeCliente({
                 response: 'Encaminhado ao especialista',
                 specialist: 'Carlos',
@@ -211,7 +223,7 @@ describe('getSemResposta', () => {
         description: 'Proposta',
     });
 
-    it('lista quem aguarda resposta e recebeu proposta no período, do mais antigo ao mais recente', () => {
+    it('lista quem aguarda resposta no período', () => {
         const recent = makeCliente({ name: 'Recente', history: [proposal('2026-12-20T10:00:00.000Z')] });
         const older = makeCliente({ name: 'Antigo', history: [proposal('2026-12-05T10:00:00.000Z')] });
         const answered = makeCliente({

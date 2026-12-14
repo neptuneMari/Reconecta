@@ -107,7 +107,7 @@ describe('assinatura do e-mail padrão', () => {
         );
     });
 
-    it('sem telefone nas configurações, a linha some (sem "Telefone e WhatsApp:" vazio)', () => {
+    it('omite a linha de telefone quando não há telefone', () => {
         const { body } = renderProposta(
             proposal,
             { ...CONFIGURACOES_PADRAO.company, contactPhone: '' },

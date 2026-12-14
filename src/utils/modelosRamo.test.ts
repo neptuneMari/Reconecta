@@ -21,7 +21,7 @@ describe('modelos por ramo', () => {
         });
     });
 
-    it('troca as mensagens e o modelo padrão, mantendo saudações e modelos da pessoa', () => {
+    it('troca o modelo padrão e mantém os da pessoa', () => {
         const custom = { id: 'meu', name: 'Meu modelo', subject: 'Oi', body: 'Texto' };
         const configuracoes = {
             ...CONFIGURACOES_PADRAO,

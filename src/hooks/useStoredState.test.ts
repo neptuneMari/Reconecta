@@ -59,7 +59,7 @@ describe('useStoredState', () => {
         expect(localStorage.getItem(KEY)).toBe('5');
     });
 
-    it('avisa quando o navegador recusa a gravação, e para de avisar quando volta a funcionar', () => {
+    it('avisa quando a gravação falha e quando volta', () => {
         const { result } = renderHook(() => ({
             stored: useStoredState(KEY, parseNumber),
             hasFailure: useStorageFailure(),

@@ -19,7 +19,6 @@ interface DetalheClienteProps {
     onClose: () => void;
 }
 
-/** Ficha do cliente: junta as seções da pasta `ficha`. As ações vêm de `useAcoesClientes`. */
 export const DetalheCliente = ({ cliente, isPhoneTaken, isEmailTaken, onClose }: DetalheClienteProps) => {
     const { edit } = useAcoesClientes();
     const [isEditing, setIsEditing] = useState(false);

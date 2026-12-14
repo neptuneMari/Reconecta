@@ -1,4 +1,4 @@
-import type { TipoEvento, Cliente } from '../types/cliente';
+import { CONTATO_DEPOIS, RESPOSTAS_COM_RETORNO, type TipoEvento, type Cliente } from '../types/cliente';
 import type { ConfiguracoesAvisos } from '../types/configuracoes';
 
 export const PROPOSAL_EVENTS: TipoEvento[] = ['whatsapp', 'email'];
@@ -6,8 +6,15 @@ export const PROPOSAL_EVENTS: TipoEvento[] = ['whatsapp', 'email'];
 const getLastProposalDate = ({ history }: Cliente): string | undefined =>
     history.findLast(({ type }) => PROPOSAL_EVENTS.includes(type))?.date;
 
+const getLastResponseDate = ({ history }: Cliente): string | undefined =>
+    history.findLast(({ type }) => type === 'resposta')?.date;
+
 export const hasProposta = (cliente?: Cliente): boolean =>
     Boolean(cliente?.history.some(({ type }) => PROPOSAL_EVENTS.includes(type)));
+
+/** O número já recebeu mensagem pelo WhatsApp, então não precisa conferir de novo se ele tem WhatsApp. */
+export const isWhatsAppConfirmado = (cliente?: Cliente): boolean =>
+    Boolean(cliente?.hasWhatsApp && cliente.history.some(({ type }) => type === 'whatsapp'));
 
 export const countRetornos = ({ history }: Cliente): number => {
     const lastResponse = history.findLastIndex(({ type }) => type === 'resposta');
@@ -24,12 +31,19 @@ export const getRetornos = (clientes: Cliente[], rules: RegrasRetorno, now: Date
     const limit = now.getTime() - rules.followUpDays * 24 * 60 * 60 * 1000;
 
     return clientes.filter((cliente) => {
-        if (cliente.response !== 'Aguardando resposta' || cliente.status === 'Não deseja contato')
+        if (
+            !cliente.response ||
+            !RESPOSTAS_COM_RETORNO.includes(cliente.response) ||
+            cliente.status === 'Não deseja contato' ||
+            cliente.status === 'Lead não qualificado'
+        )
             return false;
         if (isLimiteRetornosAtingido(cliente, rules)) return false;
         if (cliente.nextFollowUpAt) return Date.parse(cliente.nextFollowUpAt) <= now.getTime();
-        const lastProposal = getLastProposalDate(cliente);
-        return !!lastProposal && Date.parse(lastProposal) <= limit;
+        // Quem pediu contato depois sem data marcada volta após o mesmo prazo, contado do pedido.
+        const since =
+            cliente.response === CONTATO_DEPOIS ? getLastResponseDate(cliente) : getLastProposalDate(cliente);
+        return !!since && Date.parse(since) <= limit;
     });
 };
 

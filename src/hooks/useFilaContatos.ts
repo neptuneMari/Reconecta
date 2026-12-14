@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Cliente } from '../types/cliente';
 import { getFilaRetornos, type RegrasRetorno } from '../utils/retornos';
 import { getFilaPendentes } from '../utils/clientes';
-import type { FlowPrefill } from './useFluxoContato';
+import { prefillFromCliente, type FlowPrefill } from './useFluxoContato';
 
 export type TipoFila = 'pending' | 'followUp';
 
@@ -34,7 +34,7 @@ export const useFilaContatos = (
         const [next] = listFor(kind, passedIds);
         setQueue(next ? { kind, currentId: next.id, passedIds } : null);
         setFinished(next ? null : { kind, count: passedIds.size });
-        onOpen(next && { name: next.name, phone: next.phone, email: next.email });
+        onOpen(next && prefillFromCliente(next));
     };
 
     const passed = new Set(queue ? [...queue.passedIds, queue.currentId] : []);

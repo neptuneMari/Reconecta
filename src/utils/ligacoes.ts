@@ -44,7 +44,13 @@ const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
  * até {@link MAX_TENTATIVAS_LIGACAO} tentativas.
  */
 export const precisaLigar = (cliente: Cliente, now: Date = new Date()): boolean => {
-    if (!cliente.phone || cliente.status === 'Não deseja contato' || !soRestaLigar(cliente)) return false;
+    if (
+        !cliente.phone ||
+        cliente.status === 'Não deseja contato' ||
+        cliente.status === 'Lead não qualificado' ||
+        !soRestaLigar(cliente)
+    )
+        return false;
 
     const ultima = getLigacoes(cliente).at(-1);
     if (!ultima) return true;

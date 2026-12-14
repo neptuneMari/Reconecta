@@ -47,6 +47,20 @@ export const CONFIGURACOES_PADRAO: Configuracoes = {
         'Olá, {nome}! Tudo certo? É a {remetente}, da {empresa}, de novo.\nAinda faz sentido conversarmos? Se quiser, te passo para um de nossos especialistas montar uma proposta.\nCaso não tenha interesse ou prefira não receber mensagens, é só responder aqui que removo seu número da lista.',
         'Oi, {nome}! Aqui é a {remetente}, da {empresa}.\nSó para não deixar nossa conversa sem retorno: temos condições especiais para quem já foi cliente, quer conhecer?\nSe não fizer sentido agora ou preferir não receber mensagens, basta me avisar que excluo seu contato da base.',
     ],
+    followUpEmail: {
+        subject: 'Conseguiu ver nossa proposta? | {empresa}',
+        body: `Olá, {nome}! Tudo bem?
+
+Aqui é {remetente}, da {empresa}. Passando só para saber se você viu meu último e-mail.
+Se tiver interesse, é só responder com o melhor número para contato que um de nossos especialistas te envia uma proposta sem compromisso.
+
+Caso não tenha interesse ou prefira não receber nossas comunicações, basta responder avisando que removemos o seu contato da nossa base.
+
+Atenciosamente,
+{remetente}
+Atendimento e Relacionamento | {razaoSocial}
+{linhaTelefone}`,
+    },
     proposals: [
         {
             id: 'retomar-contato',

@@ -6,6 +6,7 @@ export const STATUS_CONTATO = [
     'E-mail enviado',
     'Sem contato',
     'Não deseja contato',
+    'Lead não qualificado',
 ] as const;
 
 export type StatusContato = (typeof STATUS_CONTATO)[number];
@@ -13,12 +14,18 @@ export type StatusContato = (typeof STATUS_CONTATO)[number];
 export const RESPOSTAS_CLIENTE = [
     'Aguardando resposta',
     'Interessado',
+    'Pediu para entrar em contato depois',
     'Encaminhado ao especialista',
     'Não interessado',
     'Não recebe e-mail',
 ] as const;
 
 export type RespostaCliente = (typeof RESPOSTAS_CLIENTE)[number];
+
+export const CONTATO_DEPOIS: RespostaCliente = 'Pediu para entrar em contato depois';
+
+/** Respostas em que um novo contato ainda está previsto: dá para agendar e o cliente volta aos retornos. */
+export const RESPOSTAS_COM_RETORNO: readonly RespostaCliente[] = ['Aguardando resposta', CONTATO_DEPOIS];
 
 /** Situações em que o cliente ainda não deu um retorno de verdade (inclui e-mail que voltou). */
 const SEM_RETORNO: readonly RespostaCliente[] = ['Aguardando resposta', 'Não recebe e-mail'];
@@ -55,6 +62,18 @@ export interface EventoCliente {
     proposalTemplateName?: string;
 }
 
+export const CANAIS_RETORNO = ['whatsapp', 'ligacao', 'email'] as const;
+export type CanalRetorno = (typeof CANAIS_RETORNO)[number];
+
+export interface Agendamento {
+    /** Dia, no formato AAAA-MM-DD. */
+    date: string;
+    note?: string;
+    time?: string;
+    minutes?: number;
+    channel?: CanalRetorno;
+}
+
 export interface Cliente {
     id: string;
     createdAt: string;
@@ -73,6 +92,12 @@ export interface Cliente {
     tags?: string[];
     preferredChannel?: CanalContato;
     nextFollowUpAt?: string;
+    followUpNote?: string;
+    /** Horário do retorno (HH:MM), quando ela marcou um. */
+    followUpTime?: string;
+    /** Quanto tempo reservar para o retorno, em minutos. */
+    followUpMinutes?: number;
+    followUpChannel?: CanalRetorno;
     message: string;
     history: EventoCliente[];
 }

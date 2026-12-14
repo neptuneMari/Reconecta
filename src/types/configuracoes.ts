@@ -43,6 +43,8 @@ export interface Configuracoes {
     whatsappTarget: WhatsAppTarget;
     messages: BlocosMensagem;
     followUpMessages: string[];
+    /** E-mail mais curto, usado quando o cliente já recebeu a proposta e não respondeu. */
+    followUpEmail: Pick<ModeloProposta, 'subject' | 'body'>;
     proposals: ModeloProposta[];
     activeProposalId: string;
     notifications: ConfiguracoesAvisos;

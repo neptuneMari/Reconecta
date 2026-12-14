@@ -206,6 +206,10 @@ export const parseWorkbook = async (buffer: ArrayBuffer): Promise<Cliente[]> => 
                     ? fromExcelDateTime(nextFollowUpValue, null)
                     : undefined
                 : saved?.nextFollowUpAt,
+            followUpNote: saved?.followUpNote,
+            followUpTime: saved?.followUpTime,
+            followUpMinutes: saved?.followUpMinutes,
+            followUpChannel: saved?.followUpChannel,
             message: saved?.message ?? '',
             history: saved?.history ?? [],
         });

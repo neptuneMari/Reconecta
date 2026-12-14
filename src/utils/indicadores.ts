@@ -112,6 +112,7 @@ export const COLUNAS_QUADRO = [
     { id: 'Pendente', title: 'Pendentes', droppable: false },
     { id: 'Aguardando resposta', title: 'Aguardando resposta', droppable: true },
     { id: 'Interessado', title: 'Interessados', droppable: true },
+    { id: 'Pediu para entrar em contato depois', title: 'Contato depois', droppable: true },
     { id: 'Encaminhado ao especialista', title: 'Encaminhados', droppable: true },
     { id: 'Não interessado', title: 'Não interessados', droppable: true },
     { id: 'Não recebe e-mail', title: 'E-mail voltou', droppable: true },
@@ -120,7 +121,8 @@ export const COLUNAS_QUADRO = [
 export type ColunaQuadro = (typeof COLUNAS_QUADRO)[number]['id'];
 
 export const getColunaQuadro = (cliente: Cliente): ColunaQuadro | undefined => {
-    if (cliente.status === 'Não deseja contato' || cliente.status === 'Sem contato') return undefined;
+    if (['Não deseja contato', 'Sem contato', 'Lead não qualificado'].includes(cliente.status))
+        return undefined;
     if (!hasProposta(cliente)) return 'Pendente';
     return cliente.response ?? 'Aguardando resposta';
 };

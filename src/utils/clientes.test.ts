@@ -40,6 +40,37 @@ describe('applyTentativa', () => {
         expect(second[0].history.map(({ type }) => type)).toEqual(['cadastro', 'sem-contato', 'email']);
     });
 
+    it('e-mail que voltou: a nova proposta volta a aguardar resposta', () => {
+        const existing = [makeCliente({ phone: '5511987654321', response: 'Não recebe e-mail' })];
+        const [cliente] = applyTentativa(existing, attempt());
+
+        expect(cliente.response).toBe('Aguardando resposta');
+    });
+
+    it('pediu contato depois: o novo envio volta a aguardar resposta', () => {
+        const existing = [
+            makeCliente({ phone: '5511987654321', response: 'Pediu para entrar em contato depois' }),
+        ];
+        const [cliente] = applyTentativa(existing, attempt());
+
+        expect(cliente.response).toBe('Aguardando resposta');
+    });
+
+    it('envio que deu certo apaga o motivo da falha anterior', () => {
+        const first = applyTentativa(
+            [],
+            attempt({
+                status: 'Sem contato',
+                channel: 'Nenhum',
+                hasWhatsApp: false,
+                failureReason: 'Sem e-mail',
+            }),
+        );
+        const [cliente] = applyTentativa(first, attempt());
+
+        expect(cliente.failureReason).toBeUndefined();
+    });
+
     it('cliente pendente (importado) vira contatado', () => {
         const imported = applyImportacao([], [{ name: 'Ana Lima', phone: '5511987654321' }], 'base.xlsx');
         const [cliente] = applyTentativa(imported, attempt());
@@ -80,7 +111,7 @@ describe('applyImportacao', () => {
 });
 
 describe('normalizeClientes (migração de dados antigos)', () => {
-    it('"Fechou contrato" vira "Encaminhado ao especialista" (quem decide é o especialista)', () => {
+    it('troca "Fechou contrato" por "Encaminhado ao especialista"', () => {
         const [cliente] = normalizeClientes([
             { name: 'Ana', phone: '5511987654321', status: 'WhatsApp enviado', response: 'Fechou contrato' },
         ]);
@@ -148,7 +179,7 @@ describe('normalizeClientes (migração de dados antigos)', () => {
         expect(cliente.history[0].description).toBe('Enviado');
     });
 
-    it('normaliza status, canal e resposta desconhecidos sem expor valores inválidos', () => {
+    it('descarta status, canal e resposta inválidos', () => {
         const [cliente] = normalizeClientes([
             {
                 name: 'Ana',
@@ -207,7 +238,7 @@ describe('cliente só com e-mail', () => {
         expect(second[0].history.filter(({ type }) => type === 'email')).toHaveLength(2);
     });
 
-    it('se o e-mail já é de um cliente com telefone, entra no histórico dele sem apagar o telefone', () => {
+    it('junta o e-mail ao cliente que já tem telefone', () => {
         const existing = makeCliente({ phone: '5511987654321', email: 'ana@email.com' });
 
         const [updated, ...rest] = applyTentativa([existing], byEmail());
@@ -217,7 +248,7 @@ describe('cliente só com e-mail', () => {
         expect(updated.phone).toBe('5511987654321');
     });
 
-    it('normalizeClientes mantém quem só tem e-mail e descarta quem não tem nem telefone nem e-mail', () => {
+    it('descarta quem não tem telefone nem e-mail', () => {
         const clientes = normalizeClientes([
             { ...makeCliente({ name: 'Ana', email: 'ana@email.com' }), phone: undefined },
             { ...makeCliente({ name: 'Ana de novo', email: 'ANA@email.com' }), phone: undefined },

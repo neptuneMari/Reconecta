@@ -1,6 +1,13 @@
 import { useMemo, useState, type DragEvent } from 'react';
 import { Mail, MessageCircle, PhoneOff } from 'lucide-react';
-import type { RespostaCliente, CanalContato, Cliente } from '../../types/cliente';
+import {
+    CONTATO_DEPOIS,
+    type Agendamento,
+    type RespostaCliente,
+    type CanalContato,
+    type Cliente,
+} from '../../types/cliente';
+import { DialogoAgendarRetorno } from './DialogoAgendarRetorno';
 import { formatShortDateTime } from '../../utils/format';
 import { COLUNAS_QUADRO, canMoveTo, getColunaQuadro, type ColunaQuadro } from '../../utils/indicadores';
 import { Board, Column, Card, More, Hint } from './QuadroClientes.styles';
@@ -17,11 +24,14 @@ interface QuadroClientesProps {
     clientes: Cliente[];
     onSelect: (id: string) => void;
     onSetResponse: (id: string, response: RespostaCliente) => void;
+    onSchedule: (id: string, agendamento?: Agendamento) => void;
 }
 
-export const QuadroClientes = ({ clientes, onSelect, onSetResponse }: QuadroClientesProps) => {
+export const QuadroClientes = ({ clientes, onSelect, onSetResponse, onSchedule }: QuadroClientesProps) => {
     const [dragged, setDragged] = useState<Cliente>();
     const [target, setTarget] = useState<ColunaQuadro>();
+    // Quem foi solto em "Contato depois": pergunta a data antes de mudar a resposta.
+    const [agendando, setAgendando] = useState<Cliente>();
 
     const columns = useMemo(() => {
         const groups = new Map<ColunaQuadro, Cliente[]>(COLUNAS_QUADRO.map(({ id }) => [id, []]));
@@ -39,7 +49,10 @@ export const QuadroClientes = ({ clientes, onSelect, onSetResponse }: QuadroClie
 
     const handleDrop = (column: ColunaQuadro) => (event: DragEvent) => {
         event.preventDefault();
-        if (dragged && column !== 'Pendente' && canMoveTo(dragged, column)) onSetResponse(dragged.id, column);
+        if (dragged && column !== 'Pendente' && canMoveTo(dragged, column)) {
+            if (column === CONTATO_DEPOIS) setAgendando(dragged);
+            else onSetResponse(dragged.id, column);
+        }
         finishDrag();
     };
 
@@ -101,6 +114,19 @@ export const QuadroClientes = ({ clientes, onSelect, onSetResponse }: QuadroClie
                     );
                 })}
             </Board>
+            {agendando && (
+                <DialogoAgendarRetorno
+                    cliente={agendando}
+                    clientes={clientes}
+                    allowNoDate
+                    onCancel={() => setAgendando(undefined)}
+                    onConfirm={(id, agendamento) => {
+                        onSetResponse(id, CONTATO_DEPOIS);
+                        if (agendamento) onSchedule(id, agendamento);
+                        setAgendando(undefined);
+                    }}
+                />
+            )}
         </>
     );
 };

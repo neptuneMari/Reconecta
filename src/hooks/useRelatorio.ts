@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
     Ban,
+    CalendarClock,
     Hourglass,
     Mail,
     MailX,
@@ -32,6 +33,7 @@ import type { CustomRange } from '../components/relatorios/FiltroPeriodo';
 const RESPONSE_STYLE: Record<RespostaCliente, Pick<Barra, 'color' | 'icon'>> = {
     'Aguardando resposta': { color: theme.chart.neutro, icon: Hourglass },
     Interessado: { color: theme.chart.clientes, icon: ThumbsUp },
+    'Pediu para entrar em contato depois': { color: theme.chart.clientes, icon: CalendarClock },
     'Encaminhado ao especialista': { color: theme.chart.respostas, icon: UserCheck },
     'Não interessado': { color: theme.chart.propostas, icon: ThumbsDown },
     'Não recebe e-mail': { color: theme.chart.neutro, icon: MailX },

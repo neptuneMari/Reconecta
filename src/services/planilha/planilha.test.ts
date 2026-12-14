@@ -109,7 +109,7 @@ describe('planilha', () => {
         expect(workbook.getWorksheet('Dados')?.state).toBe('veryHidden');
     });
 
-    it('"Último contato" mostra a última tentativa, e fica vazio para quem nunca foi contatado', async () => {
+    it('preenche o último contato', async () => {
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(await buildWorkbookBuffer(withHistory));
         const sheet = workbook.getWorksheet('Clientes')!;
@@ -131,7 +131,7 @@ describe('planilha', () => {
         expect(parsed).toMatchObject({ response: 'Encaminhado ao especialista', specialist: 'Carlos' });
     });
 
-    it('mantém responsável, preferência, tags e retorno agendado na cópia oculta', async () => {
+    it('guarda os campos extras na cópia oculta', async () => {
         const [parsed] = await parseWorkbook(
             await buildWorkbookBuffer([
                 {

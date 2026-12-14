@@ -16,6 +16,7 @@ export const migrateConfiguracoes = (saved: Partial<Configuracoes> | null | unde
             senderName: saved.company?.senderName?.trim() || CONFIGURACOES_PADRAO.company.senderName,
         },
         followUpMessages: saved.followUpMessages ?? CONFIGURACOES_PADRAO.followUpMessages,
+        followUpEmail: { ...CONFIGURACOES_PADRAO.followUpEmail, ...saved.followUpEmail },
         messages: { ...CONFIGURACOES_PADRAO.messages, ...saved.messages },
         notifications: { ...CONFIGURACOES_PADRAO.notifications, ...saved.notifications },
         proposals: saved.proposals?.length ? saved.proposals : CONFIGURACOES_PADRAO.proposals,

@@ -6,7 +6,14 @@ import type {
     TentativaContato,
     TipoEvento,
 } from '../types/cliente';
-import { RESPOSTAS_CLIENTE, STATUS_CONTATO } from '../types/cliente';
+import {
+    CANAIS_RETORNO,
+    CONTATO_DEPOIS,
+    RESPOSTAS_CLIENTE,
+    STATUS_CONTATO,
+    clienteRespondeu,
+} from '../types/cliente';
+import { SEM_AGENDAMENTO } from './agenda';
 import { normalizeStoredPhone } from './telefone';
 
 export const createEvent = (
@@ -36,6 +43,7 @@ const describeAttempt = ({
             `Proposta enviada por e-mail${email ? ` para ${email}` : ''}${proposalTemplateName ? ` · modelo: ${proposalTemplateName}` : ''}`,
         ];
     if (status === 'Não deseja contato') return ['bloqueio', 'Cliente pediu para não ser contatado'];
+    if (status === 'Lead não qualificado') return ['edicao', 'Marcado como lead não qualificado'];
     return ['sem-contato', `Sem envio: ${failureReason ?? 'motivo não informado'}`];
 };
 
@@ -67,9 +75,11 @@ export const applyTentativa = (
         ...(attempt.messageCategory && { messageCategory: attempt.messageCategory }),
         ...(attempt.proposalTemplateName && { proposalTemplateName: attempt.proposalTemplateName }),
     };
+    // Uma nova proposta mantém o que o cliente já respondeu; se ele ainda não tinha respondido
+    // (ou o e-mail tinha voltado, ou ele pediu contato depois, que é este), passa a aguardar a resposta.
     const response: RespostaCliente | undefined = isProposalStatus(attempt.status)
-        ? existing?.response && existing.response !== 'Aguardando resposta'
-            ? existing.response
+        ? clienteRespondeu(existing?.response) && existing?.response !== CONTATO_DEPOIS
+            ? existing?.response
             : 'Aguardando resposta'
         : existing?.response;
 
@@ -93,7 +103,7 @@ export const applyTentativa = (
                   phone: attempt.phone || cliente.phone,
                   email: attempt.email ?? cliente.email,
                   response,
-                  ...(isProposalStatus(attempt.status) && { nextFollowUpAt: undefined }),
+                  ...(isProposalStatus(attempt.status) && { ...SEM_AGENDAMENTO, failureReason: undefined }),
                   updatedAt: now,
                   history: [...cliente.history, event],
               }
@@ -270,6 +280,17 @@ const normalizeOne = (raw: unknown): Cliente | null => {
             : [],
         preferredChannel: normalizePreferredChannel(data.preferredChannel),
         nextFollowUpAt: typeof data.nextFollowUpAt === 'string' ? data.nextFollowUpAt : undefined,
+        followUpNote:
+            typeof data.followUpNote === 'string' && data.followUpNote ? data.followUpNote : undefined,
+        followUpTime:
+            typeof data.followUpTime === 'string' && /^\d{2}:\d{2}$/.test(data.followUpTime)
+                ? data.followUpTime
+                : undefined,
+        followUpMinutes:
+            typeof data.followUpMinutes === 'number' && data.followUpMinutes > 0
+                ? data.followUpMinutes
+                : undefined,
+        followUpChannel: CANAIS_RETORNO.find((canal) => canal === data.followUpChannel),
         message: typeof data.message === 'string' ? data.message : '',
         history: normalizeHistory(data.history),
     };

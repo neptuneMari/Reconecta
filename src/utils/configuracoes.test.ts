@@ -41,6 +41,8 @@ describe('migrateConfiguracoes', () => {
         expect(migrated.proposals).toEqual(proposals);
         expect(migrated.followUpMessages).toEqual(followUpMessages);
         expect(migrated.activeProposalId).toBe('meu');
+        // Configurações salvas antes do e-mail de retorno existir recebem o texto padrão.
+        expect(migrated.followUpEmail).toEqual(CONFIGURACOES_PADRAO.followUpEmail);
     });
 
     it('preenche campos novos que ainda não estavam salvos', () => {
@@ -63,7 +65,7 @@ describe('migrateConfiguracoes', () => {
         expect(migrateConfiguracoes({ proposals: [] }).proposals).toEqual(CONFIGURACOES_PADRAO.proposals);
     });
 
-    it('sem nome de quem envia salvo, deixa vazio para o site perguntar no primeiro acesso', () => {
+    it('deixa o remetente vazio no primeiro acesso', () => {
         const migrated = migrateConfiguracoes({
             company: { ...CONFIGURACOES_PADRAO.company, senderName: ' ' },
         });

@@ -81,6 +81,23 @@ describe('useClientes', () => {
         expect(result.current.isOptedOut('5511911111111')).toBe(false);
     });
 
+    it('ligação atendida conclui o retorno', async () => {
+        const agendado = { nextFollowUpAt: new Date(2026, 11, 14).toISOString(), followUpTime: '10:00' };
+        const ana = makeCliente({ name: 'Ana', phone: '5511911111111', ...agendado });
+        const bruno = makeCliente({ name: 'Bruno', phone: '5511922222222', ...agendado });
+        await database.contacts.bulkAdd([ana, bruno]);
+        const { result } = await setup();
+
+        await act(() => result.current.registerCall(ana.id, 'Atendeu'));
+        await act(() => result.current.registerCall(bruno.id, 'Não atendeu'));
+
+        await waitFor(() =>
+            expect(result.current.findByPhone('5511911111111')?.nextFollowUpAt).toBeUndefined(),
+        );
+        expect(result.current.findByPhone('5511911111111')?.followUpTime).toBeUndefined();
+        expect(result.current.findByPhone('5511922222222')?.nextFollowUpAt).toBe(agendado.nextFollowUpAt);
+    });
+
     it('exclui um cliente e desfaz a exclusão', async () => {
         const ana = makeCliente({ name: 'Ana', phone: '5511911111111' });
         await database.contacts.add(ana);

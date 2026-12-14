@@ -11,7 +11,6 @@ interface ResumoFichaProps {
     isOptedOut: boolean;
 }
 
-/** Último contato, resposta atual e os avisos (e-mail que voltou, limite de retornos). */
 export const ResumoFicha = ({ cliente, isOptedOut }: ResumoFichaProps) => {
     const { notifications } = useConfiguracoes().configuracoes;
     const isFollowUpLimitReached = !isOptedOut && isLimiteRetornosAtingido(cliente, notifications);

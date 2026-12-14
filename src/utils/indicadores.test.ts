@@ -77,7 +77,7 @@ describe('buildFunil', () => {
 });
 
 describe('quadro de clientes', () => {
-    it('coloca cada cliente na coluna certa e deixa de fora quem não pode ser contatado', () => {
+    it('separa os clientes por coluna', () => {
         expect(getColunaQuadro(makeCliente({ status: 'Pendente', response: undefined }))).toBe('Pendente');
         expect(getColunaQuadro(contacted())).toBe('Aguardando resposta');
         expect(getColunaQuadro(contacted({ response: 'Interessado' }))).toBe('Interessado');

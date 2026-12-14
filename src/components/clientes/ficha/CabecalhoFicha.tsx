@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, Mail, MessageCircle, PencilLine, Trash2, X } from 'lucide-react';
+import { Ban, Mail, MessageCircle, PencilLine, Trash2, UserX, X } from 'lucide-react';
 import { useAcoesClientes } from '../../../context/useAcoesClientes';
 import type { Cliente } from '../../../types/cliente';
 import { formatNormalizedPhone } from '../../../utils/telefone';
@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { Actions, CloseButton, Header, Row } from '../DetalheCliente.styles';
 
-type Confirmacao = 'optOut' | 'delete' | null;
+type Confirmacao = 'optOut' | 'delete' | 'recontact' | null;
 
 interface CabecalhoFichaProps {
     cliente: Cliente;
@@ -23,9 +23,30 @@ const getContatoBloqueado = ({ phone, email }: Cliente): string => {
     return phone ? 'este número' : 'este e-mail';
 };
 
-/** Nome, contatos, status e as ações principais (contatar, editar, bloquear, excluir). */
+const CONFIRMACOES: Record<
+    NonNullable<Confirmacao>,
+    { texto: (cliente: Cliente) => string; botao: string }
+> = {
+    delete: {
+        texto: ({ name }) =>
+            `Excluir ${name}? O cliente sai da lista e da planilha conectada. Você terá alguns segundos para desfazer.`,
+        botao: 'Sim, excluir',
+    },
+    optOut: {
+        texto: (cliente) =>
+            `Bloquear novos contatos com ${cliente.name}? A ferramenta não vai permitir novos envios para ${getContatoBloqueado(cliente)}.`,
+        botao: 'Sim, bloquear',
+    },
+    recontact: {
+        texto: ({ name }) =>
+            `${name} foi marcado como lead não qualificado. Contatar mesmo assim? Se a proposta for enviada, ele volta para a lista de contatados.`,
+        botao: 'Sim, contatar',
+    },
+};
+
 export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: CabecalhoFichaProps) => {
-    const { contact, optOut, remove } = useAcoesClientes();
+    const { contact, optOut, remove, disqualify } = useAcoesClientes();
+    const naoQualificado = cliente.status === 'Lead não qualificado';
     const [confirm, setConfirm] = useState<Confirmacao>(null);
     const usesEmail = cliente.preferredChannel === 'E-mail' || !cliente.phone;
 
@@ -47,7 +68,12 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
             </Header>
 
             <Actions>
-                <Button $variant="whatsapp" $size="lg" onClick={() => contact(cliente)} disabled={isOptedOut}>
+                <Button
+                    $variant="whatsapp"
+                    $size="lg"
+                    onClick={() => (naoQualificado ? setConfirm('recontact') : contact(cliente))}
+                    disabled={isOptedOut}
+                >
                     {usesEmail ? (
                         <Mail size={16} aria-hidden="true" />
                     ) : (
@@ -69,6 +95,12 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
                         Pediu para sair
                     </Button>
                 )}
+                {!naoQualificado && !isOptedOut && (
+                    <Button $variant="ghost" onClick={() => disqualify(cliente.id)}>
+                        <UserX size={16} aria-hidden="true" />
+                        Lead não qualificado
+                    </Button>
+                )}
                 <Button $variant="ghost" onClick={() => setConfirm('delete')}>
                     <Trash2 size={16} aria-hidden="true" />
                     Excluir
@@ -76,12 +108,8 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
             </Actions>
 
             {confirm && (
-                <Notice $tone="danger" role="alert">
-                    <p>
-                        {confirm === 'delete'
-                            ? `Excluir ${cliente.name}? O cliente sai da lista e da planilha conectada. Você terá alguns segundos para desfazer.`
-                            : `Bloquear novos contatos com ${cliente.name}? A ferramenta não vai permitir novos envios para ${getContatoBloqueado(cliente)}.`}
-                    </p>
+                <Notice $tone={confirm === 'recontact' ? 'warning' : 'danger'} role="alert">
+                    <p>{CONFIRMACOES[confirm].texto(cliente)}</p>
                     <Row>
                         <Button $variant="ghost" onClick={() => setConfirm(null)}>
                             Cancelar
@@ -91,11 +119,12 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
                                 if (confirm === 'delete') {
                                     remove(cliente.id);
                                     onClose();
-                                } else optOut(cliente.id);
+                                } else if (confirm === 'optOut') optOut(cliente.id);
+                                else contact(cliente);
                                 setConfirm(null);
                             }}
                         >
-                            {confirm === 'delete' ? 'Sim, excluir' : 'Sim, bloquear'}
+                            {CONFIRMACOES[confirm].botao}
                         </Button>
                     </Row>
                 </Notice>

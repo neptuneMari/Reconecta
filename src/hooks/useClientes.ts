@@ -3,6 +3,8 @@ import { useCallback, useMemo } from 'react';
 import { OPT_OUT_REASON } from '../config';
 import { database } from '../services/database';
 import { READ_FAILURE_SUFFIX, reportStorageWrite } from '../services/storageHealth';
+import type { Agendamento } from '../types/cliente';
+import { camposDoAgendamento, descreverAgendamento, SEM_AGENDAMENTO } from '../utils/agenda';
 import type {
     RespostaCliente,
     ResultadoLigacao,
@@ -119,14 +121,31 @@ export const useClientes = () => {
                     {
                         response,
                         ...(name && { specialist: name }),
-                        ...(response !== 'Aguardando resposta' && { nextFollowUpAt: undefined }),
+                        ...(response === 'Não interessado' && SEM_AGENDAMENTO),
                     },
                     createEvent('resposta', `Resposta registrada: ${response}${name ? ` (${name})` : ''}`),
                 );
             },
 
+            agendarRetorno: (id: string, agendamento?: Agendamento) =>
+                updateCliente(
+                    id,
+                    agendamento ? camposDoAgendamento(agendamento) : SEM_AGENDAMENTO,
+                    createEvent(
+                        'edicao',
+                        agendamento
+                            ? `Retorno agendado para ${descreverAgendamento(agendamento)}`
+                            : 'Agendamento de retorno removido',
+                    ),
+                ),
+
+            /** Ligação atendida conclui o retorno marcado (como mandar a mensagem); as outras o mantêm. */
             registerCall: (id: string, resultado: ResultadoLigacao) =>
-                updateCliente(id, {}, createEvent('ligacao', descreverLigacao(resultado))),
+                updateCliente(
+                    id,
+                    resultado === 'Atendeu' ? SEM_AGENDAMENTO : {},
+                    createEvent('ligacao', descreverLigacao(resultado)),
+                ),
 
             editCliente: (id: string, changes: EdicaoCliente) =>
                 updateCliente(
@@ -153,6 +172,13 @@ export const useClientes = () => {
                         nextFollowUpAt: undefined,
                     },
                     createEvent('bloqueio', 'Cliente pediu para não ser contatado'),
+                ),
+
+            disqualify: (id: string) =>
+                updateCliente(
+                    id,
+                    { status: 'Lead não qualificado', nextFollowUpAt: undefined },
+                    createEvent('edicao', 'Marcado como lead não qualificado'),
                 ),
 
             deleteCliente: (id: string) => save(() => database.contacts.delete(id)),

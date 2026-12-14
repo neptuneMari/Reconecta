@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { useAcoesClientes } from '../../../context/useAcoesClientes';
-import { RESPOSTAS_CLIENTE, type Cliente } from '../../../types/cliente';
+import { CONTATO_DEPOIS, RESPOSTAS_CLIENTE, type Cliente } from '../../../types/cliente';
+import { DialogoAgendarRetorno } from '../DialogoAgendarRetorno';
 import { getLigacoes, getResultadoLigacao } from '../../../utils/ligacoes';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
@@ -9,7 +10,8 @@ import { Chip, Chips, Form, Muted, Row, Section } from '../DetalheCliente.styles
 
 /** Resposta do cliente, liberada depois de uma proposta ou de uma ligação atendida. */
 export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
-    const { setResponse } = useAcoesClientes();
+    const { setResponse, agendarRetorno, clientes } = useAcoesClientes();
+    const [isScheduling, setIsScheduling] = useState(false);
     const [isForwarding, setIsForwarding] = useState(false);
     const [specialist, setSpecialist] = useState(cliente.specialist ?? '');
     const answeredCall = getLigacoes(cliente).some((event) => getResultadoLigacao(event) === 'Atendeu');
@@ -27,6 +29,8 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
                             aria-pressed={cliente.response === response}
                             onClick={() => {
                                 if (response === 'Encaminhado ao especialista') setIsForwarding(true);
+                                else if (response === CONTATO_DEPOIS && cliente.response !== response)
+                                    setIsScheduling(true);
                                 else if (cliente.response !== response) setResponse(cliente.id, response);
                             }}
                         >
@@ -63,6 +67,20 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
                         </Button>
                     </Row>
                 </Form>
+            )}
+
+            {isScheduling && (
+                <DialogoAgendarRetorno
+                    cliente={cliente}
+                    clientes={clientes}
+                    allowNoDate
+                    onCancel={() => setIsScheduling(false)}
+                    onConfirm={(id, agendamento) => {
+                        setResponse(id, CONTATO_DEPOIS);
+                        if (agendamento) agendarRetorno(id, agendamento);
+                        setIsScheduling(false);
+                    }}
+                />
             )}
 
             {cliente.specialist && !isForwarding && (

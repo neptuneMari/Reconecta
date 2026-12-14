@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Check, ClipboardCopy } from 'lucide-react';
 import type { Cliente } from '../../types/cliente';
 import {
@@ -8,6 +8,7 @@ import {
     MINUTOS_ECONOMIZADOS_POR_CONTATO,
 } from '../../utils/indicadores';
 import { pluralize } from '../../utils/format';
+import { useSavedFlag } from '../../hooks/useSavedFlag';
 import { Box, Big, Total, Note, CopyButton } from './CartaoTempoEconomizado.styles';
 
 interface CartaoTempoEconomizadoProps {
@@ -16,17 +17,10 @@ interface CartaoTempoEconomizadoProps {
 
 export const CartaoTempoEconomizado = ({ clientes }: CartaoTempoEconomizadoProps) => {
     const saved = useMemo(() => buildTempoEconomizado(clientes), [clientes]);
-    const [copied, setCopied] = useState(false);
+    const { isSaved: copied, markSaved: markCopied } = useSavedFlag();
 
-    const copySummary = async () => {
-        try {
-            await navigator.clipboard.writeText(buildResumoDiario(clientes));
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2500);
-        } catch {
-            setCopied(false);
-        }
-    };
+    const copySummary = () =>
+        navigator.clipboard.writeText(buildResumoDiario(clientes)).then(markCopied, () => undefined);
 
     return (
         <Box aria-labelledby="time-saved-title">

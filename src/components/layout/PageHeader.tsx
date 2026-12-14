@@ -1,20 +1,23 @@
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Header, Tile } from './PageHeader.styles';
+import { Actions, Header, Tile } from './PageHeader.styles';
 
 interface PageHeaderProps {
     title: string;
     description: string;
     icon: LucideIcon;
+    actions?: ReactNode;
 }
 
-export const PageHeader = ({ title, description, icon: Icon }: PageHeaderProps) => (
+export const PageHeader = ({ title, description, icon: Icon, actions }: PageHeaderProps) => (
     <Header>
         <Tile aria-hidden="true">
-            <Icon size={24} />
+            <Icon size={22} />
         </Tile>
         <div>
             <h1>{title}</h1>
             <p>{description}</p>
         </div>
+        {actions && <Actions>{actions}</Actions>}
     </Header>
 );

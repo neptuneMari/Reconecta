@@ -146,3 +146,21 @@ export const User = styled.div`
         }
     }
 `;
+
+export const MenuButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+    cursor: pointer;
+
+    &:hover {
+        background: ${({ theme }) => theme.colors.background};
+    }
+`;

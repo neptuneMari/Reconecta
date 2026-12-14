@@ -44,10 +44,12 @@ export const theme = {
         'E-mail enviado': { background: '#ECEDF0', text: '#1D1E24' },
         'Sem contato': { background: '#F3F4F6', text: '#5E6370' },
         'Não deseja contato': { background: '#FDECEC', text: '#B3261E' },
+        'Lead não qualificado': { background: '#F3F4F6', text: '#5E6370' },
     },
     response: {
         'Aguardando resposta': { background: '#F3F4F6', text: '#5E6370' },
         Interessado: { background: '#FFF4D6', text: '#8A5A00' },
+        'Pediu para entrar em contato depois': { background: '#E3EEFB', text: '#1F4E8A' },
         'Encaminhado ao especialista': { background: '#FFE9D9', text: '#8A3B00' },
         'Não interessado': { background: '#FDECEC', text: '#B3261E' },
         'Não recebe e-mail': { background: '#EDE7F6', text: '#4A2C8A' },
@@ -74,6 +76,7 @@ export const theme = {
     shadow: '0 1px 2px rgba(16, 17, 20, 0.05)',
     shadowHover: '0 2px 8px rgba(16, 17, 20, 0.1)',
     sidebarWidth: '248px',
+    sidebarCollapsedWidth: '72px',
     breakpoints: {
         sm: '600px',
         md: '900px',

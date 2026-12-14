@@ -1,16 +1,31 @@
-import { useState } from 'react';
-import type { AppView } from '../components/layout/Sidebar';
+import { useEffect, useState } from 'react';
+import { hashDaView, viewDoHash, type AppView } from '../components/layout/navegacao';
 import type { FiltroClientes } from '../utils/filtrosClientes';
 
+const viewInicial = (): AppView =>
+    typeof window === 'undefined' ? 'inicio' : viewDoHash(window.location.hash);
+
 export const useNavegacao = () => {
-    const [view, setView] = useState<AppView>('inicio');
+    const [view, setView] = useState<AppView>(viewInicial);
     const [query, setQuery] = useState('');
     const [filtroClientes, setFiltroClientes] = useState<FiltroClientes>('Todos');
     const [sinalFiltroClientes, setSinalFiltroClientes] = useState(0);
     const [clienteSelecionadoId, setClienteSelecionadoId] = useState<string>();
 
-    const navigate = (next: AppView) => {
+    useEffect(() => {
+        const handleHash = () => setView(viewDoHash(window.location.hash));
+        window.addEventListener('hashchange', handleHash);
+        return () => window.removeEventListener('hashchange', handleHash);
+    }, []);
+
+    const showView = (next: AppView) => {
         setView(next);
+        // Mantém o resto do endereço (ex.: ?demo) e só troca a parte da página.
+        if (viewDoHash(window.location.hash) !== next) window.history.pushState(null, '', hashDaView(next));
+    };
+
+    const navigate = (next: AppView) => {
+        showView(next);
         window.scrollTo({ top: 0 });
     };
 
@@ -45,7 +60,7 @@ export const useNavegacao = () => {
         filtroClientes,
         sinalFiltroClientes,
         clienteSelecionadoId,
-        showView: setView,
+        showView,
         navigate,
         navigateFromMenu,
         openClientes,

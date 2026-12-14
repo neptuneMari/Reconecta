@@ -1,8 +1,10 @@
 import styled from 'styled-components';
 
-export const Shell = styled.div`
+export const Shell = styled.div<{ $collapsed: boolean }>`
     display: grid;
-    grid-template-columns: ${({ theme }) => theme.sidebarWidth} minmax(0, 1fr);
+    grid-template-columns:
+        ${({ theme, $collapsed }) => ($collapsed ? theme.sidebarCollapsedWidth : theme.sidebarWidth)}
+        minmax(0, 1fr);
     min-height: 100vh;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {

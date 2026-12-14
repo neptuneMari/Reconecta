@@ -1,13 +1,24 @@
 import { useRef } from 'react';
-import { Search, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { useKeyDown } from '../../hooks/useKeyDown';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { theme } from '../../styles/theme';
+import type { Cliente } from '../../types/cliente';
 import type { Aviso, DestinoAviso } from '../../utils/avisos';
 import { getInitials } from '../../utils/format';
 import { MenuAvisos } from './MenuAvisos';
-import { Bar, SearchBox, SearchInput, Kbd, ClearButton, Right, Today, User } from './Topbar.styles';
+import {
+    Bar,
+    SearchBox,
+    SearchInput,
+    Kbd,
+    ClearButton,
+    MenuButton,
+    Right,
+    Today,
+    User,
+} from './Topbar.styles';
 
 const TODAY = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -16,9 +27,20 @@ interface TopbarProps {
     onQueryChange: (query: string) => void;
     notifications: Aviso[];
     onOpenTarget: (target: DestinoAviso) => void;
+    onContactRetorno: (cliente: Cliente) => void;
+    onPostponeRetorno: (cliente: Cliente) => void;
+    onOpenMenu?: () => void;
 }
 
-export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: TopbarProps) => {
+export const Topbar = ({
+    query,
+    onQueryChange,
+    notifications,
+    onOpenTarget,
+    onContactRetorno,
+    onPostponeRetorno,
+    onOpenMenu,
+}: TopbarProps) => {
     const isPhone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const inputRef = useRef<HTMLInputElement>(null);
     const { company } = useConfiguracoes().configuracoes;
@@ -32,6 +54,11 @@ export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: To
 
     return (
         <Bar>
+            {onOpenMenu && (
+                <MenuButton type="button" onClick={onOpenMenu} aria-label="Abrir o menu">
+                    <Menu size={22} aria-hidden="true" />
+                </MenuButton>
+            )}
             <SearchBox role="search">
                 <Search size={20} aria-hidden="true" />
                 <SearchInput
@@ -53,7 +80,12 @@ export const Topbar = ({ query, onQueryChange, notifications, onOpenTarget }: To
 
             <Right>
                 <Today>{TODAY}</Today>
-                <MenuAvisos notifications={notifications} onOpenTarget={onOpenTarget} />
+                <MenuAvisos
+                    notifications={notifications}
+                    onOpenTarget={onOpenTarget}
+                    onContact={onContactRetorno}
+                    onPostpone={onPostponeRetorno}
+                />
                 <User>
                     <span aria-hidden="true">{getInitials(userName)}</span>
                     <div>

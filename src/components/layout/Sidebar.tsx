@@ -1,111 +1,193 @@
-import { BarChart3, FileSpreadsheet, House, Pencil, Settings, Users, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { PanelLeftClose, PanelLeftOpen, Pencil, X } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { isEmpresaPadrao } from '../../utils/configuracoes';
+import { MENU, MENU_RODAPE, PAGINAS, type AppView } from './navegacao';
 import {
     Aside,
+    Backdrop,
     Brand,
-    Mark,
-    Section,
-    NavList,
-    NavButton,
+    CloseButton,
+    Collapse,
+    Content,
     Count,
     Footer,
+    Group,
+    Head,
+    Mark,
     Meter,
+    NavButton,
+    NavList,
     Tagline,
 } from './Sidebar.styles';
 
-export type AppView = 'inicio' | 'clientes' | 'planilhas' | 'relatorios' | 'configuracoes';
-
-interface NavItem {
-    id: AppView;
-    label: string;
-    icon: LucideIcon;
-}
-
-const NAV_ITEMS: NavItem[] = [
-    { id: 'inicio', label: 'Início', icon: House },
-    { id: 'clientes', label: 'Clientes', icon: Users },
-    { id: 'planilhas', label: 'Planilhas', icon: FileSpreadsheet },
-    { id: 'relatorios', label: 'Relatórios', icon: BarChart3 },
-    { id: 'configuracoes', label: 'Configurações', icon: Settings },
-];
+export type { AppView } from './navegacao';
 
 interface SidebarProps {
     view: AppView;
     counts?: Partial<Record<AppView, number>>;
     sentToday?: number;
+    collapsed: boolean;
+    onToggleCollapsed: () => void;
+    isDrawer: boolean;
+    isOpen: boolean;
+    onClose: () => void;
     onNavigate: (view: AppView) => void;
 }
 
-const CURRENT_YEAR = new Date().getFullYear();
-
-export const Sidebar = ({ view, counts = {}, sentToday = 0, onNavigate }: SidebarProps) => {
+export const Sidebar = ({
+    view,
+    counts = {},
+    sentToday = 0,
+    collapsed,
+    onToggleCollapsed,
+    isDrawer,
+    isOpen,
+    onClose,
+    onNavigate,
+}: SidebarProps) => {
     const { company, notifications } = useConfiguracoes().configuracoes;
-    const { name } = company;
     const { dailyLimit } = notifications;
     const usage = dailyLimit > 0 ? Math.min(100, Math.round((sentToday / dailyLimit) * 100)) : 0;
+    const iconOnly = collapsed && !isDrawer;
+    const asideRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!isDrawer || !isOpen) return;
+        asideRef.current?.querySelector<HTMLElement>('[aria-current="page"], button')?.focus();
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [isDrawer, isOpen, onClose]);
+
+    const renderItem = (id: AppView) => {
+        const { label, icon: Icon } = PAGINAS[id];
+        const count = counts[id];
+        return (
+            <li key={id}>
+                <NavButton
+                    type="button"
+                    $active={view === id}
+                    $iconOnly={iconOnly}
+                    aria-current={view === id ? 'page' : undefined}
+                    aria-label={count ? `${label}, ${count} pendentes` : label}
+                    data-tooltip={iconOnly ? label : undefined}
+                    onClick={() => onNavigate(id)}
+                >
+                    <Icon size={20} aria-hidden="true" />
+                    <span>{label}</span>
+                    {Boolean(count) && (
+                        <Count $active={view === id} $iconOnly={iconOnly} aria-hidden="true">
+                            {count}
+                        </Count>
+                    )}
+                </NavButton>
+            </li>
+        );
+    };
+
+    if (isDrawer && !isOpen) return null;
 
     return (
-        <Aside>
-            <Brand>
-                <Mark aria-hidden="true">R</Mark>
-                Reconecta
-            </Brand>
-            <Tagline
-                type="button"
-                data-padrao={isEmpresaPadrao(company)}
-                title="Trocar o nome da empresa"
-                aria-label={`Empresa: ${name}. Trocar o nome da empresa`}
-                onClick={() => onNavigate('configuracoes')}
+        <>
+            {isDrawer && <Backdrop onClick={onClose} aria-hidden="true" />}
+            <Aside
+                ref={asideRef}
+                $iconOnly={iconOnly}
+                $drawer={isDrawer}
+                aria-label="Menu"
+                {...(isDrawer && { role: 'dialog', 'aria-modal': true })}
             >
-                <span>{name}</span>
-                <Pencil size={13} aria-hidden="true" />
-            </Tagline>
-
-            <Section>Menu</Section>
-            <nav aria-label="Menu principal">
-                <NavList>
-                    {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-                        <li key={id}>
-                            <NavButton
-                                $active={view === id}
-                                aria-current={view === id ? 'page' : undefined}
-                                aria-label={label}
-                                onClick={() => onNavigate(id)}
-                            >
-                                <Icon size={22} aria-hidden="true" />
-                                <span>{label}</span>
-                                {Boolean(counts[id]) && (
-                                    <Count $active={view === id} aria-label={`${counts[id]} pendentes`}>
-                                        {counts[id]}
-                                    </Count>
-                                )}
-                            </NavButton>
-                        </li>
-                    ))}
-                </NavList>
-            </nav>
-
-            <Footer>
-                {dailyLimit > 0 && (
-                    <Meter $warning={usage >= 80}>
-                        <div>
-                            <span>Mensagens hoje</span>
-                            <strong>
-                                {sentToday} / {dailyLimit}
-                            </strong>
-                        </div>
-                        <progress
-                            max={dailyLimit}
-                            value={Math.min(sentToday, dailyLimit)}
-                            aria-label="Mensagens de WhatsApp enviadas hoje"
+                <Head $iconOnly={iconOnly}>
+                    <Brand>
+                        <Mark aria-hidden="true">R</Mark>
+                        {!iconOnly && 'Reconecta'}
+                    </Brand>
+                    {isDrawer && (
+                        <CloseButton type="button" onClick={onClose} aria-label="Fechar menu">
+                            <X size={20} aria-hidden="true" />
+                        </CloseButton>
+                    )}
+                    {!iconOnly && (
+                        <Tagline
+                            type="button"
+                            data-padrao={isEmpresaPadrao(company)}
+                            title="Trocar o nome da empresa"
+                            aria-label={`Empresa: ${company.name}. Trocar o nome da empresa`}
+                            onClick={() => onNavigate('configuracoes')}
                         >
-                            {usage}%
-                        </progress>
-                    </Meter>
-                )}
-                <small>Reconecta © {CURRENT_YEAR}</small>
-            </Footer>
-        </Aside>
+                            <span>{company.name}</span>
+                            <Pencil size={13} aria-hidden="true" />
+                        </Tagline>
+                    )}
+                </Head>
+
+                <Content $iconOnly={iconOnly}>
+                    <nav aria-label="Menu principal">
+                        {MENU.map(({ label, items }) => (
+                            <Group key={label} $iconOnly={iconOnly}>
+                                <h2>{label}</h2>
+                                <NavList>{items.map(renderItem)}</NavList>
+                            </Group>
+                        ))}
+                    </nav>
+                </Content>
+
+                <Footer $iconOnly={iconOnly}>
+                    {dailyLimit > 0 &&
+                        (iconOnly ? (
+                            <Meter
+                                $warning={usage >= 80}
+                                $iconOnly
+                                data-tooltip={`Mensagens hoje: ${sentToday} de ${dailyLimit}`}
+                                tabIndex={0}
+                            >
+                                <strong>{sentToday}</strong>
+                                <progress
+                                    max={dailyLimit}
+                                    value={Math.min(sentToday, dailyLimit)}
+                                    aria-label="Mensagens de WhatsApp enviadas hoje"
+                                />
+                            </Meter>
+                        ) : (
+                            <Meter $warning={usage >= 80}>
+                                <div>
+                                    <span>Mensagens hoje</span>
+                                    <strong>
+                                        {sentToday} / {dailyLimit}
+                                    </strong>
+                                </div>
+                                <progress
+                                    max={dailyLimit}
+                                    value={Math.min(sentToday, dailyLimit)}
+                                    aria-label="Mensagens de WhatsApp enviadas hoje"
+                                >
+                                    {usage}%
+                                </progress>
+                            </Meter>
+                        ))}
+                    <NavList>{MENU_RODAPE.map(renderItem)}</NavList>
+                    {!isDrawer && (
+                        <Collapse
+                            type="button"
+                            $iconOnly={iconOnly}
+                            onClick={onToggleCollapsed}
+                            aria-label={collapsed ? 'Abrir o menu' : 'Recolher o menu'}
+                            aria-expanded={!collapsed}
+                            data-tooltip={iconOnly ? 'Abrir o menu' : undefined}
+                        >
+                            {collapsed ? (
+                                <PanelLeftOpen size={18} aria-hidden="true" />
+                            ) : (
+                                <PanelLeftClose size={18} aria-hidden="true" />
+                            )}
+                            {!iconOnly && <span>Recolher menu</span>}
+                        </Collapse>
+                    )}
+                </Footer>
+            </Aside>
+        </>
     );
 };

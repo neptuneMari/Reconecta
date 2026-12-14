@@ -13,6 +13,8 @@ interface EtapaWhatsAppProps {
     phone: string;
     message: string;
     isFollowUp?: boolean;
+    /** O número já teve o WhatsApp confirmado num contato anterior: não precisa conferir de novo. */
+    isVerified?: boolean;
     textInWhatsApp: TextInWhatsApp;
     warnings?: string[];
     sentToday?: number;
@@ -33,6 +35,7 @@ export const EtapaWhatsApp = ({
     phone,
     message,
     isFollowUp = false,
+    isVerified = false,
     textInWhatsApp,
     warnings = [],
     sentToday = 0,
@@ -61,13 +64,21 @@ export const EtapaWhatsApp = ({
 
     return (
         <PainelFluxo
-            title="Tem WhatsApp?"
+            title={isVerified ? 'Mensagem no WhatsApp' : 'Tem WhatsApp?'}
             description={
-                <>
-                    Abrimos a conversa com <strong>{name}</strong>{' '}
-                    <NoWrap>({formatNormalizedPhone(phone)})</NoWrap>, ainda sem texto, só para conferir o
-                    número.
-                </>
+                isVerified ? (
+                    <>
+                        O WhatsApp de <strong>{name}</strong>{' '}
+                        <NoWrap>({formatNormalizedPhone(phone)})</NoWrap> já foi confirmado no contato
+                        anterior. É só escolher a mensagem.
+                    </>
+                ) : (
+                    <>
+                        Abrimos a conversa com <strong>{name}</strong>{' '}
+                        <NoWrap>({formatNormalizedPhone(phone)})</NoWrap>, ainda sem texto, só para conferir o
+                        número.
+                    </>
+                )
             }
         >
             {warnings.map((warning) => (
@@ -85,12 +96,14 @@ export const EtapaWhatsApp = ({
                 </Notice>
             )}
 
-            <Notice>
-                <p>
-                    <strong>A conversa abriu?</strong> Escolha a mensagem e use no WhatsApp.{' '}
-                    <strong>Apareceu “número inválido”?</strong> Clique em “Não tem WhatsApp”.
-                </p>
-            </Notice>
+            {!isVerified && (
+                <Notice>
+                    <p>
+                        <strong>A conversa abriu?</strong> Escolha a mensagem e use no WhatsApp.{' '}
+                        <strong>Apareceu “número inválido”?</strong> Clique em “Não tem WhatsApp”.
+                    </p>
+                </Notice>
+            )}
 
             <SectionLabel>Escolha a mensagem</SectionLabel>
             <Chat>

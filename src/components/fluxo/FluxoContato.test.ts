@@ -27,12 +27,14 @@ type OnAttempt = (attempt: TentativaContato, previous?: Cliente) => void;
 interface FlowOptions {
     prefill?: FlowPrefill | null;
     findByPhone?: (phone: string) => Cliente | undefined;
+    findByEmail?: (email: string) => Cliente | undefined;
     isEmailOptedOut?: (email: string) => boolean;
 }
 
 const mountFlow = ({
     prefill = { name: 'Ana Lima' },
     findByPhone = () => undefined,
+    findByEmail,
     isEmailOptedOut,
 }: FlowOptions = {}) => {
     const onAttempt = vi.fn<OnAttempt>();
@@ -46,6 +48,7 @@ const mountFlow = ({
                 createElement(FluxoContato, {
                     prefill: prefill ?? undefined,
                     findByPhone,
+                    findByEmail,
                     isOptedOut: () => false,
                     isEmailOptedOut,
                     onAttempt,
@@ -151,7 +154,7 @@ describe('FluxoContato: etapa 3, WhatsApp', () => {
         startWhatsApp();
         const first = bubbleText();
 
-        fireEvent.click(button(/Gerar outra versão/));
+        // Uma vez só: duas trocas seguidas podem sortear de volta o primeiro texto.
         fireEvent.click(button(/Gerar outra versão/));
 
         expect(bubbleText()).not.toBe(first);
@@ -198,6 +201,58 @@ describe('FluxoContato: etapa 3, WhatsApp', () => {
         pressEnter();
 
         expect(onAttempt.mock.calls[0][1]).toBe(existing);
+    });
+});
+
+describe('FluxoContato: cliente que já recebeu mensagem pelo WhatsApp', () => {
+    const contatado = makeCliente({
+        phone: PHONE,
+        status: 'WhatsApp enviado',
+        hasWhatsApp: true,
+        history: [{ id: 'e1', date: '2026-12-01T10:00:00.000Z', type: 'whatsapp', description: 'Proposta' }],
+    });
+    const findByPhone = (phone: string) => (phone === PHONE ? contatado : undefined);
+
+    it('fala em novo contato, não em cadastro', () => {
+        mountFlow({ prefill: { name: 'Ana Lima', phone: PHONE }, findByPhone });
+
+        expect(screen.getByRole('heading', { name: 'Novo contato com Ana Lima' })).toBeTruthy();
+        expect(screen.getByText('Por onde você quer falar com o cliente?')).toBeTruthy();
+    });
+
+    it('não abre a conversa vazia para conferir o número de novo', () => {
+        mountFlow({ prefill: { name: 'Ana Lima', phone: PHONE }, findByPhone });
+        fireEvent.click(button(/Continuar no WhatsApp/));
+
+        expect(open).not.toHaveBeenCalled();
+        expect(screen.queryByText('Tem WhatsApp?')).toBeNull();
+        expect(screen.getByText('Mensagem no WhatsApp')).toBeTruthy();
+
+        pressEnter();
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open).toHaveBeenCalledWith(PHONE, bubbleText(), expect.anything());
+    });
+
+    it('por e-mail: usa o e-mail de retorno e não apaga o WhatsApp confirmado', () => {
+        const comEmail = { ...contatado, email: 'ana@email.com' };
+        const onAttempt = mountFlow({
+            prefill: { name: 'Ana Lima', phone: PHONE, email: 'ana@email.com', preferredChannel: 'E-mail' },
+            findByPhone: (phone) => (phone === PHONE ? comEmail : undefined),
+            findByEmail: (email) => (email === 'ana@email.com' ? comEmail : undefined),
+        });
+        fireEvent.click(button(/Continuar para o e-mail/));
+
+        expect(screen.getByLabelText('Prévia do e-mail').textContent).toContain(
+            'Conseguiu ver nossa proposta?',
+        );
+
+        fireEvent.click(button(/Abrir e-mail com a proposta/));
+        fireEvent.click(button(/E-mail enviado/));
+
+        expect(onAttempt).toHaveBeenCalledWith(
+            expect.objectContaining({ hasWhatsApp: true, proposalTemplateName: 'E-mail de retorno' }),
+            comEmail,
+        );
     });
 });
 
@@ -314,7 +369,7 @@ describe('FluxoContato: só e-mail', () => {
 });
 
 describe('FluxoContato: cliente vindo da fila ou do detalhe', () => {
-    it('com nome e contato já preenchidos, começa na etapa 2 com a opção certa marcada', () => {
+    it('começa na etapa 2 quando já tem nome e contato', () => {
         mountFlow({ prefill: { name: 'Ana Lima', phone: PHONE, email: 'ana@email.com' } });
 
         expect(currentStep()).toContain('Contato');

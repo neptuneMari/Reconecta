@@ -4,6 +4,7 @@ import type { EscolhaContato } from '../../../hooks/useFluxoContato';
 import type { ModoContato, Cliente } from '../../../types/cliente';
 import { formatDateTime } from '../../../utils/format';
 import { isValidEmail } from '../../../utils/links';
+import { isWhatsAppConfirmado } from '../../../utils/retornos';
 import { formatPhoneMask, normalizeBrazilianPhone } from '../../../utils/telefone';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
@@ -14,6 +15,8 @@ import { PainelFluxo } from './PainelFluxo';
 
 interface EtapaContatoProps {
     name: string;
+    /** O cliente já está na lista: é um novo contato, não um cadastro. */
+    isRecontato?: boolean;
     initial: EscolhaContato;
     findByPhone: (phone: string) => Cliente | undefined;
     isOptedOut: (phone: string) => boolean;
@@ -74,6 +77,7 @@ const toMask = (phone: string) => (phone ? formatPhoneMask(phone.slice(2)) : '')
 
 export const EtapaContato = ({
     name,
+    isRecontato = false,
     initial,
     findByPhone,
     isOptedOut,
@@ -127,10 +131,22 @@ export const EtapaContato = ({
     };
 
     const isEmailOnly = mode === 'email';
+    const whatsappConfirmado = isWhatsAppConfirmado(findByPhone(normalizeBrazilianPhone(phone) ?? ''));
+    const whatsappLabel = duplicate
+        ? whatsappConfirmado
+            ? 'Continuar mesmo assim'
+            : 'Verificar mesmo assim'
+        : whatsappConfirmado
+          ? 'Continuar no WhatsApp'
+          : 'Verificar no WhatsApp';
 
     return (
         <PainelFluxo
-            title="Como você quer cadastrar o contato?"
+            title={
+                isRecontato
+                    ? 'Por onde você quer falar com o cliente?'
+                    : 'Como você quer cadastrar o contato?'
+            }
             description={
                 <>
                     Cliente: <strong>{name}</strong>
@@ -225,7 +241,7 @@ export const EtapaContato = ({
                             {formatDateTime(duplicate.updatedAt)} ({duplicate.name} · {duplicate.status}). O
                             novo contato entra no histórico dele.
                         </p>
-                        <p>Clique de novo no botão se quiser verificar mesmo assim.</p>
+                        <p>Clique de novo no botão se quiser continuar mesmo assim.</p>
                     </Notice>
                 )}
 
@@ -242,7 +258,7 @@ export const EtapaContato = ({
                     ) : (
                         <Button type="submit" $variant="whatsapp" $size="lg" disabled={isBlocked}>
                             <MessageCircle size={20} aria-hidden="true" />
-                            {duplicate ? 'Verificar mesmo assim' : 'Verificar no WhatsApp'}
+                            {whatsappLabel}
                         </Button>
                     )}
                 </ButtonRow>

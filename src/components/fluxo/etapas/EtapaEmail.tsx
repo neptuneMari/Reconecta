@@ -10,6 +10,7 @@ import {
     openEmailCompose,
     renderProposta,
 } from '../../../utils/links';
+import type { ModeloProposta } from '../../../types/configuracoes';
 import { FieldGroup, NativeSelect, Preview } from '../../configuracoes/formStyles';
 import { Button, ButtonRow } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
@@ -20,10 +21,15 @@ import { SeletorMotivoFalha } from './SeletorMotivoFalha';
 
 type CopyState = 'in-link' | 'copied' | 'failed';
 
+/** Id do e-mail de retorno na lista de modelos (não é uma proposta salva). */
+const EMAIL_RETORNO_ID = '__retorno__';
+
 interface EtapaEmailProps {
     name: string;
     initialEmail?: string;
     isEmailOnly?: boolean;
+    /** O cliente já recebeu a proposta: começa com o e-mail de retorno, mais curto. */
+    isFollowUp?: boolean;
     isOptedOut?: (email: string) => boolean;
     onSent: (email: string, proposalName: string) => void;
     onSkip: (reason: MotivoFalha) => void;
@@ -34,6 +40,7 @@ export const EtapaEmail = ({
     name,
     initialEmail,
     isEmailOnly = false,
+    isFollowUp = false,
     isOptedOut,
     onSent,
     onSkip,
@@ -41,7 +48,7 @@ export const EtapaEmail = ({
 }: EtapaEmailProps) => {
     const { configuracoes, activeProposal } = useConfiguracoes();
     const [email, setEmail] = useState(initialEmail ?? '');
-    const [proposalId, setProposalId] = useState(activeProposal.id);
+    const [proposalId, setProposalId] = useState(isFollowUp ? EMAIL_RETORNO_ID : activeProposal.id);
     const [error, setError] = useState<string>();
     const [isOpened, setIsOpened] = useState(false);
     const [isSkipping, setIsSkipping] = useState(false);
@@ -49,10 +56,18 @@ export const EtapaEmail = ({
     const [isBlocked, setIsBlocked] = useState(false);
     const [copyState, setCopyState] = useState<CopyState>('in-link');
 
-    const getContent = () => {
-        const proposal = configuracoes.proposals.find(({ id }) => id === proposalId) ?? activeProposal;
-        return renderProposta(proposal, configuracoes.company, name);
-    };
+    const modelos: ModeloProposta[] = isFollowUp
+        ? [
+              {
+                  id: EMAIL_RETORNO_ID,
+                  name: 'E-mail de retorno (mais curto)',
+                  ...configuracoes.followUpEmail,
+              },
+              ...configuracoes.proposals,
+          ]
+        : configuracoes.proposals;
+    const getModelo = () => modelos.find(({ id }) => id === proposalId) ?? activeProposal;
+    const getContent = () => renderProposta(getModelo(), configuracoes.company, name);
 
     const preview = getContent();
 
@@ -124,9 +139,19 @@ export const EtapaEmail = ({
                     }}
                 />
 
-                {configuracoes.proposals.length > 1 && (
+                {isFollowUp && (
+                    <Notice $tone="warning">
+                        <p>
+                            <strong>E-mail de retorno:</strong> {name} já recebeu a proposta e ainda não
+                            respondeu, por isso o e-mail é mais curto. Se preferir, escolha a proposta
+                            completa abaixo.
+                        </p>
+                    </Notice>
+                )}
+
+                {modelos.length > 1 && (
                     <FieldGroup style={{ marginTop: 16 }}>
-                        <label htmlFor="proposal-select">Modelo de proposta</label>
+                        <label htmlFor="proposal-select">Modelo de e-mail</label>
                         <NativeSelect
                             id="proposal-select"
                             value={proposalId}
@@ -135,7 +160,7 @@ export const EtapaEmail = ({
                                 setIsOpened(false);
                             }}
                         >
-                            {configuracoes.proposals.map(({ id, name: proposalName }) => (
+                            {modelos.map(({ id, name: proposalName }) => (
                                 <option key={id} value={id}>
                                     {proposalName}
                                 </option>
@@ -220,12 +245,14 @@ export const EtapaEmail = ({
                                     </Button>
                                     <Button
                                         $size="lg"
-                                        onClick={() => {
-                                            const proposal =
-                                                configuracoes.proposals.find(({ id }) => id === proposalId) ??
-                                                activeProposal;
-                                            onSent(email.trim(), proposal.name);
-                                        }}
+                                        onClick={() =>
+                                            onSent(
+                                                email.trim(),
+                                                proposalId === EMAIL_RETORNO_ID
+                                                    ? 'E-mail de retorno'
+                                                    : getModelo().name,
+                                            )
+                                        }
                                     >
                                         <Check size={20} aria-hidden="true" />
                                         E-mail enviado

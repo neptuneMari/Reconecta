@@ -6,7 +6,7 @@ import { useFluxoContato, type EscolhaContato, type FlowPrefill } from '../../ho
 import type { TentativaContato, Cliente, FlowStep } from '../../types/cliente';
 import { openWhatsApp } from '../../utils/links';
 import { generateMensagemRetorno, generateMensagemWhatsApp } from '../../utils/mensagens';
-import { hasProposta } from '../../utils/retornos';
+import { hasProposta, isWhatsAppConfirmado } from '../../utils/retornos';
 import { getAvisosEnvio } from '../../utils/envio';
 import { IconTile } from '../ui/Card';
 import { Stepper } from '../ui/Stepper';
@@ -76,8 +76,20 @@ export const FluxoContato = ({
     const { step, name, mode, phone, email, message } = state;
     const [openedMessage, setOpenedMessage] = useState('');
     const lastMessageRef = useRef<string>(undefined);
+    // O fluxo foi aberto para um cliente que já está na lista (pela ficha ou pela fila).
+    const [isRecontato] = useState(() =>
+        Boolean(
+            (prefill?.phone && findByPhone(prefill.phone)) ||
+            (prefill?.email && findByEmail?.(prefill.email)),
+        ),
+    );
+
+    /** Enviar por e-mail não diz nada sobre o WhatsApp: mantém o que já se sabia do cliente. */
+    const hasWhatsAppAposEmail = (sentTo: string): boolean =>
+        phone ? false : Boolean(findByEmail?.(sentTo)?.hasWhatsApp);
 
     const isFollowUpFor = (targetPhone: string) => hasProposta(findByPhone(targetPhone));
+    const temWhatsAppConfirmado = (targetPhone: string) => isWhatsAppConfirmado(findByPhone(targetPhone));
 
     const createMessage = (targetPhone: string): string => {
         const followUp = isFollowUpFor(targetPhone)
@@ -111,7 +123,8 @@ export const FluxoContato = ({
             return;
         }
 
-        openInWhatsApp(choice.phone, '');
+        // Só abre a conversa vazia para conferir o número quando o WhatsApp ainda não foi confirmado.
+        if (!temWhatsAppConfirmado(choice.phone)) openInWhatsApp(choice.phone, '');
         dispatch({ type: 'START_WHATSAPP', ...choice, message: createMessage(choice.phone) });
     };
 
@@ -148,6 +161,7 @@ export const FluxoContato = ({
         contact: () => (
             <EtapaContato
                 name={name}
+                isRecontato={isRecontato}
                 initial={{ mode, phone, email }}
                 findByPhone={findByPhone}
                 isOptedOut={isOptedOut}
@@ -162,6 +176,7 @@ export const FluxoContato = ({
                 phone={phone}
                 message={message}
                 isFollowUp={isFollowUpFor(phone) && configuracoes.followUpMessages.length > 0}
+                isVerified={temWhatsAppConfirmado(phone)}
                 textInWhatsApp={textInWhatsApp}
                 warnings={getAvisosEnvio(sentToday, configuracoes.notifications)}
                 sentToday={sentToday}
@@ -193,11 +208,14 @@ export const FluxoContato = ({
             <EtapaEmail
                 name={name}
                 isEmailOnly={!phone}
+                isFollowUp={hasProposta(
+                    phone ? findByPhone(phone) : email ? findByEmail?.(email) : undefined,
+                )}
                 initialEmail={email || (phone ? findByPhone(phone)?.email : undefined)}
                 isOptedOut={isEmailOptedOut}
                 onSent={(sentTo, proposalTemplateName) =>
                     save({
-                        hasWhatsApp: false,
+                        hasWhatsApp: hasWhatsAppAposEmail(sentTo),
                         email: sentTo,
                         channel: 'E-mail',
                         status: 'E-mail enviado',
@@ -207,7 +225,7 @@ export const FluxoContato = ({
                 }
                 onSkip={(reason) =>
                     save({
-                        hasWhatsApp: false,
+                        hasWhatsApp: hasWhatsAppAposEmail(email),
                         channel: 'Nenhum',
                         status: reason === OPT_OUT_REASON ? 'Não deseja contato' : 'Sem contato',
                         failureReason: reason,
@@ -226,7 +244,9 @@ export const FluxoContato = ({
                         <UserPlus size={22} aria-hidden="true" />
                     </IconTile>
                     <div>
-                        <h2 id="flow-title">Cadastrar cliente</h2>
+                        <h2 id="flow-title">
+                            {isRecontato ? `Novo contato com ${name}` : 'Cadastrar cliente'}
+                        </h2>
                         <p>Recontato pelo WhatsApp ou por e-mail</p>
                     </div>
                 </Heading>

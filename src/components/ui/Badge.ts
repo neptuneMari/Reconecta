@@ -11,6 +11,8 @@ export const StatusBadge = styled.span<{ $status: StatusContato }>`
     font-weight: 700;
     line-height: 1.4;
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
     background: ${({ theme, $status }) => theme.status[$status]?.background ?? theme.colors.background};
     color: ${({ theme, $status }) => theme.status[$status]?.text ?? theme.colors.muted};
 

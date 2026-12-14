@@ -40,13 +40,7 @@ export const IconTile = styled.span<{ $tone?: 'red' | 'green' | 'dark' | 'soft' 
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme, $tone = 'soft' }) =>
-        ({
-            red: theme.colors.primary,
-            green: theme.colors.excel,
-            dark: theme.colors.ink,
-            soft: theme.colors.primarySoft,
-        })[$tone]};
-    color: ${({ theme, $tone = 'soft' }) => ($tone === 'soft' ? theme.colors.primary : theme.colors.inverse)};
+    border-radius: ${({ theme }) => theme.radius.md};
+    background: ${({ theme, $tone }) => ($tone === 'green' ? theme.colors.excel : theme.colors.background)};
+    color: ${({ theme, $tone }) => ($tone === 'green' ? theme.colors.inverse : theme.colors.text)};
 `;

@@ -28,7 +28,6 @@ interface SugestaoEmailProps {
     onApply: (email: string) => void;
 }
 
-/** Aviso "Você quis dizer …?" para e-mails com provável erro de digitação no domínio. */
 export const SugestaoEmail = ({ email, onApply }: SugestaoEmailProps) => {
     const sugestao = sugerirEmail(email);
     if (!sugestao) return null;

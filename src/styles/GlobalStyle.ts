@@ -17,6 +17,7 @@ export const GlobalStyle = createGlobalStyle`
         color: ${({ theme }) => theme.colors.text};
         background: ${({ theme }) => theme.colors.background};
         -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
     }
 
     button, input {

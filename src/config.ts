@@ -90,7 +90,11 @@ Atendimento e Relacionamento | {razaoSocial}
         spreadsheetEnabled: true,
         dailyLimit: 40,
         businessHoursEnabled: true,
+        reminderMinutes: 15,
+        newContactsEnabled: true,
+        responsesEnabled: true,
     },
+    perfil: { cargo: '', email: '', telefone: '' },
 };
 
 export const OPT_OUT_REASON = 'Cliente pediu para não ser contatado';

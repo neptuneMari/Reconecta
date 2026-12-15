@@ -15,7 +15,6 @@ export const PainelLateral = ({ label, onClose, children }: PainelLateralProps) 
         const anterior = document.activeElement as HTMLElement | null;
         painelRef.current?.focus();
         const handleKey = (event: KeyboardEvent) => {
-            // Com uma janela aberta por cima (ex.: agendar retorno), o Esc fecha só ela.
             const janelas = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
             if (event.key === 'Escape' && janelas.length <= 1) onClose();
         };

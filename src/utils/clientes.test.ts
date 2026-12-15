@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { makeCliente } from '../test/factories';
-import type { TentativaContato } from '../types/cliente';
-import { applyTentativa, applyImportacao, getFilaPendentes, normalizeClientes } from './clientes';
+import type { EventoCliente, TentativaContato } from '../types/cliente';
+import {
+    applyImportacao,
+    applyTentativa,
+    getFilaPendentes,
+    normalizeClientes,
+    statusAoDesbloquear,
+} from './clientes';
 
 const attempt = (overrides: Partial<TentativaContato> = {}): TentativaContato => ({
     name: 'Ana Lima',
@@ -257,5 +263,30 @@ describe('cliente só com e-mail', () => {
 
         expect(clientes).toHaveLength(1);
         expect(clientes[0].phone).toBeUndefined();
+    });
+});
+
+describe('desbloquear cliente', () => {
+    const evento = (type: EventoCliente['type'], date: string): EventoCliente => ({
+        id: `${type}-${date}`,
+        type,
+        date,
+        description: type,
+    });
+
+    it('volta ao status do último envio do histórico', () => {
+        const cliente = makeCliente({
+            history: [
+                evento('email', '2026-01-01T10:00:00.000Z'),
+                evento('whatsapp', '2026-02-01T10:00:00.000Z'),
+                evento('bloqueio', '2026-03-01T10:00:00.000Z'),
+            ],
+        });
+        expect(statusAoDesbloquear(cliente)).toBe('WhatsApp enviado');
+    });
+
+    it('sem envio registrado, volta a Pendente', () => {
+        const cliente = makeCliente({ history: [evento('bloqueio', '2026-03-01T10:00:00.000Z')] });
+        expect(statusAoDesbloquear(cliente)).toBe('Pendente');
     });
 });

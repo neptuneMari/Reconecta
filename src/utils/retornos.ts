@@ -12,7 +12,6 @@ const getLastResponseDate = ({ history }: Cliente): string | undefined =>
 export const hasProposta = (cliente?: Cliente): boolean =>
     Boolean(cliente?.history.some(({ type }) => PROPOSAL_EVENTS.includes(type)));
 
-/** O número já recebeu mensagem pelo WhatsApp, então não precisa conferir de novo se ele tem WhatsApp. */
 export const isWhatsAppConfirmado = (cliente?: Cliente): boolean =>
     Boolean(cliente?.hasWhatsApp && cliente.history.some(({ type }) => type === 'whatsapp'));
 
@@ -40,7 +39,6 @@ export const getRetornos = (clientes: Cliente[], rules: RegrasRetorno, now: Date
             return false;
         if (isLimiteRetornosAtingido(cliente, rules)) return false;
         if (cliente.nextFollowUpAt) return Date.parse(cliente.nextFollowUpAt) <= now.getTime();
-        // Quem pediu contato depois sem data marcada volta após o mesmo prazo, contado do pedido.
         const since =
             cliente.response === CONTATO_DEPOIS ? getLastResponseDate(cliente) : getLastProposalDate(cliente);
         return !!since && Date.parse(since) <= limit;

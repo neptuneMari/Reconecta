@@ -8,14 +8,18 @@ import {
     diasDaSemana,
     distribuirBlocos,
     faixaDeHoras,
-    FILTRO_VAZIO,
     filtrarFeitos,
     filtrarTarefas,
+    FILTRO_VAZIO,
     getFeitos,
+    getHistoricoAgendamentos,
     getPrevistos,
     getTarefas,
+    historicoNoPeriodo,
     moverMes,
     resumirDia,
+    situacaoDaTarefa,
+    tarefasNoPeriodo,
     tomDaTarefa,
 } from './planner';
 
@@ -80,16 +84,17 @@ describe('getFeitos', () => {
 });
 
 describe('navegação', () => {
-    it('semana de domingo a sábado e troca de mês', () => {
+    it('semana de segunda a domingo e troca de mês', () => {
         expect(diasDaSemana('2026-12-16')).toEqual([
-            '2026-12-13',
             '2026-12-14',
             '2026-12-15',
             '2026-12-16',
             '2026-12-17',
             '2026-12-18',
             '2026-12-19',
+            '2026-12-20',
         ]);
+        expect(diasDaSemana('2026-12-20')[0]).toBe('2026-12-14');
         expect(moverMes('2026-12-31', 1)).toBe('2027-01-01');
     });
 });
@@ -200,5 +205,49 @@ describe('comoContatar', () => {
 
         const zap = comoContatar(makeCliente({ followUpChannel: 'whatsapp' }));
         expect(zap).toMatchObject({ kind: 'fluxo', cliente: { preferredChannel: 'WhatsApp' } });
+    });
+});
+
+describe('situação e período dos agendamentos', () => {
+    const marcado = makeCliente({
+        id: 'a',
+        ...camposDoAgendamento({ date: '2026-12-14', time: '14:00', channel: 'whatsapp' }),
+        followUpConfirmado: true,
+    });
+
+    it('situação mostra se o cliente confirmou', () => {
+        expect(
+            situacaoDaTarefa({ cliente: marcado, tipo: 'agendado', dia: '2026-12-14' }, '2026-12-14'),
+        ).toBe('Confirmado');
+        const semConfirmar = { ...marcado, followUpConfirmado: undefined };
+        expect(
+            situacaoDaTarefa({ cliente: semConfirmar, tipo: 'agendado', dia: '2026-12-15' }, '2026-12-14'),
+        ).toBe('A confirmar');
+        expect(
+            situacaoDaTarefa({ cliente: marcado, tipo: 'agendado', dia: '2026-12-10' }, '2026-12-14'),
+        ).toBe('Atrasado');
+    });
+
+    it('período da lista: atrasados sempre entram; histórico olha para trás', () => {
+        const tarefas = ['2026-12-10', '2026-12-18', '2027-01-30'].map((dia) => ({
+            cliente: marcado,
+            tipo: 'agendado' as const,
+            dia,
+        }));
+        expect(tarefasNoPeriodo(tarefas, 7, '2026-12-14').map(({ dia }) => dia)).toEqual([
+            '2026-12-10',
+            '2026-12-18',
+        ]);
+        const comHistorico = makeCliente({
+            agendamentosAnteriores: [
+                { id: '1', date: '2026-12-01', situacao: 'concluido', encerradoEm: '2026-12-01T10:00:00Z' },
+                { id: '2', date: '2026-12-12', situacao: 'cancelado', encerradoEm: '2026-12-11T10:00:00Z' },
+            ],
+        });
+        const historico = getHistoricoAgendamentos([comHistorico]);
+        expect(historico.map(({ registro }) => registro.id)).toEqual(['2', '1']);
+        expect(historicoNoPeriodo(historico, 7, '2026-12-14').map(({ registro }) => registro.id)).toEqual([
+            '2',
+        ]);
     });
 });

@@ -1,6 +1,7 @@
 import type { RespostaCliente, TipoEvento, Cliente } from '../types/cliente';
 import { RESPOSTAS_CLIENTE, clienteRespondeu, isRespostaDoCliente } from '../types/cliente';
 import { PROPOSAL_EVENTS } from './retornos';
+import { twoDigits } from './format';
 
 export interface DateRange {
     start: Date;
@@ -56,7 +57,7 @@ export const parseInputDate = (value: string, endOfTheDay = false): Date => {
 };
 
 export const toInputDate = (date: Date): string =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 
 const inRange = (iso: string, { start, end }: DateRange): boolean => {
     const time = new Date(iso).getTime();
@@ -116,6 +117,11 @@ export interface ResumoRelatorio {
     responseRate: number;
     byChannel: { whatsapp: number; email: number; noContact: number; optOut: number };
     byResponse: Record<RespostaCliente, number>;
+    contatosRealizados: number;
+    ligacoes: number;
+    interessados: number;
+    naoInteressados: number;
+    tempoMedioResposta?: number;
 }
 
 const percent = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
@@ -235,13 +241,31 @@ export const buildResumo = (clientes: Cliente[], range: DateRange): ResumoRelato
     let novosClientes = 0;
     let proposalsSent = 0;
     let clientesComProposta = 0;
+    let contatosRealizados = 0;
+    let ligacoes = 0;
+    const esperas: number[] = [];
 
     clientes.forEach((cliente) => {
+        let ultimaMensagem: number | undefined;
+        [...cliente.history]
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .forEach((evento) => {
+                const time = Date.parse(evento.date);
+                if (PROPOSAL_EVENTS.includes(evento.type)) ultimaMensagem = time;
+                else if (isRespostaDoCliente(evento) && ultimaMensagem !== undefined) {
+                    if (inRange(evento.date, range)) esperas.push(time - ultimaMensagem);
+                    ultimaMensagem = undefined;
+                }
+            });
+
         const events = cliente.history.filter(({ date }) => inRange(date, range));
+        const calls = events.filter(({ type }) => type === 'ligacao').length;
+        ligacoes += calls;
         const proposals = events.filter(({ type }) => PROPOSAL_EVENTS.includes(type));
 
         novosClientes += events.filter(({ type }) => NEW_CLIENT_EVENTS.includes(type)).length;
         proposalsSent += proposals.length;
+        contatosRealizados += proposals.length + calls;
 
         if (events.some(({ type }) => type === 'sem-contato')) byChannel.noContact += 1;
         if (events.some(({ type }) => type === 'bloqueio')) byChannel.optOut += 1;
@@ -266,6 +290,13 @@ export const buildResumo = (clientes: Cliente[], range: DateRange): ResumoRelato
         responseRate: percent(responded, clientesComProposta),
         byChannel,
         byResponse,
+        contatosRealizados,
+        ligacoes,
+        interessados: byResponse.Interessado + byResponse['Encaminhado ao especialista'],
+        naoInteressados: byResponse['Não interessado'],
+        tempoMedioResposta: esperas.length
+            ? esperas.reduce((soma, valor) => soma + valor, 0) / esperas.length
+            : undefined,
     };
 };
 
@@ -324,3 +355,69 @@ export const describePeriod = (period: PeriodoRelatorio, { start, end }: DateRan
     period === 'personalizado'
         ? `${start.toLocaleDateString('pt-BR')} a ${end.toLocaleDateString('pt-BR')}`
         : PERIOD_LABELS[period].toLowerCase();
+
+export interface LinhaComparacao {
+    label: string;
+    atual: string;
+    anterior: string;
+    variacao: string;
+    tom: 'melhor' | 'pior' | 'igual';
+}
+
+export const descreverEspera = (ms?: number): string => {
+    if (ms === undefined) return '—';
+    const horas = ms / (60 * 60 * 1000);
+    if (horas < 1) return `${Math.max(1, Math.round(ms / 60000))} min`;
+    if (horas < 24) return `${Math.round(horas)} h`;
+    const dias = Math.round(horas / 24);
+    return `${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+};
+
+const variacaoPercentual = (atual: number, anterior: number): string => {
+    if (anterior === 0) return atual === 0 ? '0%' : 'novo';
+    const valor = Math.round(((atual - anterior) / anterior) * 100);
+    return `${valor > 0 ? '+' : ''}${valor}%`;
+};
+
+const tomDe = (diferenca: number, maiorEhMelhor: boolean): LinhaComparacao['tom'] =>
+    diferenca === 0 ? 'igual' : diferenca > 0 === maiorEhMelhor ? 'melhor' : 'pior';
+
+export const compararResumos = (atual: ResumoRelatorio, anterior: ResumoRelatorio): LinhaComparacao[] => {
+    const contagem = (label: string, a: number, b: number, maiorEhMelhor = true): LinhaComparacao => ({
+        label,
+        atual: a.toLocaleString('pt-BR'),
+        anterior: b.toLocaleString('pt-BR'),
+        variacao: variacaoPercentual(a, b),
+        tom: tomDe(a - b, maiorEhMelhor),
+    });
+    const taxa = atual.responseRate - anterior.responseRate;
+    const espera =
+        atual.tempoMedioResposta !== undefined && anterior.tempoMedioResposta !== undefined
+            ? atual.tempoMedioResposta - anterior.tempoMedioResposta
+            : undefined;
+    return [
+        contagem('Clientes cadastrados', atual.novosClientes, anterior.novosClientes),
+        contagem('Contatos realizados', atual.contatosRealizados, anterior.contatosRealizados),
+        contagem('Ligações', atual.ligacoes, anterior.ligacoes),
+        contagem('Clientes que responderam', atual.responded, anterior.responded),
+        {
+            label: 'Taxa de resposta',
+            atual: `${atual.responseRate}%`,
+            anterior: `${anterior.responseRate}%`,
+            variacao: `${taxa > 0 ? '+' : ''}${taxa} p.p.`,
+            tom: tomDe(taxa, true),
+        },
+        contagem('Interessados', atual.interessados, anterior.interessados),
+        contagem('Não interessados', atual.naoInteressados, anterior.naoInteressados, false),
+        {
+            label: 'Tempo médio de resposta',
+            atual: descreverEspera(atual.tempoMedioResposta),
+            anterior: descreverEspera(anterior.tempoMedioResposta),
+            variacao:
+                espera === undefined || anterior.tempoMedioResposta === 0
+                    ? '—'
+                    : variacaoPercentual(atual.tempoMedioResposta!, anterior.tempoMedioResposta!),
+            tom: espera === undefined ? 'igual' : tomDe(espera, false),
+        },
+    ];
+};

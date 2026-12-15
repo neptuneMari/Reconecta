@@ -5,7 +5,7 @@ export const Header = styled.header`
     flex-wrap: wrap;
     align-items: center;
     gap: 14px 16px;
-    margin: 12px 0 24px;
+    margin: 20px 0 24px;
 
     > div:nth-child(2) {
         flex: 1;
@@ -14,16 +14,28 @@ export const Header = styled.header`
 
     h1 {
         margin: 0;
-        font-size: 1.5rem;
-        font-weight: 700;
-        line-height: 1.2;
-        letter-spacing: -0.02em;
+        font-size: 1.85rem;
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
     }
 
     p {
         margin: 4px 0 0;
         color: ${({ theme }) => theme.colors.muted};
-        font-size: ${({ theme }) => theme.fontSize.sm};
+        font-size: ${({ theme }) => theme.fontSize.md};
+    }
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+        margin: 12px 0 18px;
+
+        h1 {
+            font-size: 1.45rem;
+        }
+
+        p {
+            font-size: ${({ theme }) => theme.fontSize.sm};
+        }
     }
 `;
 
@@ -32,15 +44,16 @@ export const Tile = styled.span`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 42px;
-    height: 42px;
-    border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: ${({ theme }) => theme.radius.md};
-    background: ${({ theme }) => theme.colors.surface};
-    color: ${({ theme }) => theme.colors.text};
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: ${({ theme }) => theme.colors.primarySoft};
+    color: ${({ theme }) => theme.colors.primary};
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-        display: none;
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
     }
 `;
 

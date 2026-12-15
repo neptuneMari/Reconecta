@@ -35,3 +35,13 @@ export const Stack = styled.div`
     gap: 24px;
     min-width: 0;
 `;
+
+export const PeriodoImpresso = styled.p`
+    display: none;
+
+    @media print {
+        display: block;
+        margin: 0 0 16px;
+        color: ${({ theme }) => theme.colors.muted};
+    }
+`;

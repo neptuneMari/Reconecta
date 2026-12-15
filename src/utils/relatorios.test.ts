@@ -6,9 +6,11 @@ import {
     buildDailySeries,
     buildIndicadoresOperacionais,
     buildResumo,
-    getSemResposta,
-    getPresetRange,
+    compararResumos,
+    descreverEspera,
     getAtividadesRecentes,
+    getPresetRange,
+    getSemResposta,
     toCumulative,
 } from './relatorios';
 
@@ -237,5 +239,72 @@ describe('getSemResposta', () => {
 
         expect(result.map(({ cliente }) => cliente.name)).toEqual(['Antigo', 'Recente']);
         expect(result[0].lastProposalAt).toBe('2026-12-05T10:00:00.000Z');
+    });
+});
+
+describe('medidas do relatório', () => {
+    const evento = (type: EventoCliente['type'], date: string, description = ''): EventoCliente => ({
+        id: `${type}-${date}`,
+        type,
+        date: new Date(date).toISOString(),
+        description,
+    });
+
+    const range = (start: string, end: string) => ({ start: new Date(start), end: new Date(end) });
+
+    const clientes = [
+        makeCliente({
+            response: 'Interessado',
+            history: [
+                evento('whatsapp', '2026-12-01T10:00:00'),
+                evento('whatsapp', '2026-12-03T10:00:00'),
+                evento('resposta', '2026-12-03T12:00:00', 'Resposta registrada: Interessado'),
+                evento('ligacao', '2026-12-04T09:00:00', 'Ligação: atendeu'),
+            ],
+        }),
+        makeCliente({
+            response: 'Não interessado',
+            history: [
+                evento('email', '2026-12-02T10:00:00'),
+                evento('resposta', '2026-12-03T10:00:00', 'Resposta registrada: Não interessado'),
+            ],
+        }),
+    ];
+
+    it('conta contatos, ligações, interessados e o tempo médio desde a última mensagem', () => {
+        const resumo = buildResumo(clientes, range('2026-12-01T00:00:00', '2026-12-10T23:59:59'));
+        expect(resumo).toMatchObject({
+            contatosRealizados: 4,
+            ligacoes: 1,
+            interessados: 1,
+            naoInteressados: 1,
+        });
+        expect(resumo.tempoMedioResposta).toBe(13 * 60 * 60 * 1000);
+        expect(descreverEspera(resumo.tempoMedioResposta)).toBe('13 h');
+    });
+
+    it('compara com o período anterior e diz se melhorou', () => {
+        const atual = buildResumo(clientes, range('2026-12-01T00:00:00', '2026-12-10T23:59:59'));
+        const anterior = buildResumo(clientes, range('2026-11-21T00:00:00', '2026-11-30T23:59:59'));
+        const linhas = Object.fromEntries(
+            compararResumos(atual, anterior).map((linha) => [linha.label, linha]),
+        );
+        expect(linhas['Contatos realizados']).toMatchObject({
+            atual: '4',
+            anterior: '0',
+            variacao: 'novo',
+            tom: 'melhor',
+        });
+        expect(linhas['Não interessados'].tom).toBe('pior');
+        expect(linhas['Tempo médio de resposta']).toMatchObject({
+            atual: '13 h',
+            anterior: '—',
+            variacao: '—',
+        });
+
+        const menos = compararResumos(anterior, atual);
+        expect(Object.fromEntries(menos.map((l) => [l.label, l.variacao]))['Contatos realizados']).toBe(
+            '-100%',
+        );
     });
 });

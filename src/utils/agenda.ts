@@ -1,12 +1,17 @@
-import type { Agendamento, CanalRetorno, Cliente } from '../types/cliente';
+import type {
+    Agendamento,
+    CanalRetorno,
+    Cliente,
+    EventoCliente,
+    RegistroAgendamento,
+    TipoEvento,
+} from '../types/cliente';
+import { formatClock, twoDigits } from './format';
 
-/** Dia no fuso local, no formato do campo de data: AAAA-MM-DD. */
 export type ChaveDia = string;
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
 export const toChaveDia = (date: Date): ChaveDia =>
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 
 export const fromChaveDia = (key: ChaveDia): Date => {
     const [year, month, day] = key.split('-').map(Number);
@@ -15,14 +20,12 @@ export const fromChaveDia = (key: ChaveDia): Date => {
 
 export const chaveDoRetorno = (iso: string): ChaveDia => toChaveDia(new Date(iso));
 
-/** Dia escolhido → ISO guardado no cliente (meia-noite local, como o campo de data já fazia). */
 export const isoDoDia = (key: ChaveDia): string => fromChaveDia(key).toISOString();
 
 export const formatDia = (key: ChaveDia): string => fromChaveDia(key).toLocaleDateString('pt-BR');
 
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
-/** Dias do primeiro para o segundo (negativo quando o segundo é antes). */
 export const diasEntre = (from: ChaveDia, to: ChaveDia): number =>
     Math.round((fromChaveDia(to).getTime() - fromChaveDia(from).getTime()) / MS_POR_DIA);
 
@@ -41,7 +44,6 @@ export const aplicarPrazo = (opcao: OpcaoPrazo, now: Date = new Date()): ChaveDi
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     if ('days' in opcao) date.setDate(date.getDate() + opcao.days);
     else {
-        // Mantém o dia do mês; se ele não existir (31 → fevereiro), fica no último dia do mês.
         const day = date.getDate();
         date.setDate(1);
         date.setMonth(date.getMonth() + opcao.months);
@@ -51,7 +53,6 @@ export const aplicarPrazo = (opcao: OpcaoPrazo, now: Date = new Date()): ChaveDi
     return toChaveDia(date);
 };
 
-/** "hoje", "amanhã", "em 12 dias", "atrasado há 3 dias". */
 export const descreverDistancia = (key: ChaveDia, now: Date = new Date()): string => {
     const days = diasEntre(toChaveDia(now), key);
     if (days === 0) return 'hoje';
@@ -61,7 +62,6 @@ export const descreverDistancia = (key: ChaveDia, now: Date = new Date()): strin
     return `em ${days} dias`;
 };
 
-/** Clientes com um retorno marcado que ainda vale (não pediram para sair, não foram desqualificados nem recusaram). */
 export const getAgendados = (clientes: Cliente[]): Cliente[] =>
     clientes
         .filter(
@@ -73,6 +73,9 @@ export const getAgendados = (clientes: Cliente[]): Cliente[] =>
         )
         .toSorted((a, b) => (a.nextFollowUpAt ?? '').localeCompare(b.nextFollowUpAt ?? ''));
 
+export const podeAgendar = ({ status, response }: Pick<Cliente, 'status' | 'response'>): boolean =>
+    status !== 'Não deseja contato' && status !== 'Lead não qualificado' && response !== 'Não interessado';
+
 export const getAgendadosVencidos = (clientes: Cliente[], now: Date = new Date()): Cliente[] => {
     const today = toChaveDia(now);
     return getAgendados(clientes).filter(
@@ -83,24 +86,14 @@ export const getAgendadosVencidos = (clientes: Cliente[], now: Date = new Date()
 export const isAtrasado = (cliente: Cliente, now: Date = new Date()): boolean =>
     Boolean(cliente.nextFollowUpAt) && chaveDoRetorno(cliente.nextFollowUpAt ?? '') < toChaveDia(now);
 
-export const agruparPorDia = (clientes: Cliente[]): Map<ChaveDia, Cliente[]> => {
-    const groups = new Map<ChaveDia, Cliente[]>();
-    getAgendados(clientes).forEach((cliente) => {
-        const key = chaveDoRetorno(cliente.nextFollowUpAt ?? '');
-        groups.set(key, [...(groups.get(key) ?? []), cliente]);
-    });
-    return groups;
-};
-
-/** Semanas do mês para o calendário, de domingo a sábado, com os dias de fora do mês para completar. */
 export const semanasDoMes = (year: number, month: number): ChaveDia[][] => {
     const first = new Date(year, month, 1);
-    const start = new Date(year, month, 1 - first.getDay());
+    const start = new Date(year, month, 1 - ((first.getDay() + 6) % 7));
     const lastDay = new Date(year, month + 1, 0);
     const weeks: ChaveDia[][] = [];
 
-    for (const cursor = new Date(start); cursor <= lastDay || cursor.getDay() !== 0;) {
-        if (cursor.getDay() === 0) weeks.push([]);
+    for (const cursor = new Date(start); cursor <= lastDay || cursor.getDay() !== 1;) {
+        if (cursor.getDay() === 1) weeks.push([]);
         weeks[weeks.length - 1].push(toChaveDia(cursor));
         cursor.setDate(cursor.getDate() + 1);
     }
@@ -108,14 +101,12 @@ export const semanasDoMes = (year: number, month: number): ChaveDia[][] => {
     return weeks;
 };
 
-/** Link do Google Agenda com o lembrete pronto; a pessoa ainda confirma na própria agenda. */
 export const buildLinkGoogleAgenda = (name: string, agendamento: Agendamento): string => {
     const { date: key, note, channel } = agendamento;
     const day = key.replaceAll('-', '');
     const range = intervaloDoAgendamento(agendamento);
-    // Com horário, o evento vai no fuso da agenda da pessoa; sem horário, ocupa o dia inteiro.
     const dates = range
-        ? [range.start, range.end].map((total) => `${day}T${paraHorario(total).replace(':', '')}00`).join('/')
+        ? [range.start, range.end].map((total) => `${day}T${formatClock(total).replace(':', '')}00`).join('/')
         : `${day}/${toChaveDia(new Date(fromChaveDia(key).getTime() + MS_POR_DIA)).replaceAll('-', '')}`;
     const details = [
         channel && `Falar por ${CANAL_RETORNO_LABEL[channel]}.`,
@@ -145,15 +136,15 @@ export const CANAL_RETORNO_LABEL: Record<CanalRetorno, string> = {
 export const DURACOES = [15, 30, 45, 60, 90] as const;
 export const DURACAO_PADRAO = 30;
 
-/** 15 → "15 min", 60 → "1 h", 90 → "1h30". */
 export const descreverDuracao = (minutes: number): string => {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
     if (!hours) return `${rest} min`;
-    return rest ? `${hours}h${String(rest).padStart(2, '0')}` : `${hours} h`;
+    return rest ? `${hours}h${twoDigits(rest)}` : `${hours} h`;
 };
 
 export const SEM_AGENDAMENTO = {
+    followUpConfirmado: undefined,
     nextFollowUpAt: undefined,
     followUpNote: undefined,
     followUpTime: undefined,
@@ -173,6 +164,7 @@ export const camposDoAgendamento = ({
     followUpTime: time || undefined,
     followUpMinutes: time ? (minutes ?? DURACAO_PADRAO) : undefined,
     followUpChannel: channel,
+    followUpConfirmado: undefined,
 });
 
 export const agendamentoDoCliente = (cliente: Cliente): Agendamento | undefined =>
@@ -186,14 +178,35 @@ export const agendamentoDoCliente = (cliente: Cliente): Agendamento | undefined 
           }
         : undefined;
 
+const CONCLUEM: TipoEvento[] = ['whatsapp', 'email', 'ligacao'];
+
+export const registrarFimDoRetorno = (
+    antes: Cliente,
+    depois: Cliente,
+    event?: EventoCliente,
+    now: string = new Date().toISOString(),
+): Cliente => {
+    const anterior = agendamentoDoCliente(antes);
+    if (!anterior || depois.nextFollowUpAt) return depois;
+    const registro: RegistroAgendamento = {
+        ...anterior,
+        id: crypto.randomUUID(),
+        situacao: event && CONCLUEM.includes(event.type) ? 'concluido' : 'cancelado',
+        encerradoEm: now,
+        ...(antes.followUpConfirmado && { confirmado: true }),
+    };
+    return {
+        ...depois,
+        followUpConfirmado: undefined,
+        agendamentosAnteriores: [...(antes.agendamentosAnteriores ?? []), registro],
+    };
+};
+
 const paraMinutos = (time: string): number => {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
 };
 
-const paraHorario = (total: number): string => `${pad(Math.floor(total / 60) % 24)}:${pad(total % 60)}`;
-
-/** Início e fim em minutos desde a meia-noite, quando o agendamento tem horário. */
 export const intervaloDoAgendamento = ({
     time,
     minutes,
@@ -202,7 +215,7 @@ export const intervaloDoAgendamento = ({
 
 export const descreverHorario = (agendamento: Pick<Agendamento, 'time' | 'minutes'>): string | undefined => {
     const range = intervaloDoAgendamento(agendamento);
-    return range && `${paraHorario(range.start)}–${paraHorario(range.end)}`;
+    return range && `${formatClock(range.start)}–${formatClock(range.end)}`;
 };
 
 export const descreverAgendamento = (agendamento: Agendamento): string =>
@@ -215,7 +228,6 @@ export const descreverAgendamento = (agendamento: Agendamento): string =>
         .filter(Boolean)
         .join('');
 
-/** Outros clientes agendados no mesmo dia em horário que se sobrepõe. */
 export const getConflitos = (clientes: Cliente[], agendamento: Agendamento, ignoreId?: string): Cliente[] => {
     const range = intervaloDoAgendamento(agendamento);
     if (!range) return [];
@@ -227,7 +239,32 @@ export const getConflitos = (clientes: Cliente[], agendamento: Agendamento, igno
     });
 };
 
-/** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher). */
+export const EXPEDIENTE = { inicio: 9 * 60, fim: 18 * 60, passo: 30 };
+
+export const horariosLivres = (
+    clientes: Cliente[],
+    date: ChaveDia,
+    minutes: number = DURACAO_PADRAO,
+    ignoreId?: string,
+    now: Date = new Date(),
+): string[] => {
+    const ocupados = getAgendados(clientes).flatMap((cliente) => {
+        if (cliente.id === ignoreId) return [];
+        const agendamento = agendamentoDoCliente(cliente);
+        const range = agendamento?.date === date && intervaloDoAgendamento(agendamento);
+        return range ? [range] : [];
+    });
+    const agora = date === toChaveDia(now) ? now.getHours() * 60 + now.getMinutes() : -1;
+    const livres: string[] = [];
+    for (let start = EXPEDIENTE.inicio; start + minutes <= EXPEDIENTE.fim; start += EXPEDIENTE.passo) {
+        if (start <= agora) continue;
+        const end = start + minutes;
+        if (ocupados.every((range) => end <= range.start || range.end <= start))
+            livres.push(formatClock(start));
+    }
+    return livres;
+};
+
 const pascoa = (year: number): Date => {
     const a = year % 19;
     const b = Math.floor(year / 100);
@@ -260,7 +297,6 @@ const FERIADOS_FIXOS: [number, number, string][] = [
 
 const feriadosCache = new Map<number, Map<ChaveDia, string>>();
 
-/** Feriados nacionais e pontos facultativos que fecham a maior parte do comércio (Carnaval, Corpus Christi). */
 export const feriadosDoAno = (year: number): Map<ChaveDia, string> => {
     const cached = feriadosCache.get(year);
     if (cached) return cached;
@@ -269,7 +305,7 @@ export const feriadosDoAno = (year: number): Map<ChaveDia, string> => {
         toChaveDia(new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + days));
     const feriados = new Map<ChaveDia, string>([
         ...FERIADOS_FIXOS.map(([month, day, name]): [ChaveDia, string] => [
-            `${year}-${pad(month)}-${pad(day)}`,
+            `${year}-${twoDigits(month)}-${twoDigits(day)}`,
             name,
         ]),
         [daEaster(-48), 'Carnaval'],
@@ -291,10 +327,6 @@ export const OPCOES_ADIAR = [
     { id: 'semana', label: 'Semana que vem', days: 7 },
 ] as const;
 
-/**
- * Adia o retorno contando a partir de hoje (um atrasado vai para amanhã, não para o dia seguinte ao atrasado).
- * Mantém horário, canal e o que o cliente disse.
- */
 export const adiar = (
     agendamento: Agendamento | undefined,
     days: number,

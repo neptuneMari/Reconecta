@@ -4,8 +4,12 @@ import type {
     EventoCliente,
     TipoEvento,
     Cliente,
+    RegistroAgendamento,
     StatusContato,
 } from '../types/cliente';
+import { toChaveDia } from './agenda';
+import { formatClock } from './format';
+import { normalizeText } from './busca';
 
 export const seededRandom = (seed: number) => {
     let state = seed >>> 0;
@@ -77,12 +81,7 @@ const TAGS = ['VIP', 'Indicação', 'Retorno em janeiro', 'Prefere à tarde'];
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 
-const slug = (text: string): string =>
-    text
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z]+/g, '.');
+const slug = (text: string): string => normalizeText(text).replace(/[^a-z]+/g, '.');
 
 interface OpcoesDemo {
     total?: number;
@@ -143,6 +142,20 @@ export const buildClientesDemo = ({
         let specialist: string | undefined;
         let failureReason: string | undefined;
         let nextFollowUpAt: string | undefined;
+        const anteriores: RegistroAgendamento[] = [];
+        const encerrar = (time: number, situacao: RegistroAgendamento['situacao'], note?: string) => {
+            const date = new Date(time);
+            anteriores.push({
+                id: `demo-${index}-ag-${anteriores.length}`,
+                date: toChaveDia(date),
+                time: formatClock(date.getHours() * 60 + date.getMinutes()),
+                channel: 'whatsapp',
+                situacao,
+                encerradoEm: date.toISOString(),
+                ...(note && { note }),
+                ...(situacao === 'concluido' && index % 2 === 0 && { confirmado: true }),
+            });
+        };
         let message = '';
         const roll = random();
         const contactTime = Math.min(created + Math.floor(random() * 2) * DAY + 2 * HOUR, end - HOUR);
@@ -187,9 +200,11 @@ export const buildClientesDemo = ({
                 response = 'Aguardando resposta';
                 const followUpTime = contactTime + 4 * DAY;
                 if (chance(0.5) && followUpTime < end) {
-                    event('whatsapp', at(followUpTime, 9, 6), 'Proposta enviada pelo WhatsApp (retorno)', {
+                    const quando = at(followUpTime, 9, 6);
+                    event('whatsapp', quando, 'Proposta enviada pelo WhatsApp (retorno)', {
                         messageCategory: 'Retorno',
                     });
+                    encerrar(quando, 'concluido');
                 } else if (chance(0.3)) {
                     nextFollowUpAt = new Date(end + (1 + Math.floor(random() * 4)) * DAY).toISOString();
                     event(
@@ -199,11 +214,11 @@ export const buildClientesDemo = ({
                     );
                 }
             } else if (byEmail && answer < 0.6) {
-                // Alguns e-mails voltam: são esses que aparecem na lista "Para ligar".
                 response = 'Não recebe e-mail';
                 event('resposta', answerTime, 'Resposta registrada: Não recebe e-mail');
             } else if (answer < 0.6) {
                 response = 'Não interessado';
+                if (index % 3 === 0) encerrar(answerTime, 'cancelado', 'Disse que não tem interesse');
                 event('resposta', answerTime, 'Resposta registrada: Não interessado');
             } else {
                 event('resposta', answerTime, 'Resposta registrada: Interessado');
@@ -239,8 +254,35 @@ export const buildClientesDemo = ({
             responsible: status === 'Pendente' ? undefined : pick(RESPONSIBLES),
             tags: chance(0.2) ? [pick(TAGS)] : undefined,
             nextFollowUpAt,
+            ...(anteriores.length && { agendamentosAnteriores: anteriores }),
             message,
             history,
         } satisfies Cliente;
     });
+};
+
+export const duplicadoDeExemplo = (clientes: Cliente[]): Cliente | undefined => {
+    const original = clientes.find(({ email, phone }) => email && phone);
+    if (!original) return undefined;
+    const quando = new Date(Date.parse(original.createdAt) - 20 * DAY).toISOString();
+    return {
+        id: 'demo-duplicado',
+        createdAt: quando,
+        updatedAt: quando,
+        name: original.name,
+        hasWhatsApp: false,
+        email: original.email,
+        channel: 'E-mail',
+        status: 'Pendente',
+        message: '',
+        tags: ['Indicação'],
+        history: [
+            {
+                id: 'demo-duplicado-1',
+                date: quando,
+                type: 'importacao',
+                description: 'Importado da planilha clientes-2025.xlsx',
+            },
+        ],
+    };
 };

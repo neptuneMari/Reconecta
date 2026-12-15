@@ -7,6 +7,8 @@ import { CartaoTempoEconomizado } from '../inicio/CartaoTempoEconomizado';
 import { AvisoSemClientes } from '../inicio/AvisoSemClientes';
 import { CartoesIndicadores } from '../inicio/CartoesIndicadores';
 import { CartaoFila } from '../inicio/CartaoFila';
+import { MinhaPrioridade } from '../inicio/MinhaPrioridade';
+import { ProximosCompromissos } from '../inicio/ProximosCompromissos';
 import { EsqueletoCartoes } from '../ui/Esqueleto';
 import { Column, Page, Row } from './InicioPage.styles';
 
@@ -16,6 +18,8 @@ interface InicioPageProps {
     flow: ReactNode;
     onStart: () => void;
     onOpenCliente: (id: string) => void;
+    onContact: (cliente: Cliente) => void;
+    onOpenInteressados: () => void;
     onSeeAllActivity: () => void;
     onOpenPendentes: () => void;
     onOpenRetornos: () => void;
@@ -32,6 +36,8 @@ export const InicioPage = ({
     flow,
     onStart,
     onOpenCliente,
+    onContact,
+    onOpenInteressados,
     onSeeAllActivity,
     onOpenPendentes,
     onOpenRetornos,
@@ -62,8 +68,33 @@ export const InicioPage = ({
         <Page>
             <CartoesIndicadores
                 clientes={clientes}
-                onOpen={(destino) => (destino === 'clientes' ? onSeeAllActivity() : onOpenRelatorios())}
+                onOpen={(destino) =>
+                    destino === 'clientes'
+                        ? onSeeAllActivity()
+                        : destino === 'interessados'
+                          ? onOpenInteressados()
+                          : onOpenRelatorios()
+                }
             />
+
+            <Row>
+                <Column>
+                    <MinhaPrioridade
+                        clientes={clientes}
+                        onContact={onContact}
+                        onOpenCliente={onOpenCliente}
+                        onStartFila={onStartFila}
+                        onOpenAgenda={onOpenAgenda}
+                    />
+                </Column>
+                <Column>
+                    <ProximosCompromissos
+                        clientes={clientes}
+                        onOpenCliente={onOpenCliente}
+                        onOpenAgenda={onOpenAgenda}
+                    />
+                </Column>
+            </Row>
 
             <Row $sideFirstOnMobile>
                 <Column>{flow}</Column>
@@ -82,15 +113,6 @@ export const InicioPage = ({
 
             <Row>
                 <Column>
-                    <CartaoFunil clientes={clientes} />
-                </Column>
-                <Column>
-                    <CartaoTempoEconomizado clientes={clientes} />
-                </Column>
-            </Row>
-
-            <Row>
-                <Column>
                     <GraficoEvolucao clientes={clientes} />
                 </Column>
                 <Column>
@@ -99,6 +121,15 @@ export const InicioPage = ({
                         onOpenCliente={onOpenCliente}
                         onSeeAll={onSeeAllActivity}
                     />
+                </Column>
+            </Row>
+
+            <Row>
+                <Column>
+                    <CartaoFunil clientes={clientes} />
+                </Column>
+                <Column>
+                    <CartaoTempoEconomizado clientes={clientes} />
                 </Column>
             </Row>
         </Page>

@@ -12,11 +12,13 @@ import type {
     EventoCliente,
     Cliente,
 } from '../types/cliente';
+import { juntarClientes } from '../utils/duplicados';
 import { descreverLigacao } from '../utils/ligacoes';
 import {
     applyTentativa,
     applyImportacao,
     applyUpdate,
+    statusAoDesbloquear,
     createEvent,
     ENCAMINHADO,
     getChaveContato,
@@ -135,11 +137,20 @@ export const useClientes = () => {
                         'edicao',
                         agendamento
                             ? `Retorno agendado para ${descreverAgendamento(agendamento)}`
-                            : 'Agendamento de retorno removido',
+                            : 'Retorno cancelado',
                     ),
                 ),
 
-            /** Ligação atendida conclui o retorno marcado (como mandar a mensagem); as outras o mantêm. */
+            confirmarRetorno: (id: string, confirmado: boolean) =>
+                updateCliente(
+                    id,
+                    { followUpConfirmado: confirmado || undefined },
+                    createEvent(
+                        'edicao',
+                        confirmado ? 'Cliente confirmou o retorno' : 'Confirmação do retorno desfeita',
+                    ),
+                ),
+
             registerCall: (id: string, resultado: ResultadoLigacao) =>
                 updateCliente(
                     id,
@@ -156,7 +167,7 @@ export const useClientes = () => {
                         'nextFollowUpAt' in changes
                             ? changes.nextFollowUpAt
                                 ? `Retorno agendado para ${new Date(changes.nextFollowUpAt).toLocaleDateString('pt-BR')}`
-                                : 'Agendamento de retorno removido'
+                                : 'Retorno cancelado'
                             : 'notes' in changes
                               ? 'Observação atualizada'
                               : 'Dados do cliente editados',
@@ -174,6 +185,19 @@ export const useClientes = () => {
                     createEvent('bloqueio', 'Cliente pediu para não ser contatado'),
                 ),
 
+            optIn: (id: string) =>
+                save(async () => {
+                    const cliente = await database.contacts.get(id);
+                    if (!cliente || cliente.status !== 'Não deseja contato') return;
+                    const [updated] = applyUpdate(
+                        [cliente],
+                        id,
+                        { status: statusAoDesbloquear(cliente), failureReason: undefined },
+                        createEvent('edicao', 'Contato desbloqueado: pode receber mensagens de novo'),
+                    );
+                    await database.contacts.put(updated);
+                }),
+
             disqualify: (id: string) =>
                 updateCliente(
                     id,
@@ -182,6 +206,12 @@ export const useClientes = () => {
                 ),
 
             deleteCliente: (id: string) => save(() => database.contacts.delete(id)),
+
+            juntar: (principal: Cliente, outros: Cliente[]) =>
+                save(async () => {
+                    await database.contacts.bulkDelete(outros.map(({ id }) => id));
+                    await database.contacts.put(juntarClientes(principal, outros));
+                }),
 
             restoreCliente: (cliente: Cliente) =>
                 save(async () => {

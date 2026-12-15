@@ -9,13 +9,17 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { ThemeProvider } from 'styled-components';
 import { App } from './App';
 import { ErrorFallback } from './components/layout/ErrorFallback';
+import { PortaoSenha } from './components/layout/TelaBloqueio';
 import { ConfiguracoesProvider } from './context/ConfiguracoesContext';
 import { migrateFromLocalStorage } from './services/legacyMigration';
 import { renameStoredData } from './services/storageRename';
 import { seedDemo } from './services/demo';
 import { IS_DEMO } from './services/storageNames';
 import { GlobalStyle } from './styles/GlobalStyle';
+import { aplicarTemaInicial } from './styles/aparencia';
 import { theme } from './styles/theme';
+
+aplicarTemaInicial();
 
 const logRenderError = (error: unknown) => console.error('Erro ao desenhar a tela.', error);
 
@@ -31,9 +35,11 @@ const renderApp = () =>
             <ThemeProvider theme={theme}>
                 <GlobalStyle />
                 <ErrorBoundary FallbackComponent={ErrorFallback} onError={logRenderError}>
-                    <ConfiguracoesProvider>
-                        <App />
-                    </ConfiguracoesProvider>
+                    <PortaoSenha>
+                        <ConfiguracoesProvider>
+                            <App />
+                        </ConfiguracoesProvider>
+                    </PortaoSenha>
                 </ErrorBoundary>
             </ThemeProvider>
         </StrictMode>,

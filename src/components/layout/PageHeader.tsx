@@ -12,7 +12,7 @@ interface PageHeaderProps {
 export const PageHeader = ({ title, description, icon: Icon, actions }: PageHeaderProps) => (
     <Header>
         <Tile aria-hidden="true">
-            <Icon size={22} />
+            <Icon size={26} strokeWidth={2.1} />
         </Tile>
         <div>
             <h1>{title}</h1>

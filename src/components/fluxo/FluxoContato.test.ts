@@ -154,7 +154,6 @@ describe('FluxoContato: etapa 3, WhatsApp', () => {
         startWhatsApp();
         const first = bubbleText();
 
-        // Uma vez só: duas trocas seguidas podem sortear de volta o primeiro texto.
         fireEvent.click(button(/Gerar outra versão/));
 
         expect(bubbleText()).not.toBe(first);

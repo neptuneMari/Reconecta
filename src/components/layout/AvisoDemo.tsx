@@ -8,7 +8,7 @@ export const AvisoDemo = () => {
     const [isLeaving, setIsLeaving] = useState(false);
 
     return (
-        <Bar aria-label="Modo demonstração">
+        <Bar aria-label="Modo demonstração" data-sem-impressao>
             <Info size={20} aria-hidden="true" />
             <p>
                 <strong>Demonstração:</strong> clientes fictícios, separados dos seus dados. O WhatsApp abre

@@ -15,7 +15,6 @@ import { PainelFluxo } from './PainelFluxo';
 
 interface EtapaContatoProps {
     name: string;
-    /** O cliente já está na lista: é um novo contato, não um cadastro. */
     isRecontato?: boolean;
     initial: EscolhaContato;
     findByPhone: (phone: string) => Cliente | undefined;

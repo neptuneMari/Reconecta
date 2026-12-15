@@ -20,7 +20,10 @@ espaço separado) · [Abrir a ferramenta](https://neptunemari.github.io/Reconect
 - Agenda retornos (dia, horário, canal) e mostra tudo numa agenda de mês, semana, dia e lista.
 - Avisa no sino quem está atrasado, quem precisa de ligação e quem não respondeu, com ações rápidas.
 - Importa e exporta planilhas do Excel e grava uma planilha de controle conectada.
-- Relatórios por período, canal e mensagem, com mapa de calor dos horários de resposta.
+- Relatórios por período, canal e mensagem, com mapa de calor dos horários de resposta, comparação
+  com o período anterior e exportação em Excel, CSV ou PDF.
+- Encontra cadastros repetidos, organiza clientes por tags e guarda o histórico de atividades.
+- Senha de acesso opcional e cópia de segurança completa, com restauração.
 
 O passo a passo de uso está no [guia](docs/GUIA.md).
 

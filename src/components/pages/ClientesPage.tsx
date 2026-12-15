@@ -1,30 +1,37 @@
-import { useDeferredValue, useMemo, useState } from 'react';
-import { FileDown, FilterX, KanbanSquare, List, UserPlus, Users } from 'lucide-react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { Download, FilterX, Plus, UserPlus } from 'lucide-react';
 import { useAcoesClientes } from '../../context/useAcoesClientes';
 import type { Cliente } from '../../types/cliente';
 import {
-    countByStatusFilter,
     filterAndSortClientes,
-    isResponseFilter,
     type FiltroCanal,
     type FiltroClientes,
-    type FiltroResposta,
     type SortOption,
 } from '../../utils/filtrosClientes';
-import { pluralize } from '../../utils/format';
+import { combinaRapido, noPeriodo, type FiltroRapido, type Periodo } from '../../utils/indicadoresClientes';
+import { AVANCADOS_VAZIO, combinaAvancados, contarAvancados } from '../../utils/filtrosAvancados';
+import { todasAsTags } from '../../utils/tags';
 import { ENCAMINHADO, hasEmail } from '../../utils/clientes';
 import { filterClientes } from '../../utils/busca';
 import { AcoesEmMassa } from '../clientes/AcoesEmMassa';
-import { DetalheCliente } from '../clientes/DetalheCliente';
-import { QuadroClientes } from '../clientes/QuadroClientes';
-import { Group, Option } from '../graficos/ModeToggle.styles';
-import { FiltrosClientes } from '../clientes/FiltrosClientes';
-import { ResumoClientes } from '../clientes/ResumoClientes';
+import { CartoesClientes, type AtalhoCartao } from '../clientes/CartoesClientes';
+import { Duplicados } from '../clientes/Duplicados';
+import { FichaCompleta } from '../clientes/FichaCompleta';
+import { FiltrosClientes, type VisaoClientes } from '../clientes/FiltrosClientes';
 import { ListaClientes } from '../clientes/ListaClientes';
+import { QuadroClientes } from '../clientes/QuadroClientes';
+import { PageHeader } from '../layout/PageHeader';
+import { PAGINAS } from '../layout/navegacao';
 import { Button } from '../ui/Button';
 import { EsqueletoLinhas } from '../ui/Esqueleto';
-import { Card, CardHeader, IconTile } from '../ui/Card';
-import { Layout, SearchInfo } from './ClientesPage.styles';
+import { BotaoTopo, Layout, Painel } from './ClientesPage.styles';
+
+type Possui = 'whatsapp' | 'email';
+
+const POSSUI: Record<Possui, (cliente: Cliente) => boolean> = {
+    whatsapp: ({ hasWhatsApp }) => hasWhatsApp,
+    email: ({ email }) => Boolean(email),
+};
 
 interface ClientesPageProps {
     clientes: Cliente[];
@@ -34,6 +41,7 @@ interface ClientesPageProps {
     selectedId?: string;
     onFilterChange: (filter: FiltroClientes) => void;
     onClearQuery: () => void;
+    onQueryChange?: (query: string) => void;
     onSelect: (id?: string) => void;
     onNovoCliente: () => void;
     onExportForwarded: () => void;
@@ -48,6 +56,7 @@ export const ClientesPage = ({
     selectedId,
     onFilterChange,
     onClearQuery,
+    onQueryChange,
     onSelect,
     onNovoCliente,
     onExportForwarded,
@@ -57,217 +66,259 @@ export const ClientesPage = ({
     const deferredQuery = useDeferredValue(query);
     const [sort, setSort] = useState<SortOption>('recent');
     const [channel, setChannel] = useState<FiltroCanal>('Todos');
-    const [statusFilter, setStatusFilter] = useState<FiltroClientes>(
-        isResponseFilter(filter) ? 'Todos' : filter,
-    );
-    const [responseFilter, setResponseFilter] = useState<FiltroResposta>(
-        isResponseFilter(filter) ? filter : 'Todas',
-    );
+    const [status, setStatus] = useState<FiltroClientes>(filter);
+    const [rapido, setRapido] = useState<FiltroRapido>('todos');
+    const [periodo, setPeriodo] = useState<Periodo>('todos');
+    const [possui, setPossui] = useState<Possui>();
+    const [avancados, setAvancados] = useState(AVANCADOS_VAZIO);
+    const tags = useMemo(() => todasAsTags(clientes).map(({ tag }) => tag), [clientes]);
+    const [view, setView] = useState<VisaoClientes>('lista');
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-    const [view, setView] = useState<'lista' | 'quadro'>('lista');
-    const counts = useMemo(() => countByStatusFilter(clientes), [clientes]);
+    const [editarId, setEditarId] = useState<string>();
+    const [now] = useState(() => new Date());
+    const limparEdicao = useCallback(() => setEditarId(undefined), []);
+
+    const counts = useMemo(
+        () => ({
+            todos: clientes.length,
+            ativos: clientes.filter((cliente) => combinaRapido(cliente, 'ativos')).length,
+            inativos: clientes.filter((cliente) => combinaRapido(cliente, 'inativos')).length,
+        }),
+        [clientes],
+    );
 
     const visible = useMemo(
         () =>
             filterClientes(
-                filterAndSortClientes(clientes, { statusFilter, responseFilter, channel, sort }),
+                filterAndSortClientes(clientes, {
+                    statusFilter: status,
+                    responseFilter: 'Todas',
+                    channel,
+                    sort,
+                }),
                 deferredQuery,
+            ).filter(
+                (cliente) =>
+                    combinaRapido(cliente, rapido) &&
+                    noPeriodo(cliente, periodo, now) &&
+                    (!possui || POSSUI[possui](cliente)) &&
+                    combinaAvancados(cliente, avancados, now),
             ),
-        [clientes, statusFilter, responseFilter, deferredQuery, sort, channel],
+        [clientes, status, channel, sort, deferredQuery, rapido, periodo, possui, avancados, now],
     );
 
     const hasFilters =
-        statusFilter !== 'Todos' ||
-        responseFilter !== 'Todas' ||
+        status !== 'Todos' ||
         channel !== 'Todos' ||
+        rapido !== 'todos' ||
+        periodo !== 'todos' ||
+        Boolean(possui) ||
+        contarAvancados(avancados) > 0 ||
         Boolean(query.trim());
+
+    const changeStatus = (next: FiltroClientes) => {
+        setStatus(next);
+        onFilterChange(next);
+    };
     const clearFilters = () => {
-        setStatusFilter('Todos');
-        setResponseFilter('Todas');
+        changeStatus('Todos');
         setChannel('Todos');
-        onFilterChange('Todos');
+        setRapido('todos');
+        setPeriodo('todos');
+        setPossui(undefined);
+        setAvancados(AVANCADOS_VAZIO);
         onClearQuery();
     };
+
+    const atalhoAtivo: AtalhoCartao | undefined = possui ?? (rapido === 'ativos' ? 'ativos' : undefined);
+    const escolherCartao = (atalho: AtalhoCartao) => {
+        if (atalho === 'todos' || atalho === atalhoAtivo) {
+            setPossui(undefined);
+            setRapido('todos');
+        } else if (atalho === 'ativos') {
+            setPossui(undefined);
+            setRapido('ativos');
+        } else {
+            setPossui(atalho);
+        }
+    };
+
+    const exportar = () => (status === ENCAMINHADO ? onExportForwarded() : onExportSelected(visible));
 
     const selected = clientes.find(({ id }) => id === selectedId);
     const clientesSelecionados = clientes.filter(({ id }) => selectedIds.has(id));
 
     return (
-        <Layout $hasDetail={Boolean(selected)}>
-            <Card aria-labelledby="clients-title">
-                <CardHeader
-                    titleId="clients-title"
-                    title="Lista de clientes"
-                    subtitle={`${pluralize(visible.length, 'cliente')} encontrados`}
-                    icon={
-                        <IconTile $tone="dark">
-                            <Users size={22} aria-hidden="true" />
-                        </IconTile>
-                    }
-                    action={
-                        (responseFilter === ENCAMINHADO || statusFilter === ENCAMINHADO) && (
-                            <Button
-                                $variant="secondary"
-                                onClick={onExportForwarded}
-                                disabled={visible.length === 0}
-                            >
-                                <FileDown size={18} aria-hidden="true" />
-                                Exportar para o especialista
-                            </Button>
-                        )
-                    }
-                />
-
-                <FiltrosClientes
-                    statusFilter={statusFilter}
-                    counts={counts}
-                    sort={sort}
-                    channel={channel}
-                    responseFilter={responseFilter}
-                    onStatusChange={(next) => {
-                        setStatusFilter(next);
-                        onFilterChange(next);
-                    }}
-                    onSortChange={setSort}
-                    onChannelChange={setChannel}
-                    onResponseChange={(next) => {
-                        setResponseFilter(next);
-                        onFilterChange(next === 'Todas' ? statusFilter : next);
-                    }}
-                />
-
-                <ResumoClientes
-                    clientes={clientes}
-                    statusFilter={statusFilter}
-                    responseFilter={responseFilter}
-                    onSelect={(atalho) => {
-                        const status = atalho?.kind === 'status' ? atalho.filter : 'Todos';
-                        const resposta = atalho?.kind === 'resposta' ? atalho.filter : 'Todas';
-                        setStatusFilter(status);
-                        setResponseFilter(resposta);
-                        onFilterChange(resposta === 'Todas' ? status : resposta);
-                    }}
-                />
-
-                <Group
-                    role="group"
-                    aria-label="Forma de exibir os clientes"
-                    style={{ alignSelf: 'flex-start', margin: '4px 0 14px' }}
-                >
-                    <Option
-                        $active={view === 'lista'}
-                        aria-pressed={view === 'lista'}
-                        onClick={() => setView('lista')}
-                    >
-                        <List size={16} aria-hidden="true" /> Lista
-                    </Option>
-                    <Option
-                        $active={view === 'quadro'}
-                        aria-pressed={view === 'quadro'}
-                        onClick={() => setView('quadro')}
-                    >
-                        <KanbanSquare size={16} aria-hidden="true" /> Quadro
-                    </Option>
-                </Group>
-
-                {query.trim() && (
-                    <SearchInfo role="status">
-                        {pluralize(visible.length, 'cliente')} para “{query}”
-                        <Button $variant="ghost" onClick={onClearQuery}>
-                            Limpar busca
-                        </Button>
-                    </SearchInfo>
-                )}
-
-                {view === 'lista' && clientesSelecionados.length > 0 && (
-                    <AcoesEmMassa
-                        selected={clientesSelecionados}
-                        onExport={onExportSelected}
-                        onSetResponse={acoes.setResponseMany}
-                        onOptOut={acoes.optOutMany}
-                        onClear={() => setSelectedIds(new Set())}
-                    />
-                )}
-
-                {!isLoaded ? (
-                    <EsqueletoLinhas />
-                ) : view === 'quadro' ? (
-                    <QuadroClientes
-                        clientes={visible}
-                        onSelect={onSelect}
-                        onSetResponse={(id, response) => acoes.setResponse(id, response)}
-                        onSchedule={acoes.agendarRetorno}
-                    />
-                ) : (
-                    <ListaClientes
-                        key={`${filter}|${query}`}
-                        clientes={visible}
-                        selectedId={selectedId}
-                        selectedIds={selectedIds}
-                        onSelect={onSelect}
-                        onToggle={(id) =>
-                            setSelectedIds((current) => {
-                                const next = new Set(current);
-                                if (next.has(id)) next.delete(id);
-                                else next.add(id);
-                                return next;
-                            })
-                        }
-                        onToggleAll={(ids, checked) =>
-                            setSelectedIds((current) => {
-                                const next = new Set(current);
-                                ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
-                                return next;
-                            })
-                        }
-                        onContact={(cliente) =>
-                            // Lead não qualificado: abre a ficha, que pede confirmação antes do novo contato.
-                            cliente.status === 'Lead não qualificado'
-                                ? onSelect(cliente.id)
-                                : acoes.contact(cliente)
-                        }
-                        emptyMessage={
-                            clientes.length === 0
-                                ? 'Nenhum cliente cadastrado ainda.'
-                                : 'Nenhum cliente encontrado.'
-                        }
-                        emptyHint={
-                            clientes.length === 0
-                                ? 'Cadastre um cliente ou importe uma lista para começar.'
-                                : 'Revise os filtros ou tente buscar por outro nome, telefone ou e-mail.'
-                        }
-                        emptyAction={
-                            clientes.length === 0 ? (
-                                <Button onClick={onNovoCliente}>
-                                    <UserPlus size={18} aria-hidden="true" />
-                                    Cadastrar cliente
-                                </Button>
-                            ) : (
-                                hasFilters && (
-                                    <Button $variant="secondary" onClick={clearFilters}>
-                                        <FilterX size={18} aria-hidden="true" />
-                                        Limpar filtros
-                                    </Button>
-                                )
-                            )
-                        }
-                    />
-                )}
-            </Card>
-
+        <>
             {selected && (
-                <DetalheCliente
-                    key={`${selected.id}-${selected.updatedAt}`}
+                <FichaCompleta
+                    key={selected.id}
                     cliente={selected}
+                    initialEditing={editarId === selected.id}
+                    onEditingStarted={limparEdicao}
                     isPhoneTaken={(phone, exceptId) =>
                         clientes.some((cliente) => cliente.phone === phone && cliente.id !== exceptId)
                     }
                     isEmailTaken={(email, exceptId) =>
                         clientes.some((cliente) => hasEmail(cliente, email) && cliente.id !== exceptId)
                     }
-                    onClose={() => onSelect(undefined)}
+                    onBack={() => {
+                        setEditarId(undefined);
+                        onSelect(undefined);
+                    }}
                 />
             )}
-        </Layout>
+
+            <div hidden={Boolean(selected)}>
+                <PageHeader
+                    {...PAGINAS.clientes}
+                    actions={
+                        <>
+                            <BotaoTopo
+                                type="button"
+                                $variant="secondary"
+                                onClick={exportar}
+                                disabled={visible.length === 0}
+                                title={
+                                    status === ENCAMINHADO
+                                        ? 'Planilha no formato do especialista'
+                                        : 'Baixar os clientes da lista em Excel'
+                                }
+                            >
+                                <Download size={20} aria-hidden="true" />
+                                Exportar
+                            </BotaoTopo>
+                            <BotaoTopo type="button" onClick={onNovoCliente}>
+                                <Plus size={20} aria-hidden="true" />
+                                Novo cliente
+                            </BotaoTopo>
+                        </>
+                    }
+                />
+
+                <CartoesClientes clientes={clientes} ativo={atalhoAtivo} onSelect={escolherCartao} />
+
+                <FiltrosClientes
+                    rapido={rapido}
+                    counts={counts}
+                    channel={channel}
+                    status={status}
+                    periodo={periodo}
+                    busca={query}
+                    sort={sort}
+                    view={view}
+                    avancados={avancados}
+                    tags={tags}
+                    onAvancadosChange={setAvancados}
+                    onRapidoChange={(next) => {
+                        setRapido(next);
+                        setPossui(undefined);
+                    }}
+                    onChannelChange={setChannel}
+                    onStatusChange={changeStatus}
+                    onPeriodoChange={setPeriodo}
+                    onBuscaChange={(next) => (onQueryChange ? onQueryChange(next) : !next && onClearQuery())}
+                    onSortChange={setSort}
+                    onViewChange={setView}
+                    onClear={clearFilters}
+                />
+
+                {isLoaded && <Duplicados clientes={clientes} />}
+
+                <Layout $hasDetail={false}>
+                    <Painel aria-label="Lista de clientes" $padded={view === 'quadro'}>
+                        {view === 'lista' && clientesSelecionados.length > 0 && (
+                            <div style={{ padding: '14px 16px 0' }}>
+                                <AcoesEmMassa
+                                    selected={clientesSelecionados}
+                                    onExport={onExportSelected}
+                                    onSetResponse={acoes.setResponseMany}
+                                    onOptOut={acoes.optOutMany}
+                                    onClear={() => setSelectedIds(new Set())}
+                                />
+                            </div>
+                        )}
+
+                        {!isLoaded ? (
+                            <div style={{ padding: 16 }}>
+                                <EsqueletoLinhas />
+                            </div>
+                        ) : view === 'quadro' ? (
+                            <QuadroClientes
+                                clientes={visible}
+                                onSelect={onSelect}
+                                onSetResponse={(id, response) => acoes.setResponse(id, response)}
+                                onSchedule={acoes.agendarRetorno}
+                            />
+                        ) : (
+                            <ListaClientes
+                                key={[
+                                    status,
+                                    channel,
+                                    rapido,
+                                    periodo,
+                                    possui,
+                                    query,
+                                    JSON.stringify(avancados),
+                                ].join('|')}
+                                clientes={visible}
+                                selectedId={selectedId}
+                                selectedIds={selectedIds}
+                                onSelect={onSelect}
+                                onEdit={(id) => {
+                                    setEditarId(id);
+                                    onSelect(id);
+                                }}
+                                onToggle={(id) =>
+                                    setSelectedIds((current) => {
+                                        const next = new Set(current);
+                                        if (next.has(id)) next.delete(id);
+                                        else next.add(id);
+                                        return next;
+                                    })
+                                }
+                                onToggleAll={(ids, checked) =>
+                                    setSelectedIds((current) => {
+                                        const next = new Set(current);
+                                        ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
+                                        return next;
+                                    })
+                                }
+                                onContact={(cliente) =>
+                                    cliente.status === 'Lead não qualificado'
+                                        ? onSelect(cliente.id)
+                                        : acoes.contact(cliente)
+                                }
+                                emptyMessage={
+                                    clientes.length === 0
+                                        ? 'Nenhum cliente cadastrado ainda.'
+                                        : 'Nenhum cliente encontrado.'
+                                }
+                                emptyHint={
+                                    clientes.length === 0
+                                        ? 'Cadastre um cliente ou importe uma lista para começar.'
+                                        : 'Revise os filtros ou tente buscar por outro nome, telefone ou e-mail.'
+                                }
+                                emptyAction={
+                                    clientes.length === 0 ? (
+                                        <Button onClick={onNovoCliente}>
+                                            <UserPlus size={18} aria-hidden="true" />
+                                            Cadastrar cliente
+                                        </Button>
+                                    ) : (
+                                        hasFilters && (
+                                            <Button $variant="secondary" onClick={clearFilters}>
+                                                <FilterX size={18} aria-hidden="true" />
+                                                Limpar filtros
+                                            </Button>
+                                        )
+                                    )
+                                }
+                            />
+                        )}
+                    </Painel>
+                </Layout>
+            </div>
+        </>
     );
 };

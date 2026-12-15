@@ -12,7 +12,11 @@ export const Status = styled.div<{ $tone: 'ok' | 'idle' | 'error' }>`
             ({ ok: theme.colors.excel, idle: theme.colors.borderStrong, error: theme.colors.danger })[$tone]};
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $tone }) =>
-        ({ ok: '#EEF8F2', idle: '#FAFAFB', error: theme.colors.primarySoft })[$tone]};
+        ({
+            ok: 'light-dark(#EEF8F2, #14281C)',
+            idle: 'light-dark(#FAFAFB, #1B1E25)',
+            error: theme.colors.primarySoft,
+        })[$tone]};
     font-size: ${({ theme }) => theme.fontSize.sm};
 
     strong {
@@ -46,6 +50,6 @@ export const ExcelButton = styled(Button)`
     box-shadow: none;
 
     &:hover:not(:disabled) {
-        background: #155232;
+        background: light-dark(#155232, #8fd9ae);
     }
 `;

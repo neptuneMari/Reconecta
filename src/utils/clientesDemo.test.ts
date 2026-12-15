@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RESPOSTAS_CLIENTE, STATUS_CONTATO } from '../types/cliente';
-import { buildClientesDemo } from './clientesDemo';
+import { buildClientesDemo, duplicadoDeExemplo } from './clientesDemo';
+import { encontrarDuplicados } from './duplicados';
 import { buildFunil } from './indicadores';
 
 const NOW = new Date('2026-12-03T15:00:00');
@@ -33,5 +34,12 @@ describe('clientes da demonstração', () => {
 
     it('tem clientes em todas as etapas do funil', () => {
         expect(buildFunil(clientes).every(({ count }) => count > 0)).toBe(true);
+    });
+
+    it('o cadastro repetido de exemplo aparece na revisão de duplicados', () => {
+        const duplicado = duplicadoDeExemplo(clientes);
+        expect(duplicado?.phone).toBeUndefined();
+        const grupos = encontrarDuplicados([...clientes, duplicado!]);
+        expect(grupos.some((grupo) => grupo.clientes.some(({ id }) => id === 'demo-duplicado'))).toBe(true);
     });
 });

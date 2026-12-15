@@ -4,7 +4,7 @@ type NoticeTone = 'info' | 'warning' | 'success' | 'danger';
 
 const tones = {
     info: css`
-        background: #f3f4f6;
+        background: light-dark(#f3f4f6, #23262d);
         border-color: ${({ theme }) => theme.colors.ink};
     `,
     warning: css`

@@ -3,9 +3,13 @@ import styled from 'styled-components';
 export const Card = styled.section`
     background: ${({ theme }) => theme.colors.surface};
     border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: ${({ theme }) => theme.radius.md};
+    border-radius: 14px;
     box-shadow: ${({ theme }) => theme.shadow};
     padding: 22px;
+
+    @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+        padding: 16px;
+    }
 `;
 
 export const Header = styled.div`

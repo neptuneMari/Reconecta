@@ -138,7 +138,11 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                     {emailFixes.length > 0 && (
                         <>
                             <IconLine>
-                                <Lightbulb size={16} color={theme.colors.warning} aria-hidden="true" />
+                                <Lightbulb
+                                    size={16}
+                                    style={{ color: theme.colors.warning }}
+                                    aria-hidden="true"
+                                />
                                 {pluralize(emailFixes.length, 'e-mail parece', 'e-mails parecem')} ter erro de
                                 digitação. Se não corrigir, a mensagem pode voltar.
                             </IconLine>
@@ -175,7 +179,11 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                     {preview.issues.length > 0 ? (
                         <>
                             <IconLine>
-                                <AlertTriangle size={16} color={theme.colors.warning} aria-hidden="true" />
+                                <AlertTriangle
+                                    size={16}
+                                    style={{ color: theme.colors.warning }}
+                                    aria-hidden="true"
+                                />
                                 Linhas que não serão importadas:
                             </IconLine>
                             <TableWrapper>
@@ -203,7 +211,11 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                         </>
                     ) : (
                         <IconLine>
-                            <CheckCircle2 size={16} color={theme.colors.success} aria-hidden="true" />
+                            <CheckCircle2
+                                size={16}
+                                style={{ color: theme.colors.success }}
+                                aria-hidden="true"
+                            />
                             Nenhum erro ou duplicado encontrado.
                         </IconLine>
                     )}

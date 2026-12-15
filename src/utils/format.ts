@@ -1,3 +1,10 @@
+export const twoDigits = (value: number): string => String(value).padStart(2, '0');
+
+export const formatClock = (minutes: number): string =>
+    `${twoDigits(Math.floor(minutes / 60) % 24)}:${twoDigits(minutes % 60)}`;
+
+export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 const CONNECTORS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
 
 export const getInitials = (fullName: string): string => {

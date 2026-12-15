@@ -2,19 +2,11 @@ import styled from 'styled-components';
 
 export const Grid = styled.ul`
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 20px;
     margin: 0;
     padding: 0;
     list-style: none;
-
-    @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-        grid-template-columns: 1fr;
-    }
 `;
 
 export const Kpi = styled.li<{ $clickable: boolean }>`

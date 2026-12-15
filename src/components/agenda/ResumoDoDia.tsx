@@ -10,8 +10,7 @@ import { getTarefas, horarioDaTarefa, resumirDia } from '../../utils/planner';
 import { Backdrop, Panel } from '../layout/DialogoBoasVindas.styles';
 import { Button, ButtonRow } from '../ui/Button';
 import { Bloco, Horarios } from './ResumoDoDia.styles';
-
-const pad = (value: number) => String(value).padStart(2, '0');
+import { formatClock, capitalize } from '../../utils/format';
 
 const lerDia = (saved: string | null): string => {
     try {
@@ -21,8 +20,6 @@ const lerDia = (saved: string | null): string => {
         return '';
     }
 };
-
-const capitalizar = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const saudacao = (now: Date) => {
     const hour = now.getHours();
@@ -60,7 +57,6 @@ export const ResumoDoDia = ({ clientes, isLoaded, onOpenAgenda }: ResumoDoDiaPro
         resumo.semHorario.length +
         resumo.atrasados.length +
         resumo.semResposta.length;
-    // Só depois da janela de boas-vindas (quando ela já disse o nome) e com algo para fazer.
     const isOpen =
         isLoaded && vistoEm !== today && Boolean(configuracoes.company.senderName.trim()) && total > 0;
 
@@ -96,14 +92,14 @@ export const ResumoDoDia = ({ clientes, isLoaded, onOpenAgenda }: ResumoDoDiaPro
                     {saudacao(now)}, {primeiroNome}!
                 </h2>
                 <p>
-                    {capitalizar(
+                    {capitalize(
                         now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
                     )}
                     . Veja o que tem para hoje.
                 </p>
 
                 {agendados > 0 && (
-                    <Bloco $tom="agendado">
+                    <Bloco $tone="agendado">
                         <CalendarClock size={18} aria-hidden="true" />
                         <div>
                             <strong>
@@ -116,9 +112,7 @@ export const ResumoDoDia = ({ clientes, isLoaded, onOpenAgenda }: ResumoDoDiaPro
                                         const canal = tarefa.cliente.followUpChannel;
                                         return (
                                             <li key={tarefa.cliente.id}>
-                                                <time>
-                                                    {pad(Math.floor(start / 60))}:{pad(start % 60)}
-                                                </time>
+                                                <time>{formatClock(start)}</time>
                                                 {tarefa.cliente.name}
                                                 {canal && <small> · {CANAL_RETORNO_LABEL[canal]}</small>}
                                             </li>
@@ -137,7 +131,7 @@ export const ResumoDoDia = ({ clientes, isLoaded, onOpenAgenda }: ResumoDoDiaPro
                 )}
 
                 {resumo.atrasados.length > 0 && (
-                    <Bloco $tom="atrasado">
+                    <Bloco $tone="atrasado">
                         <AlertTriangle size={18} aria-hidden="true" />
                         <div>
                             <strong>
@@ -151,7 +145,7 @@ export const ResumoDoDia = ({ clientes, isLoaded, onOpenAgenda }: ResumoDoDiaPro
                 )}
 
                 {resumo.semResposta.length > 0 && (
-                    <Bloco $tom="previsto">
+                    <Bloco $tone="previsto">
                         <Hourglass size={18} aria-hidden="true" />
                         <div>
                             <strong>

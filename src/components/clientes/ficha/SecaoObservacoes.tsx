@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import { useAcoesClientes } from '../../../context/useAcoesClientes';
 import type { Cliente } from '../../../types/cliente';
 import { Button } from '../../ui/Button';
-import { Row, Section, Textarea } from '../DetalheCliente.styles';
+import { Hint, Row, Section, Textarea } from '../DetalheCliente.styles';
 
 export const SecaoObservacoes = ({ cliente }: { cliente: Cliente }) => {
     const { edit } = useAcoesClientes();
@@ -12,8 +12,9 @@ export const SecaoObservacoes = ({ cliente }: { cliente: Cliente }) => {
     return (
         <Section>
             <h3>
-                <label htmlFor="client-notes">Observações</label>
+                <label htmlFor="client-notes">Observações internas</label>
             </h3>
+            <Hint>Só aparecem aqui, nunca nas mensagens para o cliente.</Hint>
             <Textarea
                 id="client-notes"
                 value={notes}

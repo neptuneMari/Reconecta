@@ -81,6 +81,22 @@ describe('useClientes', () => {
         expect(result.current.isOptedOut('5511911111111')).toBe(false);
     });
 
+    it('desbloqueia quem estava bloqueado', async () => {
+        const bruno = makeCliente({ name: 'Bruno', phone: '5511922222222' });
+        await database.contacts.add(bruno);
+        const { result } = await setup();
+
+        await act(() => result.current.optOut(bruno.id));
+        await waitFor(() => expect(result.current.isOptedOut('5511922222222')).toBe(true));
+        await act(() => result.current.optIn(bruno.id));
+
+        await waitFor(() => expect(result.current.isOptedOut('5511922222222')).toBe(false));
+        const salvo = result.current.findByPhone('5511922222222');
+        expect(salvo?.status).toBe('Pendente');
+        expect(salvo?.failureReason).toBeUndefined();
+        expect(salvo?.history.at(-1)?.description).toContain('desbloqueado');
+    });
+
     it('ligação atendida conclui o retorno', async () => {
         const agendado = { nextFollowUpAt: new Date(2026, 11, 14).toISOString(), followUpTime: '10:00' };
         const ana = makeCliente({ name: 'Ana', phone: '5511911111111', ...agendado });

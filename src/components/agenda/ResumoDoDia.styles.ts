@@ -1,20 +1,20 @@
 import styled from 'styled-components';
 import { tons, type Tom } from './Planner.styles';
 
-export const Bloco = styled.div<{ $tom: Tom }>`
+export const Bloco = styled.div<{ $tone: Tom }>`
     display: flex;
     align-items: flex-start;
     gap: 10px;
     padding: 12px 14px;
-    border-left: 4px solid ${({ theme, $tom }) => tons(theme)[$tom].strong};
+    border-left: 4px solid ${({ theme, $tone }) => tons(theme)[$tone].strong};
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme, $tom }) => tons(theme)[$tom].background};
+    background: ${({ theme, $tone }) => tons(theme)[$tone].background};
     font-size: ${({ theme }) => theme.fontSize.sm};
 
     > svg {
         flex-shrink: 0;
         margin-top: 1px;
-        color: ${({ theme, $tom }) => tons(theme)[$tom].strong};
+        color: ${({ theme, $tone }) => tons(theme)[$tone].strong};
     }
 
     > div {
@@ -24,7 +24,7 @@ export const Bloco = styled.div<{ $tom: Tom }>`
     }
 
     strong {
-        color: ${({ theme, $tom }) => tons(theme)[$tom].text};
+        color: ${({ theme, $tone }) => tons(theme)[$tone].text};
     }
 `;
 

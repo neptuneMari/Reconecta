@@ -8,7 +8,6 @@ import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
 import { Chip, Chips, Form, Muted, Row, Section } from '../DetalheCliente.styles';
 
-/** Resposta do cliente, liberada depois de uma proposta ou de uma ligação atendida. */
 export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
     const { setResponse, agendarRetorno, clientes } = useAcoesClientes();
     const [isScheduling, setIsScheduling] = useState(false);

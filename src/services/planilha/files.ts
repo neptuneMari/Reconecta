@@ -5,6 +5,7 @@ import { toInputDate } from '../../utils/relatorios';
 import { XLSX_MIME } from './excel';
 import { buildForwardedBuffer } from './planilhaEncaminhados';
 import { buildTemplateBuffer } from './importacao';
+import { buildRelatorioExcel, relatorioExcelFileName, type DadosRelatorioExcel } from './relatorioExcel';
 
 const EXCEL_TYPES: FilePickerAcceptType[] = [
     { description: 'Planilha do Excel', accept: { [XLSX_MIME]: ['.xlsx'] } },
@@ -33,7 +34,7 @@ export const writePlanilha = async (handle: FileSystemFileHandle, clientes: Clie
     await writable.close();
 };
 
-const downloadBlob = (blob: Blob, fileName: string) => {
+export const downloadBlob = (blob: Blob, fileName: string) => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -55,6 +56,9 @@ export const downloadPlanilha = async (clientes: Cliente[]) =>
 
 export const downloadTemplate = async () =>
     downloadBuffer(await buildTemplateBuffer(), 'modelo-importacao-clientes.xlsx');
+
+export const downloadRelatorio = async (dados: DadosRelatorioExcel) =>
+    downloadBuffer(await buildRelatorioExcel(dados), relatorioExcelFileName(dados.range));
 
 export const downloadForwarded = async (clientes: Cliente[]) =>
     downloadBuffer(

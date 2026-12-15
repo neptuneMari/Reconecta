@@ -1,21 +1,33 @@
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { CalendarPlus, FileText, MoreHorizontal, Trash2 } from 'lucide-react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { CalendarPlus, FileText, MoreHorizontal, Send, Trash2, Unlock } from 'lucide-react';
 import { AcoesClientesContext } from '../../context/useAcoesClientes';
 import type { Cliente } from '../../types/cliente';
 import { DialogoAgendarRetorno } from './DialogoAgendarRetorno';
 import { Menu, MenuButton, MenuItem, Wrapper } from './MenuLinha.styles';
+import { podeAgendar } from '../../utils/agenda';
 
 interface MenuLinhaProps {
     cliente: Cliente;
     onOpenFicha?: (id: string) => void;
+    onContact?: (cliente: Cliente) => void;
 }
 
-const podeAgendar = ({ status, response }: Cliente) =>
-    status !== 'Não deseja contato' && status !== 'Lead não qualificado' && response !== 'Não interessado';
-
-export const MenuLinha = ({ cliente, onOpenFicha }: MenuLinhaProps) => {
+export const MenuLinha = ({ cliente, onOpenFicha, onContact }: MenuLinhaProps) => {
     const acoes = useContext(AcoesClientesContext);
-    const [isOpen, setIsOpen] = useState(false);
+    const [posicao, setPosicao] = useState<CSSProperties>();
+    const isOpen = Boolean(posicao);
+    const setIsOpen = (open: boolean) => {
+        const rect = buttonRef.current?.getBoundingClientRect();
+        if (!open || !rect) return setPosicao(undefined);
+        const acima = rect.bottom + 190 > window.innerHeight;
+        setPosicao({
+            position: 'fixed',
+            right: window.innerWidth - rect.right,
+            ...(acima
+                ? { top: 'auto', bottom: window.innerHeight - rect.top + 4 }
+                : { top: rect.bottom + 4 }),
+        });
+    };
     const [isScheduling, setIsScheduling] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -27,8 +39,15 @@ export const MenuLinha = ({ cliente, onOpenFicha }: MenuLinhaProps) => {
         const handleClick = (event: MouseEvent) => {
             if (!wrapperRef.current?.contains(event.target as Node)) setIsOpen(false);
         };
+        const close = () => setPosicao(undefined);
         document.addEventListener('mousedown', handleClick);
-        return () => document.removeEventListener('mousedown', handleClick);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            document.removeEventListener('mousedown', handleClick);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
     }, [isOpen]);
 
     if (!acoes) return null;
@@ -69,7 +88,7 @@ export const MenuLinha = ({ cliente, onOpenFicha }: MenuLinhaProps) => {
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 title="Mais ações"
-                onClick={() => setIsOpen((open) => !open)}
+                onClick={() => setIsOpen(!isOpen)}
             >
                 <MoreHorizontal size={18} aria-hidden="true" />
             </MenuButton>
@@ -78,9 +97,32 @@ export const MenuLinha = ({ cliente, onOpenFicha }: MenuLinhaProps) => {
                 <Menu
                     ref={menuRef}
                     role="menu"
+                    style={posicao}
                     aria-label={`Ações para ${cliente.name}`}
                     onKeyDown={handleKeyDown}
                 >
+                    {cliente.status === 'Não deseja contato' ? (
+                        <MenuItem
+                            type="button"
+                            role="menuitem"
+                            title="Use só se o cliente pediu para voltar a receber mensagens"
+                            onClick={() => run(() => acoes.optIn(cliente.id))}
+                        >
+                            <Unlock size={16} aria-hidden="true" />
+                            Desbloquear contato
+                        </MenuItem>
+                    ) : (
+                        onContact && (
+                            <MenuItem
+                                type="button"
+                                role="menuitem"
+                                onClick={() => run(() => onContact(cliente))}
+                            >
+                                <Send size={16} aria-hidden="true" />
+                                Contatar
+                            </MenuItem>
+                        )
+                    )}
                     {onOpenFicha && (
                         <MenuItem
                             type="button"

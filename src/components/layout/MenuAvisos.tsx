@@ -8,11 +8,13 @@ import { theme } from '../../styles/theme';
 import type { Cliente } from '../../types/cliente';
 import { chaveDoRetorno, descreverDistancia, descreverHorario } from '../../utils/agenda';
 import {
+    CATEGORIAS_AVISO,
     contadorDoSino,
     isLido,
     marcarLidos,
     parseAvisosLidos,
     type Aviso,
+    type CategoriaAviso,
     type DestinoAviso,
 } from '../../utils/avisos';
 import { pluralize } from '../../utils/format';
@@ -26,6 +28,9 @@ import {
     PanelHead,
     Tabs,
     Tab,
+    Categorias,
+    Categoria,
+    Etiqueta,
     List,
     Item,
     ItemMain,
@@ -47,6 +52,7 @@ interface MenuAvisosProps {
 type Aba = 'nao-lidas' | 'todas';
 
 const quandoDoRetorno = (cliente: Cliente): string => {
+    if (!cliente.nextFollowUpAt) return 'Sem dia marcado';
     const distancia = descreverDistancia(chaveDoRetorno(cliente.nextFollowUpAt ?? ''));
     const horario = descreverHorario({ time: cliente.followUpTime, minutes: cliente.followUpMinutes });
     return [distancia === 'hoje' ? 'Hoje' : distancia.replace(/^./, (c) => c.toUpperCase()), horario]
@@ -57,6 +63,7 @@ const quandoDoRetorno = (cliente: Cliente): string => {
 export const MenuAvisos = ({ notifications, onOpenTarget, onContact, onPostpone }: MenuAvisosProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const [aba, setAba] = useState<Aba>('nao-lidas');
+    const [categoria, setCategoria] = useState<CategoriaAviso | 'todas'>('todas');
     const [lidos, setLidos] = useStoredState(storageKey('avisos-lidos'), parseAvisosLidos);
     const isSheet = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const wrapperRef = useRef<HTMLDivElement>(null);
@@ -80,12 +87,17 @@ export const MenuAvisos = ({ notifications, onOpenTarget, onContact, onPostpone 
         };
     }, [isOpen]);
 
-    // No celular a gaveta vai direto no <body>: o desfoque da barra do topo prenderia um elemento fixo dentro dela.
     const portal = (node: ReactNode) => (isSheet ? createPortal(node, document.body) : node);
 
     const naoLidos = notifications.filter((aviso) => !isLido(aviso, lidos));
     const count = naoLidos.length;
-    const shown = aba === 'nao-lidas' ? naoLidos : notifications;
+    const daAba = aba === 'nao-lidas' ? naoLidos : notifications;
+    const categorias = CATEGORIAS_AVISO.map((item) => ({
+        ...item,
+        total: daAba.filter((aviso) => aviso.categoria === item.id).length,
+    })).filter(({ total, id }) => total > 0 || id === categoria);
+    const shown = categoria === 'todas' ? daAba : daAba.filter((aviso) => aviso.categoria === categoria);
+    const rotuloCategoria = (id: CategoriaAviso) => CATEGORIAS_AVISO.find((item) => item.id === id)?.label;
 
     const marcar = (avisos: Aviso[]) => setLidos((current) => marcarLidos(current, avisos, notifications));
     const abrir = (aviso: Aviso) => {
@@ -163,11 +175,37 @@ export const MenuAvisos = ({ notifications, onOpenTarget, onContact, onPostpone 
                                 </Tab>
                             </Tabs>
 
+                            {categorias.length > 0 && (
+                                <Categorias role="group" aria-label="Filtrar por categoria">
+                                    <Categoria
+                                        type="button"
+                                        $active={categoria === 'todas'}
+                                        aria-pressed={categoria === 'todas'}
+                                        onClick={() => setCategoria('todas')}
+                                    >
+                                        Tudo
+                                    </Categoria>
+                                    {categorias.map(({ id, label, total }) => (
+                                        <Categoria
+                                            key={id}
+                                            type="button"
+                                            $active={categoria === id}
+                                            aria-pressed={categoria === id}
+                                            onClick={() => setCategoria(categoria === id ? 'todas' : id)}
+                                        >
+                                            {label} <small>{total}</small>
+                                        </Categoria>
+                                    ))}
+                                </Categorias>
+                            )}
+
                             {shown.length === 0 ? (
                                 <Empty>
                                     {notifications.length === 0
                                         ? 'Tudo em dia por aqui.'
-                                        : 'Nada novo. Veja os avisos já lidos em “Todas”.'}
+                                        : daAba.length > 0
+                                          ? 'Nada nesta categoria.'
+                                          : 'Nada novo. Veja os avisos já lidos em “Todas”.'}
                                 </Empty>
                             ) : (
                                 <List>
@@ -179,6 +217,9 @@ export const MenuAvisos = ({ notifications, onOpenTarget, onContact, onPostpone 
                                             <Item key={aviso.id} $urgencia={aviso.urgencia} $lido={lido}>
                                                 <ItemMain type="button" onClick={() => abrir(aviso)}>
                                                     <div>
+                                                        <Etiqueta>
+                                                            {rotuloCategoria(aviso.categoria)}
+                                                        </Etiqueta>
                                                         <strong>{aviso.title}</strong>
                                                         <span>{aviso.description}</span>
                                                     </div>

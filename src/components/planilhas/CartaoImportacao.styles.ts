@@ -8,7 +8,7 @@ export const Dropzone = styled.label<{ $active: boolean }>`
     padding: 28px 16px;
     border: 2px dashed ${({ theme, $active }) => ($active ? theme.colors.excel : theme.colors.borderStrong)};
     border-radius: ${({ theme }) => theme.radius.md};
-    background: ${({ $active }) => ($active ? '#EEF8F2' : '#FAFAFB')};
+    background: ${({ $active }) => ($active ? 'light-dark(#EEF8F2, #14281C)' : 'light-dark(#FAFAFB, #1B1E25)')};
     text-align: center;
     cursor: pointer;
     transition:

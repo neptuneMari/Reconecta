@@ -76,7 +76,7 @@ export const Preview = styled.pre`
     margin: 0;
     padding: 14px;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: #efeae2;
+    background: light-dark(#efeae2, #0b141a);
     font-family: inherit;
     font-size: ${({ theme }) => theme.fontSize.sm};
     white-space: pre-wrap;

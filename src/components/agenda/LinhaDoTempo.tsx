@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useAgora } from '../../hooks/useAgora';
 import { Check, Mail, MessageCircle, Phone } from 'lucide-react';
 import type { CanalRetorno } from '../../types/cliente';
 import { getFeriado, isFimDeSemana, type ChaveDia } from '../../utils/agenda';
@@ -13,6 +13,7 @@ import {
 } from '../../utils/planner';
 import { Block, DayColumn, Gutter, NowLine, Slot, Timeline } from './LinhaDoTempo.styles';
 import type { ArrastarSoltar } from './useArrastarSoltar';
+import { formatClock, twoDigits } from '../../utils/format';
 
 const ALTURA_HORA = 52;
 const DURACAO_FEITO = 20;
@@ -21,18 +22,6 @@ const CANAL_ICON: Record<CanalRetorno, typeof Mail> = {
     whatsapp: MessageCircle,
     ligacao: Phone,
     email: Mail,
-};
-
-const pad = (value: number) => String(value).padStart(2, '0');
-const horario = (total: number) => `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
-
-const useAgora = () => {
-    const [now, setNow] = useState(() => new Date());
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(new Date()), 60_000);
-        return () => window.clearInterval(timer);
-    }, []);
-    return now;
 };
 
 type Item = { kind: 'tarefa'; tarefa: Tarefa } | { kind: 'feito'; feito: Feito };
@@ -88,7 +77,7 @@ export const LinhaDoTempo = ({
             <Gutter aria-hidden="true">
                 {hours.map((hour) => (
                     <span key={hour} style={{ top: top(hour * 60) }}>
-                        {pad(hour)}:00
+                        {twoDigits(hour)}:00
                     </span>
                 ))}
             </Gutter>
@@ -103,7 +92,7 @@ export const LinhaDoTempo = ({
                         title={feriado}
                     >
                         {hours.map((hour) => {
-                            const time = `${pad(hour)}:00`;
+                            const time = `${twoDigits(hour)}:00`;
                             const past = day < today || (day === today && (hour + 1) * 60 <= nowMinutes);
                             return (
                                 <Slot
@@ -133,7 +122,7 @@ export const LinhaDoTempo = ({
                                     <Block
                                         key={evento.id}
                                         type="button"
-                                        $tom="feito"
+                                        $tone="feito"
                                         $compact
                                         style={style}
                                         title={`${cliente.name}: ${evento.description}`}
@@ -141,7 +130,7 @@ export const LinhaDoTempo = ({
                                     >
                                         <Check size={12} aria-hidden="true" />
                                         <span>
-                                            {horario(start)} {cliente.name}
+                                            {formatClock(start)} {cliente.name}
                                         </span>
                                     </Block>
                                 );
@@ -153,11 +142,11 @@ export const LinhaDoTempo = ({
                                 <Block
                                     key={tarefa.cliente.id}
                                     type="button"
-                                    $tom={tomDaTarefa(tarefa, today)}
+                                    $tone={tomDaTarefa(tarefa, today)}
                                     $compact={end - start < 45}
                                     style={style}
                                     title={[
-                                        `${horario(start)}–${horario(end)}`,
+                                        `${formatClock(start)}–${formatClock(end)}`,
                                         tarefa.cliente.name,
                                         tarefa.cliente.followUpNote,
                                     ]
@@ -168,8 +157,8 @@ export const LinhaDoTempo = ({
                                 >
                                     <small>
                                         {end - start < 45
-                                            ? horario(start)
-                                            : `${horario(start)}–${horario(end)}`}
+                                            ? formatClock(start)
+                                            : `${formatClock(start)}–${formatClock(end)}`}
                                     </small>
                                     <strong>
                                         {Icon && <Icon size={12} aria-hidden="true" />}
@@ -182,7 +171,7 @@ export const LinhaDoTempo = ({
                         {day === today && nowMinutes >= first * 60 && nowMinutes <= last * 60 && (
                             <NowLine
                                 style={{ top: top(nowMinutes) }}
-                                aria-label={`Agora, ${horario(nowMinutes)}`}
+                                aria-label={`Agora, ${formatClock(nowMinutes)}`}
                             />
                         )}
                     </DayColumn>

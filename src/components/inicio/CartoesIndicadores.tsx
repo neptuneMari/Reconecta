@@ -6,6 +6,7 @@ import {
     Percent,
     Send,
     MessageSquareReply,
+    ThumbsUp,
     Users,
     type LucideIcon,
 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { buildSparklineOption } from '../graficos/chartOptions';
 import { Abrir, Grid, Kpi, Top, Icon, Value, Label, Bottom, Trend, Spark } from './CartoesIndicadores.styles';
 import { theme } from '../../styles/theme';
 
-export type DestinoIndicador = 'clientes' | 'relatorios';
+export type DestinoIndicador = 'clientes' | 'interessados' | 'relatorios';
 
 interface CartoesIndicadoresProps {
     clientes: Cliente[];
@@ -46,6 +47,10 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
     const items = useMemo<KpiItem[]>(() => {
         const summary = buildResumo(clientes, getPresetRange('tudo', clientes));
         const series = buildDailySeries(clientes, getPresetRange('30d', clientes));
+        const interessados = clientes.filter(({ response }) => response === 'Interessado').length;
+        const encaminhados = clientes.filter(
+            ({ response }) => response === 'Encaminhado ao especialista',
+        ).length;
 
         return [
             {
@@ -90,6 +95,18 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                 note: `${summary.responded} de ${summary.clientesComProposta} clientes com proposta responderam`,
                 destino: 'relatorios',
             },
+            {
+                label: 'Interessados',
+                value: interessados.toLocaleString('pt-BR'),
+                icon: ThumbsUp,
+                background: theme.colors.background,
+                color: theme.colors.text,
+                note:
+                    encaminhados > 0
+                        ? `e mais ${encaminhados} já ${encaminhados === 1 ? 'encaminhado' : 'encaminhados'} ao especialista`
+                        : 'Esperando o próximo passo',
+                destino: 'interessados',
+            },
         ];
     }, [clientes]);
 
@@ -129,7 +146,7 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                                 <Abrir
                                     type="button"
                                     onClick={() => onOpen(destino)}
-                                    aria-label={`${label}: ${value}. ${destino === 'clientes' ? 'Ver a lista de clientes' : 'Ver nos relatórios'}`}
+                                    aria-label={`${label}: ${value}. ${destino === 'relatorios' ? 'Ver nos relatórios' : 'Ver a lista de clientes'}`}
                                 />
                             )}
                             <Bottom>

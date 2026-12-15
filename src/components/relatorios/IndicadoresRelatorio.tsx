@@ -1,5 +1,5 @@
-import { Clock3, MessageSquareReply, Send, Users, type LucideIcon } from 'lucide-react';
-import type { ResumoRelatorio } from '../../utils/relatorios';
+import { Clock3, Hourglass, MessageSquareReply, PhoneCall, Send, Users, type LucideIcon } from 'lucide-react';
+import { descreverEspera, type ResumoRelatorio } from '../../utils/relatorios';
 import { Kpi, KpiGrid, type KpiTone } from './IndicadoresRelatorio.styles';
 
 interface IndicadoresRelatorioProps {
@@ -10,7 +10,7 @@ interface IndicadoresRelatorioProps {
 
 interface KpiItem {
     label: string;
-    value: number;
+    value: number | string;
     icon: LucideIcon;
     tone: KpiTone;
     note?: string;
@@ -43,6 +43,18 @@ const buildKpis = (summary: ResumoRelatorio, previous?: ResumoRelatorio): KpiIte
         note: describeChange(summary.proposalsSent, previous?.proposalsSent),
     },
     {
+        label: 'Contatos realizados',
+        value: summary.contatosRealizados,
+        icon: PhoneCall,
+        tone: 'dark',
+        note: [
+            summary.ligacoes > 0 && `${summary.ligacoes} ${summary.ligacoes === 1 ? 'ligação' : 'ligações'}`,
+            describeChange(summary.contatosRealizados, previous?.contatosRealizados),
+        ]
+            .filter(Boolean)
+            .join(' · '),
+    },
+    {
         label: 'Responderam',
         value: summary.responded,
         icon: MessageSquareReply,
@@ -55,6 +67,18 @@ const buildKpis = (summary: ResumoRelatorio, previous?: ResumoRelatorio): KpiIte
         icon: Clock3,
         tone: 'amber',
         note: describeChange(summary.notResponded, previous?.notResponded),
+    },
+    {
+        label: 'Tempo médio de resposta',
+        value: descreverEspera(summary.tempoMedioResposta),
+        icon: Hourglass,
+        tone: 'green',
+        note:
+            summary.tempoMedioResposta === undefined
+                ? 'Sem respostas no período'
+                : previous?.tempoMedioResposta !== undefined
+                  ? `${descreverEspera(previous.tempoMedioResposta)} no período anterior`
+                  : 'Da última mensagem até a resposta',
     },
 ];
 
@@ -70,7 +94,7 @@ export const IndicadoresRelatorio = ({
                     <Icon size={22} />
                 </i>
                 <div>
-                    <strong>{value.toLocaleString('pt-BR')}</strong>
+                    <strong>{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</strong>
                     <span>{label}</span>
                     {note && <small>{note}</small>}
                 </div>

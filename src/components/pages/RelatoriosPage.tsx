@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+    ArrowLeftRight,
     Clock3,
     Flame,
     MessageSquareReply,
@@ -11,7 +12,13 @@ import {
 } from 'lucide-react';
 import { theme } from '../../styles/theme';
 import type { Cliente } from '../../types/cliente';
-import { describePeriod, getPresetRange, toInputDate, type PeriodoRelatorio } from '../../utils/relatorios';
+import {
+    compararResumos,
+    describePeriod,
+    getPresetRange,
+    toInputDate,
+    type PeriodoRelatorio,
+} from '../../utils/relatorios';
 import { Chart } from '../graficos/Chart';
 import { ModeToggle, type SeriesMode } from '../graficos/ModeToggle';
 import { BarraSegmentada } from '../graficos/BarraSegmentada';
@@ -20,25 +27,25 @@ import { CartaoRelatorio } from '../relatorios/CartaoRelatorio';
 import {
     buildColunasSemResposta,
     COLUNAS_CANAL,
+    COLUNAS_COMPARACAO,
     COLUNAS_TIPO_MENSAGEM,
 } from '../relatorios/colunasRelatorio';
-import { ExportCsvButton } from '../relatorios/ExportCsvButton';
+import { ExportarRelatorio } from '../relatorios/ExportarRelatorio';
 import { FiltroPeriodo, type CustomRange } from '../relatorios/FiltroPeriodo';
 import { IndicadoresRelatorio } from '../relatorios/IndicadoresRelatorio';
 import { MapaRespostas } from '../graficos/MapaRespostas';
 import { Ranking } from '../graficos/Ranking';
 import { TabelaRelatorio } from '../relatorios/TabelaRelatorio';
 import { useRelatorio } from '../../hooks/useRelatorio';
-import { Grid, Stack, Toolbar, Wide } from './RelatoriosPage.styles';
+import { Grid, PeriodoImpresso, Stack, Toolbar, Wide } from './RelatoriosPage.styles';
+import { capitalize } from '../../utils/format';
 
 interface RelatoriosPageProps {
     clientes: Cliente[];
     onOpenCliente: (id: string) => void;
 }
 
-const MAX_NOT_RESPONDED_ROWS = 20;
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const NOT_RESPONDED_PAGE_SIZE = 10;
 
 export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps) => {
     const [period, setPeriod] = useState<PeriodoRelatorio>('30d');
@@ -56,6 +63,10 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
         mode,
     );
     const label = describePeriod(period, range);
+    const comparacao = useMemo(
+        () => (previousSummary ? compararResumos(summary, previousSummary) : undefined),
+        [summary, previousSummary],
+    );
     const colunasSemResposta = useMemo(
         () => buildColunasSemResposta(now, onOpenCliente),
         [now, onOpenCliente],
@@ -63,15 +74,26 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
 
     return (
         <>
-            <Toolbar as="div" role="group" aria-label="Período do relatório">
+            <Toolbar as="div" role="group" aria-label="Período do relatório" data-sem-impressao>
                 <FiltroPeriodo
                     period={period}
                     custom={custom}
                     onPeriodChange={setPeriod}
                     onCustomChange={setCustom}
                 />
-                <ExportCsvButton clientes={clientes} range={range} />
+                <ExportarRelatorio
+                    clientes={clientes}
+                    range={range}
+                    periodo={label}
+                    resumo={summary}
+                    comparacao={comparacao}
+                />
             </Toolbar>
+
+            <PeriodoImpresso>
+                Período: {capitalize(label)} ({range.start.toLocaleDateString('pt-BR')} a{' '}
+                {range.end.toLocaleDateString('pt-BR')})
+            </PeriodoImpresso>
 
             <IndicadoresRelatorio summary={summary} previousSummary={previousSummary} periodLabel={label} />
 
@@ -91,6 +113,23 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
                         />
                     </CartaoRelatorio>
                 </Wide>
+
+                {comparacao && (
+                    <Wide>
+                        <CartaoRelatorio
+                            id="report-comparison"
+                            title="Comparação com o período anterior"
+                            subtitle="Mesmo número de dias, logo antes do período escolhido"
+                            icon={ArrowLeftRight}
+                        >
+                            <TabelaRelatorio
+                                columns={COLUNAS_COMPARACAO}
+                                rows={comparacao}
+                                rowKey={({ label: medida }) => medida}
+                            />
+                        </CartaoRelatorio>
+                    </Wide>
+                )}
 
                 <CartaoRelatorio
                     id="report-channels"
@@ -199,8 +238,10 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
                     >
                         <TabelaRelatorio
                             columns={colunasSemResposta}
-                            rows={notResponded.slice(0, MAX_NOT_RESPONDED_ROWS)}
+                            rows={notResponded}
                             rowKey={({ cliente }) => cliente.id}
+                            pageSize={NOT_RESPONDED_PAGE_SIZE}
+                            itemLabel="clientes"
                         />
                     </CartaoRelatorio>
                 </Wide>

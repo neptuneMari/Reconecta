@@ -1,5 +1,3 @@
-import { UserPlus } from 'lucide-react';
-import { Button } from './components/ui/Button';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { FluxoContato } from './components/fluxo/FluxoContato';
 import { BarraFila, BarraFilaConcluida } from './components/inicio/BarraFila';
@@ -20,11 +18,15 @@ import { ClientesPage } from './components/pages/ClientesPage';
 import type { FiltroClientes } from './utils/filtrosClientes';
 import { InicioPage } from './components/pages/InicioPage';
 import { PainelDados } from './components/configuracoes/PainelDados';
+import { HistoricoAtividades } from './components/configuracoes/HistoricoAtividades';
+import type { AbaConfiguracoes } from './components/pages/ConfiguracoesPage';
 import { PainelPlanilha } from './components/planilhas/PainelPlanilha';
 import { UndoToast } from './components/ui/UndoToast';
 import { AcoesClientesContext, type AcoesClientes } from './context/useAcoesClientes';
 import { useConfiguracoes } from './context/useConfiguracoes';
+import { useAgora } from './hooks/useAgora';
 import { useNavegacao } from './hooks/useNavegacao';
+import { useNotificacaoLembretes } from './hooks/useNotificacaoLembretes';
 import { useSidebar } from './hooks/useSidebar';
 import { prefillFromCliente, type FlowPrefill } from './hooks/useFluxoContato';
 import { useFilaContatos } from './hooks/useFilaContatos';
@@ -70,6 +72,7 @@ const NOTIFICATION_FILTERS: Record<Exclude<DestinoAviso, 'planilhas' | 'agenda'>
     'clientes-pendentes': 'Pendente',
     'clientes-interessados': 'Interessado',
     'clientes-ligar': 'Para ligar',
+    'clientes-depois': 'Pediu para entrar em contato depois',
 };
 
 export const App = () => {
@@ -84,7 +87,6 @@ export const App = () => {
     const { configuracoes } = useConfiguracoes();
     const nav = useNavegacao();
     const sidebar = useSidebar();
-    // Muda a cada "Ver o dia na agenda" do resumo da manhã: a agenda abre de novo, já no dia de hoje.
     const [agendaNoDia, setAgendaNoDia] = useState(0);
     const openAgendaHoje = () => {
         setAgendaNoDia((count) => count + 1);
@@ -108,9 +110,13 @@ export const App = () => {
         [clientes],
     );
     const agendadosHoje = useMemo(() => getAgendadosVencidos(clientes).length, [clientes]);
+    const agora = useAgora(30_000);
     const notifications = useMemo(
-        () => buildAvisos(clientes, configuracoes.notifications, Boolean(spreadsheet.fileName)),
-        [clientes, configuracoes.notifications, spreadsheet.fileName],
+        () => buildAvisos(clientes, configuracoes.notifications, Boolean(spreadsheet.fileName), agora),
+        [clientes, configuracoes.notifications, spreadsheet.fileName, agora],
+    );
+    useNotificacaoLembretes(clientes, configuracoes.notifications.reminderMinutes, agora, ({ id }) =>
+        nav.openClientes('Todos', id),
     );
 
     const showAvisoEmpresa =
@@ -134,6 +140,13 @@ export const App = () => {
     };
 
     const openCliente = (id: string) => nav.openClientes('Todos', id);
+    const [abaConfiguracoes, setAbaConfiguracoes] = useState<{ aba?: AbaConfiguracoes; sinal: number }>({
+        sinal: 0,
+    });
+    const abrirConfiguracoes = (aba: AbaConfiguracoes) => {
+        setAbaConfiguracoes(({ sinal }) => ({ aba, sinal: sinal + 1 }));
+        nav.navigate('configuracoes');
+    };
     const openPlanilhas = () => nav.navigate('planilhas');
 
     const handleAviso = (target: DestinoAviso) =>
@@ -168,18 +181,27 @@ export const App = () => {
 
     const exportForwarded = () => void downloadForwarded(clientes);
 
+    const contatarRetorno = (cliente: Cliente) => {
+        const contato = comoContatar(cliente);
+        if (contato.kind === 'ligar') setLigando(contato.cliente);
+        else startFlow(prefillFromCliente(contato.cliente));
+    };
+
     const acoesClientes: AcoesClientes = {
         contact: (cliente) => startFlow(prefillFromCliente(cliente)),
         edit: cadastro.editCliente,
         setResponse: cadastro.setResponse,
         setResponseMany: (ids, response) => ids.forEach((id) => cadastro.setResponse(id, response)),
         agendarRetorno: (id, agendamento) => void cadastro.agendarRetorno(id, agendamento),
+        confirmarRetorno: (id, confirmado) => void cadastro.confirmarRetorno(id, confirmado),
         clientes,
         registerCall: cadastro.registerCall,
         optOut: cadastro.optOut,
         optOutMany: (ids) => ids.forEach((id) => cadastro.optOut(id)),
+        optIn: (id) => void cadastro.optIn(id),
         disqualify: cadastro.disqualify,
         remove: (id) => void handleDelete(id),
+        merge: (principal, outros) => void cadastro.juntar(principal, outros),
     };
 
     const fichaAberta = clientes.find(({ id }) => id === fichaNaAgenda);
@@ -238,15 +260,12 @@ export const App = () => {
             <div>
                 <Topbar
                     onOpenMenu={sidebar.isDrawer ? sidebar.open : undefined}
+                    onOpenPerfil={() => abrirConfiguracoes('meus-dados')}
                     query={nav.query}
                     onQueryChange={nav.changeQuery}
                     notifications={notifications}
                     onOpenTarget={handleAviso}
-                    onContactRetorno={(cliente) => {
-                        const contato = comoContatar(cliente);
-                        if (contato.kind === 'ligar') setLigando(contato.cliente);
-                        else acoesClientes.contact(contato.cliente);
-                    }}
+                    onContactRetorno={contatarRetorno}
                     onPostponeRetorno={(cliente) => {
                         const anterior = agendamentoDoCliente(cliente);
                         acoesClientes.agendarRetorno(cliente.id, adiar(anterior, 1));
@@ -286,18 +305,8 @@ export const App = () => {
                         />
                     )}
 
-                    {nav.view !== 'inicio' && (
-                        <PageHeader
-                            {...PAGINAS[nav.view]}
-                            actions={
-                                nav.view === 'clientes' && (
-                                    <Button onClick={() => startFlow()}>
-                                        <UserPlus size={18} aria-hidden="true" />
-                                        Novo cliente
-                                    </Button>
-                                )
-                            }
-                        />
+                    {nav.view !== 'agenda' && nav.view !== 'clientes' && (
+                        <PageHeader {...PAGINAS[nav.view]} />
                     )}
 
                     {nav.view === 'inicio' && (
@@ -307,7 +316,9 @@ export const App = () => {
                             flow={flowSection}
                             onStart={() => startFlow()}
                             onOpenCliente={openCliente}
-                            onSeeAllActivity={() => nav.openClientes('Todos')}
+                            onContact={contatarRetorno}
+                            onOpenInteressados={() => nav.openClientes('Interessado')}
+                            onSeeAllActivity={() => abrirConfiguracoes('atividades')}
                             onOpenPendentes={() => nav.openClientes('Pendente')}
                             onStartFila={() => filaContatos.start('pending')}
                             onStartFilaRetornos={() => filaContatos.start('followUp')}
@@ -329,6 +340,7 @@ export const App = () => {
                                 selectedId={nav.clienteSelecionadoId}
                                 onFilterChange={nav.setFiltroClientes}
                                 onClearQuery={nav.clearQuery}
+                                onQueryChange={nav.changeQuery}
                                 onSelect={nav.selectCliente}
                                 onNovoCliente={() => startFlow()}
                                 onExportForwarded={exportForwarded}
@@ -367,11 +379,12 @@ export const App = () => {
                         {nav.view === 'agenda' && (
                             <AgendaPage
                                 key={agendaNoDia}
-                                initialView={agendaNoDia ? 'dia' : 'mes'}
+                                initialView={agendaNoDia ? 'dia' : 'semana'}
                                 clientes={clientes}
                                 onOpenCliente={setFichaNaAgenda}
                                 onContact={acoesClientes.contact}
                                 onReschedule={acoesClientes.agendarRetorno}
+                                onConfirm={acoesClientes.confirmarRetorno}
                                 onRegisterCall={acoesClientes.registerCall}
                             />
                         )}
@@ -382,9 +395,14 @@ export const App = () => {
 
                         {nav.view === 'configuracoes' && (
                             <ConfiguracoesPage
+                                key={abaConfiguracoes.sinal}
+                                initialTab={abaConfiguracoes.aba}
+                                activityPanel={
+                                    <HistoricoAtividades clientes={clientes} onOpenCliente={openCliente} />
+                                }
                                 privacyPanel={
                                     <PainelDados
-                                        total={clientes.length}
+                                        clientes={clientes}
                                         onClear={handleClearData}
                                         onBackup={spreadsheet.download}
                                     />

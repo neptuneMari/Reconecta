@@ -3,7 +3,7 @@ import styled from 'styled-components';
 export const Chat = styled.div`
     padding: 18px;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: #efeae2;
+    background: light-dark(#efeae2, #0b141a);
 `;
 
 export const Bubble = styled.blockquote`
@@ -12,7 +12,7 @@ export const Bubble = styled.blockquote`
     margin: 0 0 0 auto;
     padding: 12px 14px;
     border-radius: 12px 0 12px 12px;
-    background: #d9fdd3;
+    background: light-dark(#d9fdd3, #005c4b);
     box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
     white-space: pre-wrap;
     font-size: ${({ theme }) => theme.fontSize.md};

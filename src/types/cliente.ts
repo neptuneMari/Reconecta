@@ -24,10 +24,8 @@ export type RespostaCliente = (typeof RESPOSTAS_CLIENTE)[number];
 
 export const CONTATO_DEPOIS: RespostaCliente = 'Pediu para entrar em contato depois';
 
-/** Respostas em que um novo contato ainda está previsto: dá para agendar e o cliente volta aos retornos. */
 export const RESPOSTAS_COM_RETORNO: readonly RespostaCliente[] = ['Aguardando resposta', CONTATO_DEPOIS];
 
-/** Situações em que o cliente ainda não deu um retorno de verdade (inclui e-mail que voltou). */
 const SEM_RETORNO: readonly RespostaCliente[] = ['Aguardando resposta', 'Não recebe e-mail'];
 
 export const clienteRespondeu = (response?: RespostaCliente): boolean =>
@@ -48,7 +46,6 @@ export type TipoEvento =
     | 'bloqueio'
     | 'ligacao';
 
-/** Evento de resposta que veio do cliente (e-mail que voltou não conta). */
 export const isRespostaDoCliente = ({ type, description }: Pick<EventoCliente, 'type' | 'description'>) =>
     type === 'resposta' && !description.includes('Não recebe e-mail');
 
@@ -66,12 +63,20 @@ export const CANAIS_RETORNO = ['whatsapp', 'ligacao', 'email'] as const;
 export type CanalRetorno = (typeof CANAIS_RETORNO)[number];
 
 export interface Agendamento {
-    /** Dia, no formato AAAA-MM-DD. */
     date: string;
     note?: string;
     time?: string;
     minutes?: number;
     channel?: CanalRetorno;
+}
+
+export type SituacaoAgendamento = 'concluido' | 'cancelado';
+
+export interface RegistroAgendamento extends Agendamento {
+    id: string;
+    situacao: SituacaoAgendamento;
+    encerradoEm: string;
+    confirmado?: boolean;
 }
 
 export interface Cliente {
@@ -93,11 +98,11 @@ export interface Cliente {
     preferredChannel?: CanalContato;
     nextFollowUpAt?: string;
     followUpNote?: string;
-    /** Horário do retorno (HH:MM), quando ela marcou um. */
     followUpTime?: string;
-    /** Quanto tempo reservar para o retorno, em minutos. */
     followUpMinutes?: number;
     followUpChannel?: CanalRetorno;
+    followUpConfirmado?: boolean;
+    agendamentosAnteriores?: RegistroAgendamento[];
     message: string;
     history: EventoCliente[];
 }

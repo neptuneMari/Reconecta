@@ -10,7 +10,12 @@ export const Esqueleto = styled.span<{ $w?: string; $h?: string; $round?: boolea
     width: ${({ $w = '100%' }) => $w};
     height: ${({ $h = '14px' }) => $h};
     border-radius: ${({ theme, $round }) => ($round ? '50%' : theme.radius.sm)};
-    background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 50%, #eef0f3 75%);
+    background: linear-gradient(
+        90deg,
+        light-dark(#eef0f3, #23262d) 25%,
+        light-dark(#f6f7f9, #1b1e25) 50%,
+        light-dark(#eef0f3, #23262d) 75%
+    );
     background-size: 200% 100%;
     animation: ${brilho} 1.2s ease-in-out infinite;
 

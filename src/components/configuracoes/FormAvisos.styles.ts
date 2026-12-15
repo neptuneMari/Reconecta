@@ -68,3 +68,13 @@ export const Days = styled.input`
     border-radius: ${({ theme }) => theme.radius.sm};
     font: inherit;
 `;
+
+export const Seletor = styled.select`
+    flex-shrink: 0;
+    min-height: 38px;
+    padding: 4px 8px;
+    border: 1.5px solid ${({ theme }) => theme.colors.border};
+    border-radius: ${({ theme }) => theme.radius.sm};
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+`;

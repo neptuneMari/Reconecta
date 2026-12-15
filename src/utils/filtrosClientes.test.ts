@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCliente } from '../test/factories';
-import {
-    countByStatusFilter,
-    filterAndSortClientes,
-    isResponseFilter,
-    matchesFilter,
-} from './filtrosClientes';
+import { filterAndSortClientes, isResponseFilter, matchesFilter } from './filtrosClientes';
 
 const ana = makeCliente({
     name: 'Ana',
@@ -44,15 +39,6 @@ describe('clientFilters', () => {
         expect(matchesFilter(ana, 'Interessado')).toBe(true);
         expect(matchesFilter(bruno, 'Pendente')).toBe(true);
         expect(matchesFilter(carla, 'Todos')).toBe(true);
-    });
-
-    it('conta os clientes de cada status', () => {
-        expect(countByStatusFilter(clientes)).toMatchObject({
-            Todos: 3,
-            Pendente: 1,
-            'WhatsApp enviado': 1,
-            'E-mail enviado': 1,
-        });
     });
 
     it('ordena pela atualização mais recente ou pelo nome', () => {

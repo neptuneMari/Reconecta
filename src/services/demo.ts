@@ -1,5 +1,5 @@
 import { CONFIGURACOES_PADRAO } from '../config';
-import { buildClientesDemo } from '../utils/clientesDemo';
+import { buildClientesDemo, duplicadoDeExemplo } from '../utils/clientesDemo';
 import { database } from './database';
 import { IS_DEMO, STORAGE_PREFIX, storageKey } from './storageNames';
 
@@ -21,7 +21,9 @@ export const seedDemo = async (): Promise<void> => {
     }
 
     if ((await database.contacts.count()) === 0) {
-        await database.contacts.bulkAdd(buildClientesDemo());
+        const clientes = buildClientesDemo();
+        const duplicado = duplicadoDeExemplo(clientes);
+        await database.contacts.bulkAdd(duplicado ? [...clientes, duplicado] : clientes);
     }
 };
 

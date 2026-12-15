@@ -56,7 +56,7 @@ export const Slot = styled.button<{ $past: boolean; $target: boolean }>`
     ${({ $target }) => dropTarget($target)}
 `;
 
-export const Block = styled.button<{ $tom: Tom; $compact?: boolean }>`
+export const Block = styled.button<{ $tone: Tom; $compact?: boolean }>`
     position: absolute;
     z-index: 1;
     display: flex;
@@ -66,10 +66,10 @@ export const Block = styled.button<{ $tom: Tom; $compact?: boolean }>`
     overflow: hidden;
     padding: 3px 6px;
     border: 0;
-    border-left: 3px solid ${({ theme, $tom }) => tons(theme)[$tom].strong};
+    border-left: 3px solid ${({ theme, $tone }) => tons(theme)[$tone].strong};
     border-radius: ${({ theme }) => theme.radius.xs};
-    background: ${({ theme, $tom }) => tons(theme)[$tom].background};
-    color: ${({ theme, $tom }) => tons(theme)[$tom].text};
+    background: ${({ theme, $tone }) => tons(theme)[$tone].background};
+    color: ${({ theme, $tone }) => tons(theme)[$tone].text};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.xs};
     text-align: left;
@@ -96,8 +96,8 @@ export const Block = styled.button<{ $tom: Tom; $compact?: boolean }>`
         flex-shrink: 0;
     }
 
-    ${({ $tom }) =>
-        $tom === 'feito' &&
+    ${({ $tone }) =>
+        $tone === 'feito' &&
         css`
             opacity: 0.85;
         `}

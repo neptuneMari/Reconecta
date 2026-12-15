@@ -7,6 +7,7 @@ import {
     aplicarPrazo,
     buildLinkGoogleAgenda,
     CANAL_RETORNO_LABEL,
+    type ChaveDia,
     descreverDistancia,
     descreverDuracao,
     descreverHorario,
@@ -15,10 +16,11 @@ import {
     formatDia,
     getConflitos,
     getFeriado,
+    horariosLivres,
     isFimDeSemana,
     OPCOES_PRAZO,
+    podeAgendar,
     toChaveDia,
-    type ChaveDia,
 } from '../../utils/agenda';
 import { Backdrop, Panel } from '../layout/DialogoBoasVindas.styles';
 import { Button, ButtonRow } from '../ui/Button';
@@ -33,18 +35,13 @@ import {
     Resultados,
     Resumo,
 } from './DialogoAgendarRetorno.styles';
-
-const podeAgendar = ({ status, response }: Cliente) =>
-    status !== 'Não deseja contato' && status !== 'Lead não qualificado' && response !== 'Não interessado';
-
-const normalizar = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+import { normalizeText } from '../../utils/busca';
 
 interface DialogoAgendarRetornoProps {
     cliente?: Cliente;
     clientes?: Cliente[];
     initialDate?: ChaveDia;
     initialTime?: string;
-    /** Mostra "Salvar sem data" (o retorno segue o prazo padrão dos avisos). */
     allowNoDate?: boolean;
     onConfirm: (clienteId: string, agendamento: Agendamento | undefined) => void;
     onCancel: () => void;
@@ -85,14 +82,14 @@ export const DialogoAgendarRetorno = ({
     }, [onCancel]);
 
     const resultados = useMemo(() => {
-        const termo = normalizar(busca.trim());
+        const termo = normalizeText(busca.trim());
         if (!termo) return [];
         const digits = termo.replace(/\D/g, '');
         return clientes
             .filter(podeAgendar)
             .filter(
                 ({ name, email, phone }) =>
-                    normalizar(name).includes(termo) ||
+                    normalizeText(name).includes(termo) ||
                     Boolean(email?.toLowerCase().includes(termo)) ||
                     Boolean(digits && phone?.replace(/\D/g, '').includes(digits)),
             )
@@ -105,6 +102,13 @@ export const DialogoAgendarRetorno = ({
     const feriado = date ? getFeriado(date) : undefined;
     const conflitos = agendamento ? getConflitos(clientes, agendamento, escolhido?.id) : [];
     const horario = agendamento && descreverHorario(agendamento);
+    const livres = useMemo(
+        () => (date && !isPast ? horariosLivres(clientes, date, minutes, escolhido?.id) : []),
+        [clientes, date, isPast, minutes, escolhido?.id],
+    );
+    const visiveis = livres
+        .filter((value) => value.endsWith(':00') || !livres.includes(`${value.slice(0, 2)}:00`))
+        .slice(0, 10);
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -206,6 +210,29 @@ export const DialogoAgendarRetorno = ({
                         onChange={({ target }) => setTime(target.value)}
                     />
                 </Linha>
+
+                {date && !isPast && (
+                    <Duracao>
+                        <span id="free-label">Horários livres</span>
+                        {livres.length ? (
+                            <Chips role="group" aria-labelledby="free-label">
+                                {visiveis.map((value) => (
+                                    <Chip
+                                        key={value}
+                                        type="button"
+                                        $active={time === value}
+                                        aria-pressed={time === value}
+                                        onClick={() => setTime(time === value ? '' : value)}
+                                    >
+                                        {value}
+                                    </Chip>
+                                ))}
+                            </Chips>
+                        ) : (
+                            <Muted>Nenhum horário livre entre 9h e 18h nesse dia.</Muted>
+                        )}
+                    </Duracao>
+                )}
 
                 {time && (
                     <Duracao>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatRelativeTime, formatShortDateTime, getInitials, pluralize } from './format';
+import {
+    capitalize,
+    formatClock,
+    formatRelativeTime,
+    formatShortDateTime,
+    getInitials,
+    pluralize,
+    twoDigits,
+} from './format';
 
 describe('getInitials', () => {
     it('usa a primeira letra do primeiro e do último nome', () => {
@@ -39,5 +47,18 @@ describe('pluralize', () => {
         expect(pluralize(0, 'cliente')).toBe('0 clientes');
         expect(pluralize(1200, 'cliente')).toBe('1.200 clientes');
         expect(pluralize(2, 'cliente pendente', 'clientes pendentes')).toBe('2 clientes pendentes');
+    });
+});
+
+describe('pequenos formatos', () => {
+    it('escreve horários e números com dois dígitos', () => {
+        expect(twoDigits(7)).toBe('07');
+        expect(formatClock(9 * 60 + 5)).toBe('09:05');
+        expect(formatClock(24 * 60)).toBe('00:00');
+    });
+
+    it('põe a primeira letra em maiúscula', () => {
+        expect(capitalize('dezembro de 2026')).toBe('Dezembro de 2026');
+        expect(capitalize('')).toBe('');
     });
 });

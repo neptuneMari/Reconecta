@@ -1,66 +1,56 @@
 import styled, { css } from 'styled-components';
-import { dropTarget, hachurado } from './Planner.styles';
-
-export const Layout = styled.div`
-    display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
-    align-items: start;
-    gap: 24px;
-
-    > section > small {
-        display: block;
-        margin-top: 12px;
-        color: ${({ theme }) => theme.colors.muted};
-        font-size: ${({ theme }) => theme.fontSize.sm};
-    }
-
-    @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-`;
-
-export const Side = styled.div`
-    display: grid;
-    gap: 24px;
-    min-width: 0;
-`;
+import { Chip, dropTarget } from './Planner.styles';
 
 export const WeekDays = styled.div`
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    background: ${({ theme }) => theme.colors.background};
 
     span {
-        padding: 0 6px 8px;
-        color: ${({ theme }) => theme.colors.muted};
+        padding: 7px 6px;
+        border-left: 1px solid ${({ theme }) => theme.colors.border};
+        color: ${({ theme }) => theme.colors.text};
         font-size: ${({ theme }) => theme.fontSize.xs};
-        font-weight: 700;
-        text-transform: uppercase;
+        font-weight: 600;
+        text-align: center;
+
+        &:first-child {
+            border-left: 0;
+        }
     }
 `;
 
 export const Grid = styled.div`
-    overflow: hidden;
-    border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: ${({ theme }) => theme.radius.md};
-
     > div {
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
     }
 
-    > div:last-child > div {
-        border-bottom: 0;
+    > div > div:first-child {
+        border-left: 0;
     }
+`;
 
-    > div > div:last-child {
-        border-right: 0;
+export const Contagens = styled.span`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 2px;
+    color: ${({ theme }) => theme.colors.muted};
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    font-weight: 600;
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
     }
 `;
 
 interface CellProps {
     $outside: boolean;
-    $weekend: boolean;
-    $holiday: boolean;
     $today: boolean;
     $selected: boolean;
     $target: boolean;
@@ -70,12 +60,14 @@ export const DayNumber = styled.span`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 6px;
+    align-self: flex-start;
+    min-width: 24px;
+    height: 24px;
+    margin: 0 0 2px -4px;
+    padding: 0 4px;
     border-radius: ${({ theme }) => theme.radius.pill};
     font-size: ${({ theme }) => theme.fontSize.sm};
-    font-weight: 700;
+    font-weight: 500;
 `;
 
 export const Cell = styled.div<CellProps>`
@@ -83,44 +75,44 @@ export const Cell = styled.div<CellProps>`
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    min-height: 112px;
-    padding: 6px;
-    border-right: 1px solid ${({ theme }) => theme.colors.border};
-    border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-    background: ${({ theme, $weekend }) => ($weekend ? theme.colors.surfaceMuted : theme.colors.surface)};
-    opacity: ${({ $outside }) => ($outside ? 0.45 : 1)};
-    ${({ $holiday }) => $holiday && hachurado}
+    min-height: 92px;
+    padding: 8px 10px;
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+    border-left: 1px solid ${({ theme }) => theme.colors.border};
+    background: ${({ theme, $selected }) => ($selected ? 'light-dark(#FEF1F1, #2A1517)' : theme.colors.surface)};
     cursor: pointer;
     transition: background 0.12s ease;
 
     &:hover {
-        background: ${({ theme }) => theme.colors.background};
-    }
-
-    header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
+        background: ${({ theme, $selected }) => ($selected ? 'light-dark(#FDE9E9, #331719)' : theme.colors.surfaceMuted)};
     }
 
     > small {
         color: ${({ theme }) => theme.colors.muted};
         font-size: ${({ theme }) => theme.fontSize.xs};
-        font-weight: 700;
+        font-weight: 600;
     }
 
-    ${({ theme, $selected }) =>
-        $selected &&
+    ${({ theme, $outside }) =>
+        $outside &&
         css`
-            box-shadow: inset 0 0 0 2px ${theme.colors.ink};
+            ${DayNumber} {
+                color: ${theme.colors.muted};
+                opacity: 0.6;
+            }
+
+            > span:not(${DayNumber}) {
+                opacity: 0.55;
+            }
         `}
 
     ${({ theme, $today }) =>
         $today &&
         css`
             ${DayNumber} {
-                background: ${theme.colors.primary};
-                color: ${theme.colors.inverse};
+                background: light-dark(#fad4d6, #5a2026);
+                color: ${theme.colors.primaryHover};
+                font-weight: 700;
             }
         `}
 
@@ -131,14 +123,24 @@ export const Cell = styled.div<CellProps>`
         outline-offset: -2px;
     }
 
+    @container calendario (max-width: 620px) {
+        padding: 6px;
+
+        > ${Chip} {
+            height: 6px;
+            padding: 0;
+            border-radius: 3px;
+            font-size: 0;
+        }
+    }
+
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         min-height: 64px;
         padding: 3px;
 
-        > span {
+        > span:not(${DayNumber}):not(${Contagens}) {
             height: 6px;
             padding: 0;
-            border-left-width: 0;
             border-radius: 3px;
             font-size: 0;
         }

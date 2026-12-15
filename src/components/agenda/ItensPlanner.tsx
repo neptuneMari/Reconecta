@@ -2,6 +2,7 @@ import {
     CalendarClock,
     CalendarSync,
     ExternalLink,
+    CircleCheck,
     Hourglass,
     Mail,
     MessageCircle,
@@ -19,7 +20,13 @@ import {
     toChaveDia,
     type ChaveDia,
 } from '../../utils/agenda';
-import { canalParaContatar, tomDaTarefa, type Feito, type Tarefa } from '../../utils/planner';
+import {
+    canalParaContatar,
+    situacaoDaTarefa,
+    tomDaTarefa,
+    type Feito,
+    type Tarefa,
+} from '../../utils/planner';
 import { EventIcon } from '../ui/EventIcon';
 import { Button } from '../ui/Button';
 import { Adiar, DoneRow, List, TaskActions, TaskCard } from './Planner.styles';
@@ -40,6 +47,7 @@ const descreverTarefa = (tarefa: Tarefa, today: ChaveDia): string => {
                 ? `Agendado · ${descreverDistancia(tarefa.dia, fromChaveDia(today))}`
                 : 'Retorno agendado',
             agendamento?.channel && `por ${CANAL_RETORNO_LABEL[agendamento.channel]}`,
+            tarefa.dia >= today && situacaoDaTarefa(tarefa, today),
         ]
             .filter(Boolean)
             .join(' · ');
@@ -56,6 +64,8 @@ export interface AcoesTarefa {
     onContact: (tarefa: Tarefa) => void;
     onReschedule: (tarefa: Tarefa) => void;
     onPostpone: (tarefa: Tarefa, days: number) => void;
+    onConfirm: (tarefa: Tarefa, confirmado: boolean) => void;
+    onCancel: (tarefa: Tarefa) => void;
 }
 
 interface ListaTarefasProps extends AcoesTarefa {
@@ -72,6 +82,7 @@ export const ListaTarefas = ({
     onContact,
     onReschedule,
     onPostpone,
+    onConfirm,
 }: ListaTarefasProps) => (
     <List>
         {tarefas.map((tarefa) => {
@@ -80,7 +91,7 @@ export const ListaTarefas = ({
             const contato = BOTAO_CONTATO[canalParaContatar(tarefa.cliente) ?? 'todos'];
             const ContatoIcon = contato.icon;
             return (
-                <TaskCard key={`${tarefa.tipo}-${tarefa.cliente.id}`} $tom={tom}>
+                <TaskCard key={`${tarefa.tipo}-${tarefa.cliente.id}`} $tone={tom}>
                     <header>
                         <Icon size={16} aria-hidden="true" />
                         <div>
@@ -110,6 +121,14 @@ export const ListaTarefas = ({
                                 Ficha
                             </Button>
                         )}
+                        {tarefa.tipo === 'agendado' &&
+                            tarefa.dia >= today &&
+                            !tarefa.cliente.followUpConfirmado && (
+                                <Button $variant="ghost" onClick={() => onConfirm(tarefa, true)}>
+                                    <CircleCheck size={14} aria-hidden="true" />
+                                    Confirmou
+                                </Button>
+                            )}
                         <Button $variant="ghost" onClick={() => onReschedule(tarefa)}>
                             <CalendarSync size={14} aria-hidden="true" />
                             {tarefa.tipo === 'agendado' ? 'Remarcar' : 'Agendar'}

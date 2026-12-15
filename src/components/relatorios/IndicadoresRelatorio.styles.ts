@@ -4,7 +4,7 @@ import { theme } from '../../styles/theme';
 
 export const KpiGrid = styled.ul`
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin: 0 0 24px;
     padding: 0;
@@ -77,6 +77,6 @@ export const Kpi = styled.li<{ $tone: KpiTone }>`
         margin-top: 2px;
         font-size: ${({ theme }) => theme.fontSize.xs};
         font-weight: 700;
-        color: ${({ $tone }) => KPI_TONES[$tone].color};
+        color: ${({ theme, $tone }) => ($tone === 'dark' ? theme.colors.text : KPI_TONES[$tone].color)};
     }
 `;

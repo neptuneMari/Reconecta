@@ -10,6 +10,10 @@ export const Shell = styled.div<{ $collapsed: boolean }>`
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    @media print {
+        display: block;
+    }
 `;
 
 export const Main = styled.main`

@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { Menu, Search, X } from 'lucide-react';
+import { Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { useKeyDown } from '../../hooks/useKeyDown';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useTema } from '../../styles/aparencia';
 import { theme } from '../../styles/theme';
 import type { Cliente } from '../../types/cliente';
 import type { Aviso, DestinoAviso } from '../../utils/avisos';
@@ -15,6 +16,7 @@ import {
     Kbd,
     ClearButton,
     MenuButton,
+    BotaoTema,
     Right,
     Today,
     User,
@@ -30,6 +32,7 @@ interface TopbarProps {
     onContactRetorno: (cliente: Cliente) => void;
     onPostponeRetorno: (cliente: Cliente) => void;
     onOpenMenu?: () => void;
+    onOpenPerfil: () => void;
 }
 
 export const Topbar = ({
@@ -40,11 +43,14 @@ export const Topbar = ({
     onContactRetorno,
     onPostponeRetorno,
     onOpenMenu,
+    onOpenPerfil,
 }: TopbarProps) => {
     const isPhone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
     const inputRef = useRef<HTMLInputElement>(null);
-    const { company } = useConfiguracoes().configuracoes;
+    const { company, perfil } = useConfiguracoes().configuracoes;
     const userName = company.senderName.trim() || `Equipe ${company.name}`;
+    const [tema, alternarTema] = useTema();
+    const escuro = tema === 'escuro';
 
     useKeyDown((event) => {
         if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
@@ -53,7 +59,7 @@ export const Topbar = ({
     });
 
     return (
-        <Bar>
+        <Bar data-sem-impressao>
             {onOpenMenu && (
                 <MenuButton type="button" onClick={onOpenMenu} aria-label="Abrir o menu">
                     <Menu size={22} aria-hidden="true" />
@@ -80,17 +86,28 @@ export const Topbar = ({
 
             <Right>
                 <Today>{TODAY}</Today>
+                <BotaoTema
+                    type="button"
+                    onClick={alternarTema}
+                    aria-pressed={escuro}
+                    aria-label="Modo escuro"
+                    title={escuro ? 'Voltar ao modo claro' : 'Usar o modo escuro'}
+                >
+                    {escuro ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
+                </BotaoTema>
                 <MenuAvisos
                     notifications={notifications}
                     onOpenTarget={onOpenTarget}
                     onContact={onContactRetorno}
                     onPostpone={onPostponeRetorno}
                 />
-                <User>
-                    <span aria-hidden="true">{getInitials(userName)}</span>
+                <User type="button" onClick={onOpenPerfil} aria-label={`Meus dados: ${userName}`}>
+                    <span aria-hidden="true">
+                        {perfil.foto ? <img src={perfil.foto} alt="" /> : getInitials(userName)}
+                    </span>
                     <div>
                         {userName}
-                        <small>Recontato</small>
+                        <small>{perfil.cargo || company.name}</small>
                     </div>
                 </User>
             </Right>

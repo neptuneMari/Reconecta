@@ -9,7 +9,8 @@ export const Box = styled.section`
     height: 100%;
     padding: 26px;
     border-radius: ${({ theme }) => theme.radius.md};
-    background: ${({ theme }) => theme.colors.ink};
+    background: light-dark(#15161a, #1e2128);
+    border: 1px solid light-dark(transparent, #2b2e36);
     color: ${({ theme }) => theme.colors.inverse};
 
     h2 {

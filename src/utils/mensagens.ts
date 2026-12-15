@@ -1,4 +1,5 @@
 import type { DadosEmpresa, BlocosMensagem } from '../types/configuracoes';
+import { capitalize } from './format';
 import { buildTemplateVars, renderTemplate } from './template';
 
 const LOWERCASE_WORDS = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
@@ -9,15 +10,13 @@ export const formatPersonName = (fullName: string): string =>
         .split(/\s+/)
         .map((word, index) => {
             const lower = word.toLowerCase();
-            return index > 0 && LOWERCASE_WORDS.has(lower)
-                ? lower
-                : lower.charAt(0).toUpperCase() + lower.slice(1);
+            return index > 0 && LOWERCASE_WORDS.has(lower) ? lower : capitalize(lower);
         })
         .join(' ');
 
 export const getFirstName = (fullName: string): string => {
     const [first = ''] = fullName.trim().split(/\s+/);
-    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+    return capitalize(first.toLowerCase());
 };
 
 export const boldForWhatsApp = (text: string): string => (text.trim() ? `*${text.trim()}*` : '');
@@ -81,10 +80,6 @@ export const generateMensagemRetorno = (
     return message;
 };
 
-/**
- * Limpa as mensagens de retorno digitadas, uma por campo. Linhas em branco dentro de uma
- * mensagem são mantidas (viram parágrafos no WhatsApp); campos vazios são descartados.
- */
 export const limparRetornos = (mensagens: string[]): string[] =>
     mensagens
         .map((mensagem) =>

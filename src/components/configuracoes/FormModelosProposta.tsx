@@ -112,7 +112,7 @@ export const FormModelosProposta = () => {
 
             <FieldGroup>
                 <strong>Pré-visualização</strong>
-                <Preview style={{ background: '#F5F6F8' }}>
+                <Preview style={{ background: 'light-dark(#F5F6F8, #1E2128)' }}>
                     <strong>{preview.subject}</strong>
                     {'\n\n'}
                     {preview.body}

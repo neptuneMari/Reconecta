@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, Mail, MessageCircle, PencilLine, Trash2, UserX, X } from 'lucide-react';
+import { Ban, Mail, MessageCircle, PencilLine, Trash2, Unlock, UserX, X } from 'lucide-react';
 import { useAcoesClientes } from '../../../context/useAcoesClientes';
 import type { Cliente } from '../../../types/cliente';
 import { formatNormalizedPhone } from '../../../utils/telefone';
@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { Actions, CloseButton, Header, Row } from '../DetalheCliente.styles';
 
-type Confirmacao = 'optOut' | 'delete' | 'recontact' | null;
+type Confirmacao = 'optOut' | 'optIn' | 'delete' | 'recontact' | null;
 
 interface CabecalhoFichaProps {
     cliente: Cliente;
@@ -37,6 +37,11 @@ const CONFIRMACOES: Record<
             `Bloquear novos contatos com ${cliente.name}? A ferramenta não vai permitir novos envios para ${getContatoBloqueado(cliente)}.`,
         botao: 'Sim, bloquear',
     },
+    optIn: {
+        texto: ({ name }) =>
+            `Desbloquear ${name}? Faça isso só se o cliente pediu para voltar a receber mensagens. Ele volta para a lista de contatos e pode ser contatado de novo.`,
+        botao: 'Sim, desbloquear',
+    },
     recontact: {
         texto: ({ name }) =>
             `${name} foi marcado como lead não qualificado. Contatar mesmo assim? Se a proposta for enviada, ele volta para a lista de contatados.`,
@@ -45,7 +50,7 @@ const CONFIRMACOES: Record<
 };
 
 export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: CabecalhoFichaProps) => {
-    const { contact, optOut, remove, disqualify } = useAcoesClientes();
+    const { contact, optOut, optIn, remove, disqualify } = useAcoesClientes();
     const naoQualificado = cliente.status === 'Lead não qualificado';
     const [confirm, setConfirm] = useState<Confirmacao>(null);
     const usesEmail = cliente.preferredChannel === 'E-mail' || !cliente.phone;
@@ -89,7 +94,12 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
                     <PencilLine size={16} aria-hidden="true" />
                     Editar dados
                 </Button>
-                {!isOptedOut && (
+                {isOptedOut ? (
+                    <Button $variant="secondary" onClick={() => setConfirm('optIn')}>
+                        <Unlock size={16} aria-hidden="true" />
+                        Desbloquear contato
+                    </Button>
+                ) : (
                     <Button $variant="ghost" onClick={() => setConfirm('optOut')}>
                         <Ban size={16} aria-hidden="true" />
                         Pediu para sair
@@ -108,7 +118,10 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
             </Actions>
 
             {confirm && (
-                <Notice $tone={confirm === 'recontact' ? 'warning' : 'danger'} role="alert">
+                <Notice
+                    $tone={confirm === 'optOut' || confirm === 'delete' ? 'danger' : 'warning'}
+                    role="alert"
+                >
                     <p>{CONFIRMACOES[confirm].texto(cliente)}</p>
                     <Row>
                         <Button $variant="ghost" onClick={() => setConfirm(null)}>
@@ -120,6 +133,7 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
                                     remove(cliente.id);
                                     onClose();
                                 } else if (confirm === 'optOut') optOut(cliente.id);
+                                else if (confirm === 'optIn') optIn(cliente.id);
                                 else contact(cliente);
                                 setConfirm(null);
                             }}

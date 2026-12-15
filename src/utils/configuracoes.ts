@@ -19,6 +19,7 @@ export const migrateConfiguracoes = (saved: Partial<Configuracoes> | null | unde
         followUpEmail: { ...CONFIGURACOES_PADRAO.followUpEmail, ...saved.followUpEmail },
         messages: { ...CONFIGURACOES_PADRAO.messages, ...saved.messages },
         notifications: { ...CONFIGURACOES_PADRAO.notifications, ...saved.notifications },
+        perfil: { ...CONFIGURACOES_PADRAO.perfil, ...saved.perfil },
         proposals: saved.proposals?.length ? saved.proposals : CONFIGURACOES_PADRAO.proposals,
     };
 };

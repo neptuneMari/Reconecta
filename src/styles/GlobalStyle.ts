@@ -1,6 +1,17 @@
 import { createGlobalStyle } from 'styled-components';
+import { declararPaleta } from './theme';
 
 export const GlobalStyle = createGlobalStyle`
+    :root {
+        color-scheme: light;
+        ${declararPaleta('claro')}
+    }
+
+    :root[data-tema='escuro'] {
+        color-scheme: dark;
+        ${declararPaleta('escuro')}
+    }
+
     *, *::before, *::after {
         box-sizing: border-box;
     }
@@ -20,8 +31,13 @@ export const GlobalStyle = createGlobalStyle`
         font-variant-numeric: tabular-nums;
     }
 
-    button, input {
+    button, input, select, textarea {
         font: inherit;
+    }
+
+    body, header, aside, section, button, input, select {
+        transition-property: background-color, border-color, color;
+        transition-duration: 0.15s;
     }
 
     h1, h2, h3 {
@@ -49,6 +65,32 @@ export const GlobalStyle = createGlobalStyle`
         * {
             transition: none !important;
             scroll-behavior: auto !important;
+        }
+    }
+
+    @media print {
+        :root,
+        :root[data-tema='escuro'] {
+            color-scheme: light;
+            ${declararPaleta('claro')}
+        }
+
+        body {
+            background: #fff;
+        }
+
+        aside,
+        [data-sem-impressao] {
+            display: none !important;
+        }
+
+        section {
+            box-shadow: none !important;
+            break-inside: avoid;
+        }
+
+        * {
+            transition: none !important;
         }
     }
 `;

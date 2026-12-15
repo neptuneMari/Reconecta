@@ -41,7 +41,6 @@ describe('migrateConfiguracoes', () => {
         expect(migrated.proposals).toEqual(proposals);
         expect(migrated.followUpMessages).toEqual(followUpMessages);
         expect(migrated.activeProposalId).toBe('meu');
-        // Configurações salvas antes do e-mail de retorno existir recebem o texto padrão.
         expect(migrated.followUpEmail).toEqual(CONFIGURACOES_PADRAO.followUpEmail);
     });
 

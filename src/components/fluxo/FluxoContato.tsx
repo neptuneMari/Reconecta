@@ -76,7 +76,6 @@ export const FluxoContato = ({
     const { step, name, mode, phone, email, message } = state;
     const [openedMessage, setOpenedMessage] = useState('');
     const lastMessageRef = useRef<string>(undefined);
-    // O fluxo foi aberto para um cliente que já está na lista (pela ficha ou pela fila).
     const [isRecontato] = useState(() =>
         Boolean(
             (prefill?.phone && findByPhone(prefill.phone)) ||
@@ -84,7 +83,6 @@ export const FluxoContato = ({
         ),
     );
 
-    /** Enviar por e-mail não diz nada sobre o WhatsApp: mantém o que já se sabia do cliente. */
     const hasWhatsAppAposEmail = (sentTo: string): boolean =>
         phone ? false : Boolean(findByEmail?.(sentTo)?.hasWhatsApp);
 
@@ -123,7 +121,6 @@ export const FluxoContato = ({
             return;
         }
 
-        // Só abre a conversa vazia para conferir o número quando o WhatsApp ainda não foi confirmado.
         if (!temWhatsAppConfirmado(choice.phone)) openInWhatsApp(choice.phone, '');
         dispatch({ type: 'START_WHATSAPP', ...choice, message: createMessage(choice.phone) });
     };

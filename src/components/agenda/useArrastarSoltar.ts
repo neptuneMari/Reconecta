@@ -2,10 +2,6 @@ import { useState, type DragEvent } from 'react';
 import type { ChaveDia } from '../../utils/agenda';
 import type { Tarefa } from '../../utils/planner';
 
-/**
- * Arrastar uma tarefa para outro dia (hoje ou adiante) remarca o retorno.
- * Soltar num horário da linha do tempo marca também a hora; soltar no dia mantém a hora que já tinha.
- */
 export const useArrastarSoltar = (
     today: ChaveDia,
     onMove: (tarefa: Tarefa, day: ChaveDia, time?: string) => void,

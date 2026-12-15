@@ -21,14 +21,12 @@ import { SeletorMotivoFalha } from './SeletorMotivoFalha';
 
 type CopyState = 'in-link' | 'copied' | 'failed';
 
-/** Id do e-mail de retorno na lista de modelos (não é uma proposta salva). */
 const EMAIL_RETORNO_ID = '__retorno__';
 
 interface EtapaEmailProps {
     name: string;
     initialEmail?: string;
     isEmailOnly?: boolean;
-    /** O cliente já recebeu a proposta: começa com o e-mail de retorno, mais curto. */
     isFollowUp?: boolean;
     isOptedOut?: (email: string) => boolean;
     onSent: (email: string, proposalName: string) => void;
@@ -173,7 +171,11 @@ export const EtapaEmail = ({
                     <strong>Prévia do e-mail</strong>
                     <Preview
                         aria-label="Prévia do e-mail"
-                        style={{ background: '#F5F6F8', maxHeight: 260, overflowY: 'auto' }}
+                        style={{
+                            background: 'light-dark(#F5F6F8, #1E2128)',
+                            maxHeight: 260,
+                            overflowY: 'auto',
+                        }}
                     >
                         <strong>Assunto: {preview.subject}</strong>
                         {'\n\n'}

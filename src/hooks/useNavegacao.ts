@@ -20,7 +20,6 @@ export const useNavegacao = () => {
 
     const showView = (next: AppView) => {
         setView(next);
-        // Mantém o resto do endereço (ex.: ?demo) e só troca a parte da página.
         if (viewDoHash(window.location.hash) !== next) window.history.pushState(null, '', hashDaView(next));
     };
 

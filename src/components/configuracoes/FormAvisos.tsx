@@ -1,7 +1,57 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { notificacoesSuportadas } from '../../hooks/useNotificacaoLembretes';
+import { OPCOES_LEMBRETE } from '../../utils/lembretes';
+import { Button } from '../ui/Button';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import type { ConfiguracoesAvisos } from '../../types/configuracoes';
-import { List, Row, Switch, Days } from './FormAvisos.styles';
+import { List, Row, Switch, Days, Seletor } from './FormAvisos.styles';
+
+const rotuloLembrete = (minutos: number) =>
+    minutos === 0 ? 'Não avisar' : minutos === 60 ? '1 hora antes' : `${minutos} minutos antes`;
+
+const LembreteRetorno = ({ value, onChange }: { value: number; onChange: (value: number) => void }) => {
+    const [permissao, setPermissao] = useState(() =>
+        notificacoesSuportadas() ? Notification.permission : 'denied',
+    );
+    return (
+        <li>
+            <Row>
+                <div>
+                    <strong id="lembrete-label">Lembrete antes do retorno</strong>
+                    <small>
+                        Para retornos com horário, o sino avisa antes da hora marcada.{' '}
+                        {permissao === 'granted'
+                            ? 'O navegador também mostra uma notificação, com o Reconecta aberto em alguma aba.'
+                            : permissao === 'default'
+                              ? 'Permita as notificações para ser avisada mesmo em outra aba.'
+                              : 'As notificações do navegador estão bloqueadas; o aviso fica só no sino.'}
+                    </small>
+                    {permissao === 'default' && value > 0 && (
+                        <div style={{ marginTop: 8 }}>
+                            <Button
+                                $variant="secondary"
+                                onClick={() => void Notification.requestPermission().then(setPermissao)}
+                            >
+                                Permitir notificações
+                            </Button>
+                        </div>
+                    )}
+                </div>
+                <Seletor
+                    aria-labelledby="lembrete-label"
+                    value={value}
+                    onChange={({ target }) => onChange(Number(target.value))}
+                >
+                    {OPCOES_LEMBRETE.map((minutos) => (
+                        <option key={minutos} value={minutos}>
+                            {rotuloLembrete(minutos)}
+                        </option>
+                    ))}
+                </Seletor>
+            </Row>
+        </li>
+    );
+};
 
 interface ToggleProps {
     title: string;
@@ -39,6 +89,10 @@ export const FormAvisos = () => {
 
     return (
         <List>
+            <LembreteRetorno
+                value={notifications.reminderMinutes}
+                onChange={(reminderMinutes) => change({ reminderMinutes })}
+            />
             <Toggle
                 title="Clientes sem resposta"
                 checked={notifications.followUpEnabled}
@@ -89,6 +143,18 @@ export const FormAvisos = () => {
                     </div>
                 </Row>
             </li>
+            <Toggle
+                title="Clientes novos"
+                description="Avisar quando chegarem clientes nas últimas 24 horas, por importação ou cadastro."
+                checked={notifications.newContactsEnabled}
+                onChange={(newContactsEnabled) => change({ newContactsEnabled })}
+            />
+            <Toggle
+                title="Pediram contato depois"
+                description="Avisar quem pediu para falar mais tarde e ainda não tem dia marcado."
+                checked={notifications.responsesEnabled}
+                onChange={(responsesEnabled) => change({ responsesEnabled })}
+            />
             <Toggle
                 title="Clientes pendentes"
                 description="Avisar quando houver clientes importados ainda não contatados."

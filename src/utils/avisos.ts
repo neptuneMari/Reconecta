@@ -1,9 +1,10 @@
-import type { Cliente } from '../types/cliente';
+import { CONTATO_DEPOIS, type Cliente } from '../types/cliente';
 import type { ConfiguracoesAvisos } from '../types/configuracoes';
 import { pluralize } from './format';
 import { precisaLigar } from './ligacoes';
 import { getRetornos } from './retornos';
 import { getAgendadosVencidos, isAtrasado } from './agenda';
+import { descreverLembrete, getLembretes } from './lembretes';
 
 export type DestinoAviso =
     | 'agenda'
@@ -11,7 +12,19 @@ export type DestinoAviso =
     | 'clientes-pendentes'
     | 'clientes-interessados'
     | 'clientes-ligar'
+    | 'clientes-depois'
     | 'planilhas';
+
+export type CategoriaAviso = 'agenda' | 'respostas' | 'contatos' | 'pendencias';
+
+export const CATEGORIAS_AVISO: { id: CategoriaAviso; label: string }[] = [
+    { id: 'agenda', label: 'Agenda' },
+    { id: 'respostas', label: 'Respostas' },
+    { id: 'contatos', label: 'Novos contatos' },
+    { id: 'pendencias', label: 'Pendências' },
+];
+
+const DIA = 24 * 60 * 60 * 1000;
 
 export type UrgenciaAviso = 'atrasado' | 'hoje' | 'info';
 
@@ -21,21 +34,19 @@ export interface Aviso {
     description: string;
     target: DestinoAviso;
     urgencia: UrgenciaAviso;
+    categoria: CategoriaAviso;
     clientes?: Cliente[];
 }
 
 const ORDEM_URGENCIA: Record<UrgenciaAviso, number> = { atrasado: 0, hoje: 1, info: 2 };
 
-/** Muda quando o aviso muda (outro número, outros nomes): um aviso lido volta a ficar "não lido". */
 export const assinaturaDoAviso = ({ title, description }: Aviso): string => `${title} · ${description}`;
 
-/** Avisos lidos: o id de cada um com a assinatura de quando foi lido. */
 export type AvisosLidos = Record<string, string>;
 
 export const isLido = (aviso: Aviso, lidos: AvisosLidos): boolean =>
     lidos[aviso.id] === assinaturaDoAviso(aviso);
 
-/** Marca como lidos e esquece os que já não existem, para o registro não crescer à toa. */
 export const marcarLidos = (lidos: AvisosLidos, avisos: Aviso[], todos: Aviso[] = avisos): AvisosLidos => {
     const next: AvisosLidos = {};
     todos.forEach((aviso) => {
@@ -67,7 +78,22 @@ export const buildAvisos = (
 ): Aviso[] => {
     const notifications: Aviso[] = [];
 
-    // Retornos com dia marcado avisam sempre: foi a própria pessoa que pediu para lembrar.
+    const lembretes = getLembretes(clientes, configuracoes.reminderMinutes, now);
+    if (lembretes.length) {
+        notifications.push({
+            id: 'soon',
+            title: descreverLembrete(lembretes[0]),
+            description:
+                lembretes.length > 1
+                    ? `E mais ${pluralize(lembretes.length - 1, 'retorno', 'retornos')} em seguida.`
+                    : 'Abra a ficha para lembrar o que foi combinado.',
+            target: 'agenda',
+            urgencia: 'atrasado',
+            categoria: 'agenda',
+            clientes: lembretes.map(({ cliente }) => cliente),
+        });
+    }
+
     const agendados = getAgendadosVencidos(clientes, now);
     if (agendados.length) {
         const late = agendados.filter((cliente) => isAtrasado(cliente, now)).length;
@@ -84,6 +110,7 @@ export const buildAvisos = (
                 .join(' '),
             target: 'agenda',
             urgencia: late > 0 ? 'atrasado' : 'hoje',
+            categoria: 'agenda',
             clientes: [...agendados].sort(
                 (a, b) =>
                     Number(isAtrasado(b, now)) - Number(isAtrasado(a, now)) ||
@@ -93,7 +120,6 @@ export const buildAvisos = (
     }
 
     if (configuracoes.followUpEnabled) {
-        // Quem tem dia marcado já aparece no aviso da agenda.
         const followUps = getRetornos(clientes, configuracoes, now).filter(
             ({ nextFollowUpAt }) => !nextFollowUpAt,
         );
@@ -104,6 +130,7 @@ export const buildAvisos = (
                 description: `Proposta enviada há ${configuracoes.followUpDays} dias ou mais. Que tal um novo contato?`,
                 target: 'clientes-aguardando',
                 urgencia: 'hoje',
+                categoria: 'pendencias',
             });
         }
 
@@ -115,19 +142,61 @@ export const buildAvisos = (
                 description: 'Sem WhatsApp e sem e-mail que funcione. Só resta o telefone.',
                 target: 'clientes-ligar',
                 urgencia: 'hoje',
+                categoria: 'pendencias',
             });
         }
     }
 
+    if (configuracoes.responsesEnabled) {
+        const semResposta = new Set(
+            configuracoes.followUpEnabled
+                ? getRetornos(clientes, configuracoes, now).map(({ id }) => id)
+                : [],
+        );
+        const depois = clientes.filter(
+            ({ id, response, nextFollowUpAt, status }) =>
+                response === CONTATO_DEPOIS &&
+                !nextFollowUpAt &&
+                !semResposta.has(id) &&
+                status !== 'Não deseja contato',
+        );
+        if (depois.length) {
+            notifications.push({
+                id: 'ask-later',
+                title: `${pluralize(depois.length, 'cliente pediu', 'clientes pediram')} contato depois`,
+                description: 'Ainda sem dia marcado. Combine a data do retorno para não esquecer.',
+                target: 'clientes-depois',
+                urgencia: 'hoje',
+                categoria: 'respostas',
+                clientes: depois,
+            });
+        }
+    }
+
+    const pendentes = clientes.filter(({ status }) => status === 'Pendente');
+    const novos = pendentes.filter(({ createdAt }) => now.getTime() - Date.parse(createdAt) < DIA);
+
+    if (configuracoes.newContactsEnabled && novos.length) {
+        notifications.push({
+            id: 'new-contacts',
+            title: pluralize(novos.length, 'cliente novo', 'clientes novos'),
+            description: 'Chegaram nas últimas 24 horas e esperam o primeiro contato.',
+            target: 'clientes-pendentes',
+            urgencia: 'hoje',
+            categoria: 'contatos',
+        });
+    }
+
     if (configuracoes.pendingEnabled) {
-        const pending = clientes.filter(({ status }) => status === 'Pendente').length;
-        if (pending) {
+        const pending = pendentes.length - (configuracoes.newContactsEnabled ? novos.length : 0);
+        if (pending > 0) {
             notifications.push({
                 id: 'pending',
                 title: pluralize(pending, 'cliente pendente', 'clientes pendentes'),
                 description: 'Importados e ainda não contatados.',
                 target: 'clientes-pendentes',
                 urgencia: 'info',
+                categoria: 'contatos',
             });
         }
     }
@@ -141,6 +210,7 @@ export const buildAvisos = (
                 description: 'Passe para o especialista e marque “Encaminhado ao especialista”.',
                 target: 'clientes-interessados',
                 urgencia: 'hoje',
+                categoria: 'respostas',
             });
         }
     }
@@ -152,6 +222,7 @@ export const buildAvisos = (
             description: 'Os cadastros estão só neste navegador. Conecte a planilha do Excel.',
             target: 'planilhas',
             urgencia: 'info',
+            categoria: 'pendencias',
         });
     }
 

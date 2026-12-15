@@ -30,7 +30,7 @@ export const Count = styled.span`
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border: 2px solid ${({ theme }) => theme.colors.background};
+    border: 2px solid ${({ theme }) => theme.colors.surface};
     border-radius: ${({ theme }) => theme.radius.pill};
     background: ${({ theme }) => theme.colors.primary};
     color: ${({ theme }) => theme.colors.inverse};
@@ -330,4 +330,42 @@ export const Empty = styled.p`
     padding: 20px 16px;
     font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
+`;
+
+export const Categorias = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px 0;
+`;
+
+export const Categoria = styled.button<{ $active: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 4px 12px;
+    border: 1px solid ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border)};
+    border-radius: ${({ theme }) => theme.radius.pill};
+    background: ${({ theme, $active }) => ($active ? theme.colors.primarySoft : theme.colors.surface)};
+    color: ${({ theme, $active }) => ($active ? theme.colors.primaryHover : theme.colors.text)};
+    font: inherit;
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    font-weight: 600;
+    cursor: pointer;
+
+    small {
+        color: ${({ theme }) => theme.colors.muted};
+        font-size: inherit;
+    }
+`;
+
+export const Etiqueta = styled.small`
+    display: block;
+    margin-bottom: 2px;
+    color: ${({ theme }) => theme.colors.muted};
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 `;

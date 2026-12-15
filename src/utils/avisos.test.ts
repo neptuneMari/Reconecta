@@ -78,7 +78,6 @@ describe('retornos agendados', () => {
 
         expect(notice).toMatchObject({ id: 'scheduled', target: 'agenda' });
         expect(notice.title).toBe('2 retornos agendados para hoje');
-        // Em ordem de data: o atrasado vem antes.
         expect(notice.description).toBe('1 atrasado. Bruno, Ana.');
     });
 
@@ -152,5 +151,45 @@ describe('central de notificações', () => {
         expect(contadorDoSino(3)).toBe('3');
         expect(contadorDoSino(9)).toBe('9');
         expect(contadorDoSino(12)).toBe('9+');
+    });
+});
+
+describe('novos contatos e pedidos de contato depois', () => {
+    const config = { ...CONFIGURACOES_PADRAO.notifications, followUpEnabled: false };
+
+    it('separa os clientes que chegaram nas últimas 24 horas dos pendentes antigos', () => {
+        const clientes = [
+            makeCliente({ status: 'Pendente', createdAt: new Date(2026, 11, 10, 9).toISOString() }),
+            makeCliente({ status: 'Pendente', createdAt: new Date(2026, 11, 1).toISOString() }),
+            makeCliente({ status: 'Pendente', createdAt: new Date(2026, 11, 2).toISOString() }),
+        ];
+        const avisos = buildAvisos(clientes, config, true, now);
+        expect(avisos.map(({ id, title, categoria }) => [id, title, categoria])).toEqual([
+            ['new-contacts', '1 cliente novo', 'contatos'],
+            ['pending', '2 clientes pendentes', 'contatos'],
+        ]);
+        expect(
+            buildAvisos(clientes, { ...config, newContactsEnabled: false }, true, now).map(
+                ({ title }) => title,
+            ),
+        ).toEqual(['3 clientes pendentes']);
+    });
+
+    it('avisa quem pediu contato depois e ainda não tem dia marcado', () => {
+        const semDia = makeCliente({ name: 'Ana', response: 'Pediu para entrar em contato depois' });
+        const comDia = makeCliente({
+            name: 'Bia',
+            response: 'Pediu para entrar em contato depois',
+            nextFollowUpAt: new Date(2026, 11, 20).toISOString(),
+        });
+        const [aviso] = buildAvisos([semDia, comDia], config, true, now);
+        expect(aviso).toMatchObject({
+            id: 'ask-later',
+            title: '1 cliente pediu contato depois',
+            target: 'clientes-depois',
+            categoria: 'respostas',
+        });
+        expect(aviso.clientes?.map(({ name }) => name)).toEqual(['Ana']);
+        expect(buildAvisos([semDia], { ...config, responsesEnabled: false }, true, now)).toEqual([]);
     });
 });

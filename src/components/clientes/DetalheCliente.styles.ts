@@ -187,3 +187,9 @@ export const Muted = styled.p`
     font-size: ${({ theme }) => theme.fontSize.sm};
     color: ${({ theme }) => theme.colors.muted};
 `;
+
+export const Hint = styled.p`
+    margin: -4px 0 10px;
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    color: ${({ theme }) => theme.colors.muted};
+`;

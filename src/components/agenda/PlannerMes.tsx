@@ -1,16 +1,26 @@
-import { CalendarPlus, Check } from 'lucide-react';
 import { fromChaveDia, getFeriado, semanasDoMes, type ChaveDia } from '../../utils/agenda';
-import { horarioDaTarefa, tomDaTarefa, type Feito, type Tarefa } from '../../utils/planner';
-import { Button } from '../ui/Button';
-import { ListaTarefas, type AcoesTarefa } from './ItensPlanner';
-import { Chip, DoneCount, Empty, EmptyAction, Feriado, Panel, SectionTitle } from './Planner.styles';
-import { Cell, DayNumber, Grid, Layout, Side, WeekDays } from './PlannerMes.styles';
+import { horarioDaTarefa, tomDaTarefa, type Feito, type Tarefa, type Tom } from '../../utils/planner';
+import { Chip, Feriado, Legenda, Swatch } from './Planner.styles';
+import { Cell, Contagens, DayNumber, Grid, WeekDays } from './PlannerMes.styles';
 import type { ArrastarSoltar } from './useArrastarSoltar';
+import { capitalize, formatClock } from '../../utils/format';
 
-const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const POR_DIA = 3;
+const ORDEM_TONS: Tom[] = ['atrasado', 'agendado', 'previsto', 'feito'];
+const NOME_TOM: Record<Tom, [string, string]> = {
+    atrasado: ['atrasado', 'atrasados'],
+    agendado: ['agendado', 'agendados'],
+    previsto: ['sem resposta', 'sem resposta'],
+    feito: ['feito', 'feitos'],
+};
 
-interface PlannerMesProps extends AcoesTarefa {
+const contarTons = (eventos: Evento[]) =>
+    ORDEM_TONS.map((tom) => ({ tom, total: eventos.filter((evento) => evento.tom === tom).length })).filter(
+        ({ total }) => total > 0,
+    );
+
+interface PlannerMesProps {
     today: ChaveDia;
     cursor: ChaveDia;
     selected: ChaveDia;
@@ -19,14 +29,38 @@ interface PlannerMesProps extends AcoesTarefa {
     drag: ArrastarSoltar;
     onSelectDay: (day: ChaveDia) => void;
     onOpenDay: (day: ChaveDia) => void;
-    onCreate: (day: ChaveDia) => void;
 }
 
-const pad = (value: number) => String(value).padStart(2, '0');
-const inicio = (tarefa: Tarefa) => {
-    const range = horarioDaTarefa(tarefa);
-    return range && `${pad(Math.floor(range.start / 60))}:${pad(range.start % 60)}`;
-};
+interface Evento {
+    key: string;
+    tom: Tom;
+    start?: number;
+    name: string;
+    title: string;
+    tarefa?: Tarefa;
+}
+
+const eventosDoDia = (tarefas: Tarefa[], feitos: Feito[], today: ChaveDia): Evento[] =>
+    [
+        ...tarefas.map((tarefa) => ({
+            key: `${tarefa.tipo}-${tarefa.cliente.id}`,
+            tom: tomDaTarefa(tarefa, today),
+            start: horarioDaTarefa(tarefa)?.start,
+            name: tarefa.cliente.name,
+            title: tarefa.cliente.followUpNote ?? tarefa.cliente.name,
+            tarefa,
+        })),
+        ...feitos.map(({ cliente, evento }) => {
+            const date = new Date(evento.date);
+            return {
+                key: `feito-${evento.id}`,
+                tom: 'feito' as const,
+                start: date.getHours() * 60 + date.getMinutes(),
+                name: cliente.name,
+                title: evento.description,
+            };
+        }),
+    ].toSorted((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
 
 export const PlannerMes = ({
     today,
@@ -37,126 +71,98 @@ export const PlannerMes = ({
     drag,
     onSelectDay,
     onOpenDay,
-    onCreate,
-    ...acoes
 }: PlannerMesProps) => {
     const month = fromChaveDia(cursor);
     const weeks = semanasDoMes(month.getFullYear(), month.getMonth());
-    const doDia = tarefasPorDia.get(selected) ?? [];
-    const feitosDoDia = feitosPorDia.get(selected) ?? [];
-    const selectedLabel = fromChaveDia(selected).toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
 
     return (
-        <Layout>
-            <Panel aria-label="Calendário do mês">
-                <WeekDays aria-hidden="true">
-                    {DIAS.map((day) => (
-                        <span key={day}>{day}</span>
-                    ))}
-                </WeekDays>
-                <Grid role="grid">
-                    {weeks.map((week) => (
-                        <div role="row" key={week[0]}>
-                            {week.map((day) => {
-                                const date = fromChaveDia(day);
-                                const tarefas = tarefasPorDia.get(day) ?? [];
-                                const feitos = feitosPorDia.get(day)?.length ?? 0;
-                                const weekend = date.getDay() === 0 || date.getDay() === 6;
-                                const feriado = getFeriado(day);
-                                return (
-                                    <Cell
-                                        key={day}
-                                        role="gridcell"
-                                        tabIndex={0}
-                                        aria-selected={selected === day}
-                                        aria-label={`${date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}: ${feriado ? `feriado, ${feriado}; ` : ''}${tarefas.length} a fazer, ${feitos} feito(s)`}
-                                        $outside={date.getMonth() !== month.getMonth()}
-                                        $weekend={weekend}
-                                        $holiday={Boolean(feriado)}
-                                        $today={day === today}
-                                        $selected={selected === day}
-                                        $target={drag.isTarget(day)}
-                                        onClick={() => onSelectDay(day)}
-                                        onDoubleClick={() => onOpenDay(day)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter') onOpenDay(day);
-                                            if (event.key === ' ') {
-                                                event.preventDefault();
-                                                onSelectDay(day);
-                                            }
-                                        }}
-                                        {...drag.dropProps(day)}
-                                    >
-                                        <header>
-                                            <DayNumber>{date.getDate()}</DayNumber>
-                                            {feitos > 0 && (
-                                                <DoneCount title={`${feitos} contato(s) feito(s)`}>
-                                                    <Check size={12} aria-hidden="true" />
-                                                    {feitos}
-                                                </DoneCount>
-                                            )}
-                                        </header>
-                                        {feriado && <Feriado title={feriado}>{feriado}</Feriado>}
-                                        {tarefas.slice(0, POR_DIA).map((tarefa) => (
+        <div aria-label="Calendário do mês">
+            <WeekDays aria-hidden="true">
+                {DIAS.map((day) => (
+                    <span key={day}>{day}</span>
+                ))}
+            </WeekDays>
+            <Grid
+                role="grid"
+                title="Arraste um nome para outro dia para remarcar. Clique duas vezes para abrir o dia."
+            >
+                {weeks.map((week) => (
+                    <div role="row" key={week[0]}>
+                        {week.map((day) => {
+                            const date = fromChaveDia(day);
+                            const tarefas = tarefasPorDia.get(day) ?? [];
+                            const feitos = feitosPorDia.get(day) ?? [];
+                            const eventos = eventosDoDia(tarefas, feitos, today);
+                            const feriado = getFeriado(day);
+                            return (
+                                <Cell
+                                    key={day}
+                                    role="gridcell"
+                                    tabIndex={0}
+                                    aria-selected={selected === day}
+                                    aria-label={`${date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}: ${feriado ? `feriado, ${feriado}; ` : ''}${tarefas.length} a fazer, ${feitos.length} feito(s)`}
+                                    $outside={date.getMonth() !== month.getMonth()}
+                                    $today={day === today}
+                                    $selected={selected === day}
+                                    $target={drag.isTarget(day)}
+                                    onClick={() => onSelectDay(day)}
+                                    onDoubleClick={() => onOpenDay(day)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter') onOpenDay(day);
+                                        if (event.key === ' ') {
+                                            event.preventDefault();
+                                            onSelectDay(day);
+                                        }
+                                    }}
+                                    {...drag.dropProps(day)}
+                                >
+                                    <DayNumber>{date.getDate()}</DayNumber>
+                                    {feriado && <Feriado title={feriado}>{feriado}</Feriado>}
+                                    {eventos.length > POR_DIA ? (
+                                        <Contagens
+                                            title={contarTons(eventos)
+                                                .map(
+                                                    ({ tom, total }) =>
+                                                        `${total} ${NOME_TOM[tom][total === 1 ? 0 : 1]}`,
+                                                )
+                                                .join(', ')}
+                                        >
+                                            {contarTons(eventos).map(({ tom, total }) => (
+                                                <span key={tom}>
+                                                    <Swatch $tone={tom} aria-hidden="true" />
+                                                    {total}
+                                                </span>
+                                            ))}
+                                        </Contagens>
+                                    ) : (
+                                        eventos.map((evento) => (
                                             <Chip
-                                                key={`${tarefa.tipo}-${tarefa.cliente.id}`}
-                                                $tom={tomDaTarefa(tarefa, today)}
-                                                $draggable
-                                                title={tarefa.cliente.followUpNote ?? tarefa.cliente.name}
-                                                {...drag.dragProps(tarefa)}
+                                                key={evento.key}
+                                                $tone={evento.tom}
+                                                $draggable={Boolean(evento.tarefa)}
+                                                title={evento.title}
+                                                {...(evento.tarefa ? drag.dragProps(evento.tarefa) : {})}
                                             >
-                                                {inicio(tarefa) && <b>{inicio(tarefa)} </b>}
-                                                {tarefa.cliente.name}
+                                                {evento.start !== undefined &&
+                                                    `${formatClock(evento.start)} - `}
+                                                {evento.name}
                                             </Chip>
-                                        ))}
-                                        {tarefas.length > POR_DIA && (
-                                            <small>+{tarefas.length - POR_DIA} mais</small>
-                                        )}
-                                    </Cell>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </Grid>
-                <small>
-                    Arraste um nome para outro dia para remarcar. Clique para ver o dia ao lado; clique duas
-                    vezes para abrir o dia inteiro.
-                </small>
-            </Panel>
-
-            <Side>
-                <Panel aria-labelledby="month-day-title">
-                    <SectionTitle id="month-day-title">
-                        {selected === today ? 'Hoje' : selectedLabel} <span>{doDia.length}</span>
-                    </SectionTitle>
-                    {doDia.length ? (
-                        <ListaTarefas tarefas={doDia} today={today} compact {...acoes} />
-                    ) : selected < today ? (
-                        <Empty>Nada estava marcado para este dia.</Empty>
-                    ) : (
-                        <EmptyAction>
-                            <p>Nada marcado para este dia.</p>
-                            <Button $variant="secondary" onClick={() => onCreate(selected)}>
-                                <CalendarPlus size={16} aria-hidden="true" />
-                                Agendar neste dia
-                            </Button>
-                        </EmptyAction>
-                    )}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, gap: 8 }}>
-                        <DoneCount>
-                            <Check size={14} aria-hidden="true" />
-                            {feitosDoDia.length} feito(s) neste dia
-                        </DoneCount>
-                        <Button $variant="secondary" onClick={() => onOpenDay(selected)}>
-                            Abrir o dia
-                        </Button>
+                                        ))
+                                    )}
+                                </Cell>
+                            );
+                        })}
                     </div>
-                </Panel>
-            </Side>
-        </Layout>
+                ))}
+            </Grid>
+            <Legenda aria-label="Cores do calendário">
+                {ORDEM_TONS.map((tom) => (
+                    <li key={tom}>
+                        <Swatch $tone={tom} aria-hidden="true" />
+                        {capitalize(NOME_TOM[tom][0])}
+                    </li>
+                ))}
+            </Legenda>
+        </div>
     );
 };

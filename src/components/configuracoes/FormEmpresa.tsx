@@ -126,7 +126,7 @@ export const FormEmpresa = () => {
             />
             <FieldGroup>
                 <strong>Prévia da assinatura</strong>
-                <Preview style={{ background: '#F5F6F8' }}>
+                <Preview style={{ background: 'light-dark(#F5F6F8, #1E2128)' }}>
                     {signaturePreview}
                     {draft.website.trim() && `\n${draft.website.trim()}`}
                 </Preview>

@@ -52,7 +52,6 @@ export const CartaoFila = ({
     const { pending, followUps, toCall, scheduled } = useMemo(
         () => ({
             pending: clientes.filter(({ status }) => status === 'Pendente').length,
-            // Quem tem dia marcado entra em "Retornos agendados", não aqui.
             followUps: getRetornos(clientes, notifications).filter(({ nextFollowUpAt }) => !nextFollowUpAt)
                 .length,
             toCall: clientes.filter((cliente) => precisaLigar(cliente)).length,

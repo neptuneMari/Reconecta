@@ -2,7 +2,11 @@ import { useState, type ReactNode } from 'react';
 import {
     Bell,
     Building2,
+    CircleUserRound,
     FileText,
+    History,
+    LockKeyhole,
+    Palette,
     LayoutTemplate,
     MessageSquareText,
     ShieldCheck,
@@ -13,13 +17,29 @@ import { FormEmpresa } from '../configuracoes/FormEmpresa';
 import { FormMensagens } from '../configuracoes/FormMensagens';
 import { FormAvisos } from '../configuracoes/FormAvisos';
 import { FormModelosProposta } from '../configuracoes/FormModelosProposta';
+import { FormAparencia } from '../configuracoes/FormAparencia';
+import { FormMeusDados } from '../configuracoes/FormMeusDados';
+import { FormSeguranca } from '../configuracoes/FormSeguranca';
 import { Card } from '../ui/Card';
 import { Layout, TabList, TabButton, PanelTitle } from './ConfiguracoesPage.styles';
 
-type Tab = 'empresa' | 'ramo' | 'mensagens' | 'propostas' | 'notificacoes' | 'privacidade';
+export type AbaConfiguracoes =
+    | 'meus-dados'
+    | 'empresa'
+    | 'aparencia'
+    | 'ramo'
+    | 'mensagens'
+    | 'propostas'
+    | 'notificacoes'
+    | 'seguranca'
+    | 'atividades'
+    | 'privacidade';
+type Tab = AbaConfiguracoes;
 
 const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] = [
+    { id: 'meus-dados', label: 'Meus dados', icon: CircleUserRound, description: 'Seu nome, foto e contato' },
     { id: 'empresa', label: 'Empresa', icon: Building2, description: 'Nome, assinatura, site e e-mail' },
+    { id: 'aparencia', label: 'Aparência', icon: Palette, description: 'Tema claro ou escuro' },
     {
         id: 'ramo',
         label: 'Modelos por ramo',
@@ -45,15 +65,30 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] 
         description: 'Avisos do sino no topo da página',
     },
     {
+        id: 'seguranca',
+        label: 'Segurança',
+        icon: LockKeyhole,
+        description: 'Senha para abrir o Reconecta',
+    },
+    {
+        id: 'atividades',
+        label: 'Histórico de atividades',
+        icon: History,
+        description: 'Tudo o que foi feito, com data',
+    },
+    {
         id: 'privacidade',
-        label: 'Privacidade',
+        label: 'Privacidade e cópias',
         icon: ShieldCheck,
-        description: 'Dados guardados neste navegador',
+        description: 'LGPD, cópia de segurança e limpeza',
     },
 ];
 
-const FORMS: Record<Exclude<Tab, 'privacidade'>, ReactNode> = {
+const FORMS: Record<Exclude<Tab, 'privacidade' | 'atividades'>, ReactNode> = {
+    'meus-dados': <FormMeusDados />,
     empresa: <FormEmpresa />,
+    aparencia: <FormAparencia />,
+    seguranca: <FormSeguranca />,
     ramo: <SeletorModeloRamo />,
     mensagens: <FormMensagens />,
     propostas: <FormModelosProposta />,
@@ -62,10 +97,16 @@ const FORMS: Record<Exclude<Tab, 'privacidade'>, ReactNode> = {
 
 interface ConfiguracoesPageProps {
     privacyPanel: ReactNode;
+    activityPanel: ReactNode;
+    initialTab?: Tab;
 }
 
-export const ConfiguracoesPage = ({ privacyPanel }: ConfiguracoesPageProps) => {
-    const [tab, setTab] = useState<Tab>('empresa');
+export const ConfiguracoesPage = ({
+    privacyPanel,
+    activityPanel,
+    initialTab = 'meus-dados',
+}: ConfiguracoesPageProps) => {
+    const [tab, setTab] = useState<Tab>(initialTab);
     const current = TABS.find(({ id }) => id === tab)!;
 
     return (
@@ -97,7 +138,7 @@ export const ConfiguracoesPage = ({ privacyPanel }: ConfiguracoesPageProps) => {
             ) : (
                 <Card role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
                     <PanelTitle>{current.label}</PanelTitle>
-                    {FORMS[tab]}
+                    {tab === 'atividades' ? activityPanel : FORMS[tab]}
                 </Card>
             )}
         </Layout>

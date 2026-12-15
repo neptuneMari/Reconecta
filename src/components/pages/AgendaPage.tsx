@@ -1,5 +1,16 @@
 import { useMemo, useState } from 'react';
-import { CalendarPlus, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import {
+    CalendarCheck,
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    ChevronDown,
+    CircleCheck,
+    Clock,
+    Plus,
+    Search,
+    SlidersHorizontal,
+} from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { theme } from '../../styles/theme';
@@ -24,9 +35,10 @@ import {
     diasDaSemana,
     FILTRO_VAZIO,
     filtrarFeitos,
+    filtrarHistorico,
     filtrarTarefas,
-    filtroAtivo,
     getFeitos,
+    getHistoricoAgendamentos,
     getTarefas,
     moverDia,
     moverMes,
@@ -38,17 +50,24 @@ import {
 import { DialogoAgendarRetorno } from '../clientes/DialogoAgendarRetorno';
 import { DialogoLigacao } from '../agenda/DialogoLigacao';
 import { FaixaDias } from '../agenda/FaixaDias';
+import { PageHeader } from '../layout/PageHeader';
+import { PAGINAS } from '../layout/navegacao';
+import { PainelDoDia } from '../agenda/PainelDoDia';
 import {
-    Band,
+    AreaAgenda,
+    BotaoFiltros,
     Busca,
-    CanalSelect,
+    Calendario,
+    CalendarioTopo,
+    Canal,
+    Corpo,
     Filtros,
     FiltroTom,
-    Header,
     NavButtons,
     NovoAgendamento,
-    Stat,
-    Stats,
+    Numero,
+    Numeros,
+    PainelFiltros,
     Swatch,
     Toolbar,
     ViewOption,
@@ -59,6 +78,7 @@ import { PlannerLista } from '../agenda/PlannerLista';
 import { PlannerMes } from '../agenda/PlannerMes';
 import { PlannerSemana } from '../agenda/PlannerSemana';
 import { useArrastarSoltar } from '../agenda/useArrastarSoltar';
+import { capitalize } from '../../utils/format';
 
 export type Visao = 'mes' | 'semana' | 'dia' | 'lista';
 
@@ -69,14 +89,14 @@ const VISOES: { id: Visao; label: string; phone: boolean }[] = [
     { id: 'lista', label: 'Lista', phone: true },
 ];
 
+const TONS: Tom[] = ['agendado', 'previsto', 'atrasado', 'feito'];
+
 const LEGENDA: { tom: Tom; label: string }[] = [
     { tom: 'agendado', label: 'Agendado' },
     { tom: 'previsto', label: 'Sem resposta' },
     { tom: 'atrasado', label: 'Atrasado' },
     { tom: 'feito', label: 'Feito' },
 ];
-
-const capitalizar = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const tituloDaSemana = (cursor: ChaveDia): string => {
     const days = diasDaSemana(cursor);
@@ -93,11 +113,11 @@ const tituloDaSemana = (cursor: ChaveDia): string => {
 
 const titulo = (visao: Visao, cursor: ChaveDia): string => {
     const date = fromChaveDia(cursor);
-    if (visao === 'lista') return 'Próximos retornos';
+    if (visao === 'lista') return 'Lista de retornos';
     if (visao === 'mes')
-        return capitalizar(date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+        return capitalize(date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
     if (visao === 'semana') return tituloDaSemana(cursor);
-    return capitalizar(
+    return capitalize(
         date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     );
 };
@@ -109,6 +129,7 @@ interface AgendaPageProps {
     onOpenCliente: (id: string) => void;
     onContact: (cliente: Cliente) => void;
     onReschedule: (id: string, agendamento?: Agendamento) => void;
+    onConfirm: (id: string, confirmado: boolean) => void;
     onRegisterCall: (id: string, resultado: ResultadoLigacao) => void;
     initialView?: Visao;
 }
@@ -118,8 +139,9 @@ export const AgendaPage = ({
     onOpenCliente,
     onContact,
     onReschedule,
+    onConfirm,
     onRegisterCall,
-    initialView = 'mes',
+    initialView = 'semana',
 }: AgendaPageProps) => {
     const { notifications } = useConfiguracoes().configuracoes;
     const isPhone = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
@@ -130,8 +152,8 @@ export const AgendaPage = ({
     const [janela, setJanela] = useState<Janela>();
     const [filtro, setFiltro] = useState<FiltroPlanner>(FILTRO_VAZIO);
     const [ligando, setLigando] = useState<Cliente & { phone: string }>();
+    const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
-    // No celular a grade de 7 colunas não cabe: Mês e Semana viram o dia com a faixa de dias.
     const visao: Visao = isPhone && (escolhida === 'mes' || escolhida === 'semana') ? 'dia' : escolhida;
 
     const todasTarefas = useMemo(
@@ -141,6 +163,10 @@ export const AgendaPage = ({
     const todosFeitos = useMemo(() => getFeitos(clientes), [clientes]);
     const tarefas = useMemo(() => filtrarTarefas(todasTarefas, filtro, today), [todasTarefas, filtro, today]);
     const feitos = useMemo(() => filtrarFeitos(todosFeitos, filtro), [todosFeitos, filtro]);
+    const historico = useMemo(
+        () => filtrarHistorico(getHistoricoAgendamentos(clientes), filtro),
+        [clientes, filtro],
+    );
     const tarefasPorDia = useMemo(() => agrupar(tarefas), [tarefas]);
     const feitosPorDia = useMemo(() => agrupar(feitos), [feitos]);
     const atrasadas = tarefas.filter((tarefa) => tomDaTarefa(tarefa, today) === 'atrasado');
@@ -161,6 +187,8 @@ export const AgendaPage = ({
         onReschedule: (tarefa: Tarefa) => setJanela({ kind: 'tarefa', tarefa }),
         onPostpone: ({ cliente }: Tarefa, days: number) =>
             onReschedule(cliente.id, adiar(agendamentoDoCliente(cliente), days)),
+        onConfirm: ({ cliente }: Tarefa, confirmado: boolean) => onConfirm(cliente.id, confirmado),
+        onCancel: ({ cliente }: Tarefa) => onReschedule(cliente.id, undefined),
     };
     const criar = (day?: ChaveDia, time?: string) => setJanela({ kind: 'novo', day, time });
 
@@ -179,215 +207,283 @@ export const AgendaPage = ({
         setVisao('dia');
     };
 
-    const alternarTom = (tom: Tom) =>
-        setFiltro((current) => ({
-            ...current,
-            ocultos: current.ocultos.includes(tom)
-                ? current.ocultos.filter((item) => item !== tom)
-                : [...current.ocultos, tom],
-        }));
+    const somente = (tom?: Tom): Tom[] => (tom ? TONS.filter((item) => item !== tom) : []);
+    const tomAtivo =
+        filtro.ocultos.length === TONS.length - 1
+            ? TONS.find((tom) => !filtro.ocultos.includes(tom))
+            : undefined;
+    const escolherTom = (tom?: Tom) => setFiltro((current) => ({ ...current, ocultos: somente(tom) }));
+
+    const abrir = (destino: Visao, tom?: Tom) => {
+        setFiltro({ ...FILTRO_VAZIO, ocultos: somente(tom) });
+        setCursor(today);
+        setSelected(today);
+        setVisao(destino);
+    };
 
     const janelaCliente = janela?.kind === 'tarefa' ? janela.tarefa.cliente : undefined;
 
+    const stats = [
+        {
+            id: 'hoje',
+            label: 'a fazer hoje',
+            icon: CalendarCheck,
+            value: todasTarefas.filter(({ dia }) => dia === today).length + atrasadasTodas.length,
+            onClick: () => abrir('dia'),
+        },
+        {
+            id: 'atrasado',
+            label: 'atrasados',
+            icon: Clock,
+            value: atrasadasTodas.length,
+            onClick: () => abrir('lista', 'atrasado'),
+        },
+        {
+            id: 'feito',
+            label: 'feitos hoje',
+            icon: CircleCheck,
+            value: todosFeitos.filter(({ dia }) => dia === today).length,
+            onClick: () => abrir('dia'),
+        },
+        {
+            id: 'frente',
+            label: 'à frente',
+            icon: CalendarDays,
+            value: todasTarefas.filter(({ tipo, dia }) => tipo === 'agendado' && dia > today).length,
+            onClick: () => abrir('lista', 'agendado'),
+        },
+    ] as const;
+    const filtrosAtivos = (tomAtivo ? 1 : 0) + (filtro.canal === 'todos' ? 0 : 1);
+
     return (
         <>
-            <Header aria-labelledby="planner-title">
-                <Band>
-                    <h2 id="planner-title" aria-live="polite">
-                        {titulo(visao, cursor)}
-                    </h2>
-                    {visao !== 'lista' && (
-                        <NavButtons>
-                            <button type="button" onClick={() => move(-1)} aria-label="Anterior">
-                                <ChevronLeft size={18} aria-hidden="true" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setCursor(today);
-                                    setSelected(today);
-                                }}
-                            >
-                                Hoje
-                            </button>
-                            <button type="button" onClick={() => move(1)} aria-label="Próximo">
-                                <ChevronRight size={18} aria-hidden="true" />
-                            </button>
-                        </NavButtons>
-                    )}
-                    <Views role="group" aria-label="Visão da agenda">
-                        {VISOES.filter(({ phone }) => phone || !isPhone).map(({ id, label }) => (
-                            <ViewOption
-                                key={id}
-                                type="button"
-                                $active={visao === id}
-                                aria-pressed={visao === id}
-                                onClick={() => {
-                                    setVisao(id);
-                                    if (id !== 'mes') setCursor(selected);
-                                }}
-                            >
-                                {label}
-                            </ViewOption>
-                        ))}
-                    </Views>
+            <PageHeader
+                {...PAGINAS.agenda}
+                actions={
                     <NovoAgendamento
                         type="button"
                         onClick={() => criar(visao === 'dia' ? cursor : undefined)}
                     >
-                        <CalendarPlus size={18} aria-hidden="true" />
+                        <Plus size={20} aria-hidden="true" />
                         Novo agendamento
                     </NovoAgendamento>
-                </Band>
-                <Stats>
-                    <Stat $tom="agendado">
-                        <dt>A fazer hoje</dt>
-                        <dd>
-                            {todasTarefas.filter(({ dia }) => dia === today).length + atrasadasTodas.length}
-                        </dd>
-                    </Stat>
-                    <Stat $tom="atrasado">
-                        <dt>Atrasados</dt>
-                        <dd>{atrasadasTodas.length}</dd>
-                    </Stat>
-                    <Stat $tom="feito">
-                        <dt>Feitos hoje</dt>
-                        <dd>{todosFeitos.filter(({ dia }) => dia === today).length}</dd>
-                    </Stat>
-                    <Stat $tom="previsto">
-                        <dt>Agendados à frente</dt>
-                        <dd>
-                            {
-                                todasTarefas.filter(({ tipo, dia }) => tipo === 'agendado' && dia > today)
-                                    .length
-                            }
-                        </dd>
-                    </Stat>
-                </Stats>
-                <Toolbar>
-                    <Busca>
-                        <Search size={16} aria-hidden="true" />
-                        <input
-                            type="search"
-                            placeholder="Buscar cliente ou observação"
-                            aria-label="Buscar na agenda"
-                            value={filtro.busca}
-                            onChange={({ target }) =>
-                                setFiltro((current) => ({ ...current, busca: target.value }))
-                            }
-                        />
-                    </Busca>
-                    <Filtros role="group" aria-label="Mostrar na agenda">
-                        {LEGENDA.map(({ tom, label }) => {
-                            const off = filtro.ocultos.includes(tom);
-                            return (
-                                <FiltroTom
-                                    key={tom}
-                                    type="button"
-                                    $tom={tom}
-                                    $off={off}
-                                    aria-pressed={!off}
-                                    onClick={() => alternarTom(tom)}
-                                >
-                                    <Swatch $tom={tom} aria-hidden="true" />
-                                    {label}
-                                </FiltroTom>
-                            );
-                        })}
-                    </Filtros>
-                    <CanalSelect
-                        aria-label="Filtrar por canal"
-                        value={filtro.canal}
-                        onChange={({ target }) =>
-                            setFiltro((current) => ({
-                                ...current,
-                                canal: target.value as CanalRetorno | 'todos',
-                            }))
-                        }
-                    >
-                        <option value="todos">Todos os canais</option>
-                        {CANAIS_RETORNO.map((canal) => (
-                            <option key={canal} value={canal}>
-                                {CANAL_RETORNO_LABEL[canal]}
-                            </option>
-                        ))}
-                    </CanalSelect>
-                    {filtroAtivo(filtro) && (
-                        <ViewOption
+                }
+            />
+
+            <Toolbar>
+                <Numeros role="group" aria-label="Resumo da agenda">
+                    {stats.map(({ id, label, icon: Icon, value, onClick }) => (
+                        <Numero
+                            key={id}
                             type="button"
-                            $active={false}
-                            style={{ color: theme.colors.muted }}
-                            onClick={() => setFiltro(FILTRO_VAZIO)}
+                            $tone={id}
+                            $alerta={id === 'atrasado' && value > 0}
+                            onClick={onClick}
                         >
-                            <X size={14} aria-hidden="true" /> Limpar filtros
-                        </ViewOption>
+                            <Icon size={16} aria-hidden="true" />
+                            <strong>{value}</strong>
+                            {label}
+                        </Numero>
+                    ))}
+                </Numeros>
+                <Busca>
+                    <Search size={20} aria-hidden="true" />
+                    <input
+                        type="search"
+                        placeholder="Buscar por cliente ou observação..."
+                        aria-label="Buscar na agenda"
+                        value={filtro.busca}
+                        onChange={({ target }) =>
+                            setFiltro((current) => ({ ...current, busca: target.value }))
+                        }
+                    />
+                </Busca>
+                <BotaoFiltros
+                    type="button"
+                    $active={filtrosAbertos || filtrosAtivos > 0}
+                    aria-expanded={filtrosAbertos}
+                    aria-controls="agenda-filtros"
+                    onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+                >
+                    <SlidersHorizontal size={16} aria-hidden="true" />
+                    Filtros
+                    {filtrosAtivos > 0 && (
+                        <span aria-label={`${filtrosAtivos} ativo(s)`}>{filtrosAtivos}</span>
                     )}
-                </Toolbar>
-            </Header>
+                    <ChevronDown size={16} aria-hidden="true" />
+                </BotaoFiltros>
+            </Toolbar>
+            {filtrosAbertos && (
+                <PainelFiltros id="agenda-filtros">
+                    <Filtros role="group" aria-label="Mostrar na agenda">
+                        <FiltroTom
+                            type="button"
+                            $active={!tomAtivo && !filtro.ocultos.length}
+                            aria-pressed={!tomAtivo && !filtro.ocultos.length}
+                            onClick={() => escolherTom()}
+                        >
+                            <Swatch $tone="atrasado" aria-hidden="true" />
+                            Todos
+                        </FiltroTom>
+                        {LEGENDA.map(({ tom, label }) => (
+                            <FiltroTom
+                                key={tom}
+                                type="button"
+                                $active={tomAtivo === tom}
+                                aria-pressed={tomAtivo === tom}
+                                onClick={() => escolherTom(tomAtivo === tom ? undefined : tom)}
+                            >
+                                <Swatch $tone={tom} aria-hidden="true" />
+                                {label}
+                            </FiltroTom>
+                        ))}
+                    </Filtros>
+                    <Canal>
+                        Canal:
+                        <select
+                            aria-label="Filtrar por canal"
+                            value={filtro.canal}
+                            onChange={({ target }) =>
+                                setFiltro((current) => ({
+                                    ...current,
+                                    canal: target.value as CanalRetorno | 'todos',
+                                }))
+                            }
+                        >
+                            <option value="todos">Todos</option>
+                            {CANAIS_RETORNO.map((canal) => (
+                                <option key={canal} value={canal}>
+                                    {CANAL_RETORNO_LABEL[canal]}
+                                </option>
+                            ))}
+                        </select>
+                    </Canal>
+                </PainelFiltros>
+            )}
 
-            {visao === 'mes' && (
-                <PlannerMes
-                    today={today}
-                    cursor={cursor}
-                    selected={selected}
-                    tarefasPorDia={tarefasPorDia}
-                    feitosPorDia={feitosPorDia}
-                    drag={drag}
-                    onSelectDay={setSelected}
-                    onOpenDay={openDay}
-                    onCreate={criar}
-                    {...acoes}
-                />
-            )}
-            {visao === 'semana' && (
-                <PlannerSemana
-                    today={today}
-                    cursor={cursor}
-                    tarefasPorDia={tarefasPorDia}
-                    feitosPorDia={feitosPorDia}
-                    drag={drag}
-                    onOpenDay={openDay}
-                    onOpenTarefa={acoes.onReschedule}
-                    onOpenCliente={onOpenCliente}
-                    onCreate={criar}
-                />
-            )}
-            {visao === 'dia' && (
-                <PlannerDia
-                    today={today}
-                    day={cursor}
-                    tarefas={tarefasPorDia.get(cursor) ?? []}
-                    atrasadas={atrasadas}
-                    feitos={feitosPorDia.get(cursor) ?? []}
-                    drag={drag}
-                    onCreate={criar}
-                    strip={
-                        isPhone && (
-                            <FaixaDias
+            <AreaAgenda>
+                <Corpo $side={visao === 'mes'}>
+                    <div>
+                        <Calendario aria-labelledby="planner-title">
+                            <CalendarioTopo>
+                                {visao !== 'lista' && (
+                                    <NavButtons>
+                                        <button type="button" onClick={() => move(-1)} aria-label="Anterior">
+                                            <ChevronLeft size={18} aria-hidden="true" />
+                                        </button>
+                                        <button type="button" onClick={() => move(1)} aria-label="Próximo">
+                                            <ChevronRight size={18} aria-hidden="true" />
+                                        </button>
+                                    </NavButtons>
+                                )}
+                                <h2
+                                    id="planner-title"
+                                    aria-live="polite"
+                                    title={
+                                        visao === 'lista' ? undefined : 'Clique duas vezes para voltar a hoje'
+                                    }
+                                    onDoubleClick={() => {
+                                        setCursor(today);
+                                        setSelected(today);
+                                    }}
+                                >
+                                    {titulo(visao, cursor)}
+                                </h2>
+                                <Views role="group" aria-label="Visão da agenda">
+                                    {VISOES.filter(({ phone }) => phone || !isPhone).map(({ id, label }) => (
+                                        <ViewOption
+                                            key={id}
+                                            type="button"
+                                            $active={visao === id}
+                                            aria-pressed={visao === id}
+                                            onClick={() => {
+                                                setVisao(id);
+                                                if (id !== 'mes') setCursor(selected);
+                                            }}
+                                        >
+                                            {label}
+                                        </ViewOption>
+                                    ))}
+                                </Views>
+                            </CalendarioTopo>
+                            {visao === 'mes' && (
+                                <PlannerMes
+                                    today={today}
+                                    cursor={cursor}
+                                    selected={selected}
+                                    tarefasPorDia={tarefasPorDia}
+                                    feitosPorDia={feitosPorDia}
+                                    drag={drag}
+                                    onSelectDay={setSelected}
+                                    onOpenDay={openDay}
+                                />
+                            )}
+                        </Calendario>
+
+                        {visao === 'semana' && (
+                            <PlannerSemana
                                 today={today}
-                                selected={cursor}
+                                cursor={cursor}
                                 tarefasPorDia={tarefasPorDia}
-                                onSelect={(day) => {
-                                    setCursor(day);
-                                    setSelected(day);
-                                }}
+                                feitosPorDia={feitosPorDia}
+                                drag={drag}
+                                onOpenDay={openDay}
+                                onOpenTarefa={acoes.onReschedule}
+                                onOpenCliente={onOpenCliente}
+                                onCreate={criar}
                             />
-                        )
-                    }
-                    {...acoes}
-                />
-            )}
-            {visao === 'lista' && (
-                <PlannerLista
-                    today={today}
-                    tarefas={tarefas}
-                    onOpenDay={openDay}
-                    onCreate={() => criar()}
-                    {...acoes}
-                />
-            )}
+                        )}
+                        {visao === 'dia' && (
+                            <PlannerDia
+                                today={today}
+                                day={cursor}
+                                tarefas={tarefasPorDia.get(cursor) ?? []}
+                                atrasadas={atrasadas}
+                                feitos={feitosPorDia.get(cursor) ?? []}
+                                drag={drag}
+                                onCreate={criar}
+                                strip={
+                                    isPhone && (
+                                        <FaixaDias
+                                            today={today}
+                                            selected={cursor}
+                                            tarefasPorDia={tarefasPorDia}
+                                            onSelect={(day) => {
+                                                setCursor(day);
+                                                setSelected(day);
+                                            }}
+                                        />
+                                    )
+                                }
+                                {...acoes}
+                            />
+                        )}
+                        {visao === 'lista' && (
+                            <PlannerLista
+                                today={today}
+                                tarefas={tarefas}
+                                historico={historico}
+                                onOpenDay={openDay}
+                                onCreate={() => criar()}
+                                {...acoes}
+                            />
+                        )}
+                    </div>
 
-            {/* Espaço para o botão fixo "Novo agendamento" não cobrir o último cartão no celular. */}
+                    {visao === 'mes' && (
+                        <PainelDoDia
+                            day={selected}
+                            today={today}
+                            tarefas={tarefasPorDia.get(selected) ?? []}
+                            onCreate={criar}
+                            onOpenDay={openDay}
+                            onVerTodos={() => setVisao('lista')}
+                            {...acoes}
+                        />
+                    )}
+                </Corpo>
+            </AreaAgenda>
+
             {isPhone && <div aria-hidden="true" style={{ height: 72 }} />}
 
             {ligando && (

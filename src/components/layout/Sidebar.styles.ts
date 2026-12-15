@@ -41,8 +41,10 @@ export const Aside = styled.aside<{ $iconOnly: boolean; $drawer: boolean }>`
     display: flex;
     flex-direction: column;
     height: 100vh;
-    background: ${({ theme }) => theme.colors.ink};
-    color: ${({ theme }) => theme.colors.inverse};
+    overflow: hidden;
+    background: ${({ theme }) => theme.colors.surface};
+    border-right: 1px solid ${({ theme }) => theme.colors.border};
+    color: ${({ theme }) => theme.colors.text};
 
     ${({ $drawer, theme }) =>
         $drawer &&
@@ -64,23 +66,42 @@ export const Backdrop = styled.div`
     animation: ${fadeIn} 0.18s ease-out;
 `;
 
-export const Head = styled.div<{ $iconOnly: boolean }>`
+export const Head = styled.div<{ $iconOnly: boolean; $drawer?: boolean }>`
     position: relative;
     display: grid;
-    gap: 6px;
-    padding: ${({ $iconOnly }) => ($iconOnly ? '24px 0 20px' : '24px 16px 20px')};
+    gap: 10px;
+    padding: ${({ $iconOnly }) => ($iconOnly ? '22px 0 18px' : '22px 18px 18px')};
+    padding-right: ${({ $drawer }) => ($drawer ? '52px' : undefined)};
     justify-items: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'stretch')};
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 `;
 
 export const Brand = styled.div`
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 6px;
-    font-size: ${({ theme }) => theme.fontSize.lg};
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    padding: 0 4px;
+    min-width: 0;
+`;
+
+export const BrandText = styled.div`
+    display: grid;
+    min-width: 0;
+    line-height: 1.15;
+
+    strong {
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: ${({ theme }) => theme.colors.text};
+    }
+
+    small {
+        margin-top: 3px;
+        font-size: ${({ theme }) => theme.fontSize.xs};
+        font-weight: 500;
+        color: ${({ theme }) => theme.colors.muted};
+        white-space: nowrap;
+    }
 `;
 
 export const Mark = styled.span`
@@ -88,33 +109,29 @@ export const Mark = styled.span`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    border-radius: ${({ theme }) => theme.radius.sm};
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     background: ${({ theme }) => theme.colors.primary};
-    font-size: ${({ theme }) => theme.fontSize.lg};
-    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(215, 20, 26, 0.28);
+    color: #fff;
 `;
 
 export const CloseButton = styled.button`
     position: absolute;
-    top: 22px;
+    top: 24px;
     right: 12px;
     display: inline-flex;
     padding: 8px;
     border: 0;
     border-radius: ${({ theme }) => theme.radius.sm};
     background: transparent;
-    color: rgba(255, 255, 255, 0.72);
+    color: ${({ theme }) => theme.colors.muted};
     cursor: pointer;
 
     &:hover {
-        background: rgba(255, 255, 255, 0.08);
-        color: ${({ theme }) => theme.colors.inverse};
-    }
-
-    &:focus-visible {
-        outline-color: ${({ theme }) => theme.colors.inverse};
+        background: ${({ theme }) => theme.colors.surfaceMuted};
+        color: ${({ theme }) => theme.colors.text};
     }
 `;
 
@@ -123,13 +140,14 @@ export const Tagline = styled.button`
     align-items: center;
     gap: 8px;
     max-width: 100%;
-    padding: 4px 8px;
+    padding: 6px 10px;
     border: 1px dashed transparent;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: none;
-    color: rgba(255, 255, 255, 0.6);
+    background: ${({ theme }) => theme.colors.surfaceMuted};
+    color: ${({ theme }) => theme.colors.muted};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.sm};
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
 
@@ -141,46 +159,47 @@ export const Tagline = styled.button`
 
     svg {
         flex-shrink: 0;
+        margin-left: auto;
         opacity: 0.7;
     }
 
     &:hover,
     &:focus-visible,
     &[data-padrao='true'] {
-        border-color: rgba(255, 255, 255, 0.35);
-        color: #fff;
+        border-color: ${({ theme }) => theme.colors.borderStrong};
+        color: ${({ theme }) => theme.colors.text};
     }
 `;
 
 export const Content = styled.div<{ $iconOnly: boolean }>`
+    position: relative;
+    z-index: 1;
     flex: 1;
     min-height: 0;
-    /* Só ícones: sem rolagem, para as dicas flutuantes não serem cortadas. */
     overflow-y: ${({ $iconOnly }) => ($iconOnly ? 'visible' : 'auto')};
-    padding: 16px 12px;
+    padding: 6px 14px 16px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 `;
 
 export const Group = styled.div<{ $iconOnly: boolean }>`
     & + & {
         margin-top: 18px;
-        ${({ $iconOnly }) =>
+        ${({ $iconOnly, theme }) =>
             $iconOnly &&
             css`
                 padding-top: 14px;
-                border-top: 1px solid rgba(255, 255, 255, 0.08);
+                border-top: 1px solid ${theme.colors.border};
             `}
     }
 
     h2 {
-        margin: 0 0 6px;
+        margin: 0 0 8px;
         padding: 0 12px;
-        font-size: ${({ theme }) => theme.fontSize.xs};
+        font-size: 0.7rem;
         font-weight: 700;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: rgba(255, 255, 255, 0.4);
+        color: ${({ theme }) => theme.colors.muted};
 
         ${({ $iconOnly }) =>
             $iconOnly &&
@@ -197,7 +216,7 @@ export const Group = styled.div<{ $iconOnly: boolean }>`
 export const NavList = styled.ul`
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -209,14 +228,14 @@ export const NavButton = styled.button<{ $active: boolean; $iconOnly: boolean }>
     justify-content: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'flex-start')};
     gap: 12px;
     width: 100%;
-    min-height: 44px;
-    padding: ${({ $iconOnly }) => ($iconOnly ? '10px' : '10px 12px')};
+    min-height: 46px;
+    padding: ${({ $iconOnly }) => ($iconOnly ? '11px' : '11px 14px')};
     border: 0;
-    border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme, $active }) => ($active ? theme.colors.inkSoft : 'transparent')};
-    box-shadow: ${({ theme, $active }) => ($active ? `inset 3px 0 0 ${theme.colors.primary}` : 'none')};
-    color: ${({ theme, $active }) => ($active ? theme.colors.inverse : 'rgba(255, 255, 255, 0.72)')};
-    font-weight: ${({ $active }) => ($active ? 700 : 500)};
+    border-radius: 12px;
+    background: ${({ theme, $active }) => ($active ? theme.colors.primary : 'transparent')};
+    box-shadow: ${({ $active }) => ($active ? '0 6px 14px rgba(215, 20, 26, 0.25)' : 'none')};
+    color: ${({ theme, $active }) => ($active ? '#fff' : theme.colors.muted)};
+    font-weight: ${({ $active }) => ($active ? 700 : 600)};
     text-align: left;
     cursor: pointer;
     transition:
@@ -228,12 +247,8 @@ export const NavButton = styled.button<{ $active: boolean; $iconOnly: boolean }>
     }
 
     &:hover {
-        color: ${({ theme }) => theme.colors.inverse};
-        background: ${({ theme, $active }) => ($active ? theme.colors.inkSoft : 'rgba(255, 255, 255, 0.06)')};
-    }
-
-    &:focus-visible {
-        outline-color: ${({ theme }) => theme.colors.inverse};
+        color: ${({ theme, $active }) => ($active ? '#fff' : theme.colors.text)};
+        background: ${({ theme, $active }) => ($active ? theme.colors.primaryHover : theme.colors.surfaceMuted)};
     }
 
     ${tooltip}
@@ -244,8 +259,8 @@ export const Count = styled.small<{ $active: boolean; $iconOnly: boolean }>`
     min-width: 22px;
     padding: 1px 7px;
     border-radius: ${({ theme }) => theme.radius.pill};
-    background: ${({ $active }) => ($active ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.14)')};
-    color: ${({ theme }) => theme.colors.inverse};
+    background: ${({ theme, $active }) => ($active ? 'rgba(255, 255, 255, 0.25)' : theme.colors.primary)};
+    color: #fff;
     font-size: ${({ theme }) => theme.fontSize.xs};
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -255,8 +270,8 @@ export const Count = styled.small<{ $active: boolean; $iconOnly: boolean }>`
         $iconOnly &&
         css`
             position: absolute;
-            top: 4px;
-            right: 6px;
+            top: 3px;
+            right: 5px;
             min-width: 18px;
             padding: 0 5px;
             background: ${theme.colors.primary};
@@ -266,18 +281,19 @@ export const Count = styled.small<{ $active: boolean; $iconOnly: boolean }>`
 `;
 
 export const Footer = styled.div<{ $iconOnly: boolean }>`
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 8px;
+    padding: ${({ $iconOnly }) => ($iconOnly ? '12px 10px 18px' : '12px 14px 18px')};
 `;
 
 export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
-    padding: ${({ $iconOnly }) => ($iconOnly ? '8px 6px' : '12px')};
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme }) => theme.colors.inkSoft};
+    padding: ${({ $iconOnly }) => ($iconOnly ? '8px 6px' : '14px')};
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-radius: 14px;
+    background: ${({ theme }) => theme.colors.primarySoft};
     text-align: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'left')};
 
     div {
@@ -286,12 +302,13 @@ export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
         align-items: baseline;
         margin-bottom: 10px;
         font-size: ${({ theme }) => theme.fontSize.sm};
-        color: rgba(255, 255, 255, 0.65);
+        font-weight: 600;
+        color: ${({ theme }) => theme.colors.text};
     }
 
     strong {
         display: block;
-        color: ${({ theme }) => theme.colors.inverse};
+        color: ${({ theme }) => theme.colors.text};
         font-size: ${({ theme }) => theme.fontSize.sm};
         font-variant-numeric: tabular-nums;
     }
@@ -305,25 +322,21 @@ export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
         border-radius: ${({ theme }) => theme.radius.pill};
         overflow: hidden;
         appearance: none;
-        background: rgba(255, 255, 255, 0.1);
+        background: ${({ theme }) => theme.colors.surface};
     }
 
     progress::-webkit-progress-bar {
-        background: rgba(255, 255, 255, 0.1);
+        background: ${({ theme }) => theme.colors.surface};
     }
 
     progress::-webkit-progress-value {
         border-radius: ${({ theme }) => theme.radius.pill};
-        background: ${({ theme, $warning }) => ($warning ? '#F5A524' : theme.colors.whatsapp)};
+        background: ${({ theme, $warning }) => ($warning ? '#F5A524' : theme.colors.primary)};
     }
 
     progress::-moz-progress-bar {
         border-radius: ${({ theme }) => theme.radius.pill};
-        background: ${({ theme, $warning }) => ($warning ? '#F5A524' : theme.colors.whatsapp)};
-    }
-
-    &:focus-visible {
-        outline-color: ${({ theme }) => theme.colors.inverse};
+        background: ${({ theme, $warning }) => ($warning ? '#F5A524' : theme.colors.primary)};
     }
 
     ${tooltip}
@@ -335,22 +348,29 @@ export const Collapse = styled.button<{ $iconOnly: boolean }>`
     justify-content: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'flex-start')};
     gap: 12px;
     min-height: 40px;
-    padding: 8px 12px;
+    padding: 8px 14px;
     border: 0;
-    border-radius: ${({ theme }) => theme.radius.sm};
+    border-radius: 12px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.55);
+    color: ${({ theme }) => theme.colors.muted};
     font-size: ${({ theme }) => theme.fontSize.sm};
+    font-weight: 600;
     cursor: pointer;
 
     &:hover {
-        background: rgba(255, 255, 255, 0.06);
-        color: ${({ theme }) => theme.colors.inverse};
-    }
-
-    &:focus-visible {
-        outline-color: ${({ theme }) => theme.colors.inverse};
+        background: ${({ theme }) => theme.colors.surfaceMuted};
+        color: ${({ theme }) => theme.colors.text};
     }
 
     ${tooltip}
+`;
+
+export const Curva = styled.svg`
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 150px;
+    pointer-events: none;
 `;

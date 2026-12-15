@@ -26,7 +26,7 @@ export const CanalChip = ({ channel }: { channel: string }) => {
 const DAY = 24 * 60 * 60 * 1000;
 
 const toneForDays = (days: number) => {
-    if (days >= 14) return { background: theme.colors.primarySoft, color: '#B3261E' };
+    if (days >= 14) return { background: theme.colors.primarySoft, color: 'light-dark(#B3261E, #F28B82)' };
     if (days >= 7) return { background: theme.colors.warningBg, color: theme.colors.warning };
     return { background: theme.colors.surfaceMuted, color: theme.colors.muted };
 };

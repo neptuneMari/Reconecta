@@ -33,9 +33,11 @@ Não precisa saber programar.
 Depois disso, tudo fica no menu da esquerda (no celular, ele vai para o topo). Em **Início** você
 cadastra clientes e vê os contatos do dia. Em **Clientes** fica a lista completa: clicando em
 alguém, dá para ver o histórico, registrar resposta e ligação, editar, contatar de novo, bloquear
-ou excluir. **Planilhas** é para importar uma lista, exportar e conectar a planilha de controle.
-**Relatórios** mostra o que está funcionando e exporta CSV por período. E **Configurações** tem
-os dados da empresa, os textos, os avisos e a privacidade.
+(e desbloquear) ou excluir. **Agendamentos** mostra os retornos em semana, mês, dia e lista.
+**Planilhas** é para importar uma lista, exportar e conectar a planilha de controle.
+**Relatórios** mostra o que está funcionando e exporta em Excel, CSV ou PDF. E **Configurações**
+tem os seus dados, os da empresa, a aparência, os textos, os avisos, a senha de acesso, o
+histórico de atividades e as cópias de segurança.
 
 Para achar alguém rápido, aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> e digite o nome, o telefone ou o
 e-mail. O **sino** no topo avisa quando tem cliente esperando retorno, cliente pendente, cliente
@@ -218,11 +220,14 @@ Toda mensagem traz uma forma simples de o cliente dizer que não quer mais ser c
 Quando isso acontece, abra o cliente em **Clientes**, clique em **Pediu para sair** e confirme
 em **Sim, bloquear**. Ele passa a aparecer como **Não deseja contato**, e a ferramenta não deixa
 mais ninguém enviar mensagem para aquele número ou e-mail, nem sem querer. Isso vale também na
-importação de planilhas.
+importação de planilhas. Se o cliente pedir para voltar a receber mensagens, use **Desbloquear
+contato** na ficha dele.
 
-Se o computador for compartilhado, use **Configurações → Privacidade → Limpar dados** ao
-terminar. Na mesma tela dá para baixar uma cópia de segurança, e a ferramenta lembra você se já
-faz 30 dias desde a última.
+Se o computador for compartilhado, crie uma senha em **Configurações → Segurança**: ela é pedida
+sempre que o Reconecta é aberto numa aba nova. Ou use **Configurações → Privacidade e cópias →
+Limpar dados** ao terminar. Na mesma tela dá para baixar uma cópia completa (clientes e
+configurações) ou só os clientes em Excel, e restaurar uma cópia depois. A ferramenta lembra você
+se já faz 30 dias desde a última.
 
 ### Para o WhatsApp não bloquear o número
 

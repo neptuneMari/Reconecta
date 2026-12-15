@@ -1,4 +1,4 @@
-import type { CanalRetorno, Cliente, EventoCliente, TipoEvento } from '../types/cliente';
+import type { CanalRetorno, Cliente, EventoCliente, RegistroAgendamento, TipoEvento } from '../types/cliente';
 import {
     agendamentoDoCliente,
     chaveDoRetorno,
@@ -10,11 +10,8 @@ import {
 } from './agenda';
 import { soRestaLigar } from './ligacoes';
 import { isLimiteRetornosAtingido, PROPOSAL_EVENTS, type RegrasRetorno } from './retornos';
+import { normalizeText } from './busca';
 
-/**
- * agendado: a pessoa marcou o dia (o cliente pediu ou ela escolheu).
- * previsto: ninguém marcou; é o dia em que o prazo padrão de retorno vence.
- */
 export type TipoTarefa = 'agendado' | 'previsto';
 
 export interface Tarefa {
@@ -29,7 +26,6 @@ export interface Feito {
     dia: ChaveDia;
 }
 
-/** O que conta como trabalho feito no dia. */
 export const EVENTOS_FEITOS: TipoEvento[] = ['whatsapp', 'email', 'ligacao', 'resposta'];
 
 const somarDias = (key: ChaveDia, days: number): ChaveDia => {
@@ -38,10 +34,6 @@ const somarDias = (key: ChaveDia, days: number): ChaveDia => {
     return toChaveDia(date);
 };
 
-/**
- * Retornos previstos: quem está aguardando resposta, sem dia marcado, entra no dia em que o prazo vence.
- * Se o prazo já venceu, a tarefa fica em hoje (é o que falta fazer agora).
- */
 export const getPrevistos = (clientes: Cliente[], rules: RegrasRetorno, now: Date = new Date()): Tarefa[] => {
     const today = toChaveDia(now);
     return clientes.flatMap((cliente) => {
@@ -60,13 +52,11 @@ export const getPrevistos = (clientes: Cliente[], rules: RegrasRetorno, now: Dat
     });
 };
 
-/** Início e fim (minutos desde a meia-noite) da tarefa que tem horário marcado. */
 export const horarioDaTarefa = ({ cliente, tipo }: Tarefa) => {
     const agendamento = tipo === 'agendado' ? agendamentoDoCliente(cliente) : undefined;
     return agendamento && intervaloDoAgendamento(agendamento);
 };
 
-/** Agendados e previstos; em cada dia, primeiro os com horário (em ordem), depois os sem horário. */
 export const getTarefas = (clientes: Cliente[], rules: RegrasRetorno, now: Date = new Date()): Tarefa[] =>
     [
         ...getAgendados(clientes).map((cliente) => ({
@@ -96,11 +86,10 @@ export const agrupar = <T extends { dia: ChaveDia }>(items: T[]): Map<ChaveDia, 
     return groups;
 };
 
-/** Os 7 dias (domingo a sábado) da semana que contém o dia. */
 export const diasDaSemana = (key: ChaveDia): ChaveDia[] => {
     const date = fromChaveDia(key);
-    const sunday = somarDias(key, -date.getDay());
-    return Array.from({ length: 7 }, (_, index) => somarDias(sunday, index));
+    const monday = somarDias(key, -((date.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, index) => somarDias(monday, index));
 };
 
 export const moverDia = somarDias;
@@ -110,34 +99,33 @@ export const moverMes = (key: ChaveDia, delta: number): ChaveDia => {
     return toChaveDia(new Date(date.getFullYear(), date.getMonth() + delta, 1));
 };
 
-/** Tipos que a legenda mostra e que dá para filtrar. */
 export type Tom = TipoTarefa | 'atrasado' | 'feito';
 
-/** Cor do item: agendado que já passou vira atrasado. */
 export const tomDaTarefa = ({ tipo, dia }: Tarefa, today: ChaveDia): Tom =>
     tipo === 'agendado' && dia < today ? 'atrasado' : tipo;
 
+export const situacaoDaTarefa = (tarefa: Tarefa, today: ChaveDia): string => {
+    const tom = tomDaTarefa(tarefa, today);
+    if (tom === 'atrasado') return 'Atrasado';
+    if (tom === 'previsto') return 'Sem resposta';
+    if (tom === 'feito') return 'Feito';
+    return tarefa.cliente.followUpConfirmado ? 'Confirmado' : 'A confirmar';
+};
+
 export interface FiltroPlanner {
     busca: string;
-    /** Tipos escondidos (a legenda liga e desliga cada um). */
     ocultos: Tom[];
     canal: CanalRetorno | 'todos';
 }
 
 export const FILTRO_VAZIO: FiltroPlanner = { busca: '', ocultos: [], canal: 'todos' };
 
-const normalizar = (text: string) =>
-    text
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-
 const combinaBusca = (cliente: Cliente, busca: string, extra = ''): boolean => {
-    const termo = normalizar(busca.trim());
+    const termo = normalizeText(busca.trim());
     if (!termo) return true;
     const digits = termo.replace(/\D/g, '');
     return (
-        normalizar(
+        normalizeText(
             [cliente.name, cliente.email, cliente.followUpNote, extra].filter(Boolean).join(' '),
         ).includes(termo) || Boolean(digits && cliente.phone?.replace(/\D/g, '').includes(digits))
     );
@@ -157,6 +145,41 @@ export const filtrarTarefas = (tarefas: Tarefa[], filtro: FiltroPlanner, today: 
             combinaBusca(tarefa.cliente, filtro.busca),
     );
 
+export interface RetornoEncerrado {
+    cliente: Cliente;
+    registro: RegistroAgendamento;
+}
+
+export const getHistoricoAgendamentos = (clientes: Cliente[]): RetornoEncerrado[] =>
+    clientes
+        .flatMap((cliente) =>
+            (cliente.agendamentosAnteriores ?? []).map((registro) => ({ cliente, registro })),
+        )
+        .sort(
+            (a, b) =>
+                b.registro.date.localeCompare(a.registro.date) ||
+                b.registro.encerradoEm.localeCompare(a.registro.encerradoEm),
+        );
+
+export const filtrarHistorico = (itens: RetornoEncerrado[], filtro: FiltroPlanner): RetornoEncerrado[] =>
+    itens.filter(
+        ({ cliente, registro }) =>
+            (filtro.canal === 'todos' || registro.channel === filtro.canal) &&
+            combinaBusca(cliente, filtro.busca, registro.note),
+    );
+
+export type PeriodoLista = 7 | 30 | 'todos';
+
+export const tarefasNoPeriodo = (tarefas: Tarefa[], periodo: PeriodoLista, today: ChaveDia): Tarefa[] =>
+    periodo === 'todos' ? tarefas : tarefas.filter(({ dia }) => dia <= somarDias(today, periodo));
+
+export const historicoNoPeriodo = (
+    itens: RetornoEncerrado[],
+    periodo: PeriodoLista,
+    today: ChaveDia,
+): RetornoEncerrado[] =>
+    periodo === 'todos' ? itens : itens.filter(({ registro }) => registro.date >= somarDias(today, -periodo));
+
 export const filtrarFeitos = (feitos: Feito[], filtro: FiltroPlanner): Feito[] =>
     filtro.ocultos.includes('feito')
         ? []
@@ -166,19 +189,14 @@ export const filtrarFeitos = (feitos: Feito[], filtro: FiltroPlanner): Feito[] =
                   combinaBusca(cliente, filtro.busca, evento.description),
           );
 
-export const filtroAtivo = ({ busca, ocultos, canal }: FiltroPlanner): boolean =>
-    Boolean(busca.trim()) || ocultos.length > 0 || canal !== 'todos';
-
 export interface Bloco<T> {
     item: T;
     start: number;
     end: number;
-    /** Coluna do bloco e total de colunas do grupo que se sobrepõe (para dividir a largura). */
     column: number;
     columns: number;
 }
 
-/** Distribui blocos com horário em colunas, para os que se sobrepõem ficarem lado a lado. */
 export const distribuirBlocos = <T>(items: { item: T; start: number; end: number }[]): Bloco<T>[] => {
     const sorted = items.toSorted((a, b) => a.start - b.start || b.end - a.end);
     const result: Bloco<T>[] = [];
@@ -206,7 +224,6 @@ export const distribuirBlocos = <T>(items: { item: T; start: number; end: number
     return result;
 };
 
-/** Faixa de horas que a linha do tempo mostra: 8h às 19h, ampliada para caber todos os blocos. */
 export const faixaDeHoras = (ranges: { start: number; end: number }[]): { first: number; last: number } => ({
     first: Math.min(8, ...ranges.map(({ start }) => Math.floor(start / 60))),
     last: Math.min(24, Math.max(19, ...ranges.map(({ end }) => Math.ceil(end / 60)))),
@@ -214,17 +231,12 @@ export const faixaDeHoras = (ranges: { start: number; end: number }[]): { first:
 
 export const minutosDoDia = (date: Date): number => date.getHours() * 60 + date.getMinutes();
 
-/**
- * Por onde o botão "Contatar" da agenda fala com o cliente: o canal marcado no agendamento;
- * sem canal marcado, ligação quando o telefone é o único caminho que sobrou.
- */
 export const canalParaContatar = (cliente: Cliente): CanalRetorno | undefined => {
     if (cliente.followUpChannel === 'ligacao') return cliente.phone ? 'ligacao' : undefined;
     if (cliente.followUpChannel) return cliente.followUpChannel;
     return cliente.phone && soRestaLigar(cliente) ? 'ligacao' : undefined;
 };
 
-/** O que tem para hoje, separado como o resumo da manhã mostra. */
 export const resumirDia = (tarefas: Tarefa[], today: ChaveDia) => {
     const agendadosHoje = tarefas.filter(({ tipo, dia }) => tipo === 'agendado' && dia === today);
     return {
@@ -235,10 +247,6 @@ export const resumirDia = (tarefas: Tarefa[], today: ChaveDia) => {
     };
 };
 
-/**
- * Como contatar um retorno: ligação abre a janela de ligar; WhatsApp ou e-mail abrem o fluxo já no canal
- * combinado; sem canal definido, o fluxo escolhe.
- */
 export type ComoContatar =
     { kind: 'ligar'; cliente: Cliente & { phone: string } } | { kind: 'fluxo'; cliente: Cliente };
 

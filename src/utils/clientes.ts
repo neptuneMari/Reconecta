@@ -1,6 +1,7 @@
 import type {
     Cliente,
     EventoCliente,
+    RegistroAgendamento,
     RespostaCliente,
     StatusContato,
     TentativaContato,
@@ -13,7 +14,7 @@ import {
     STATUS_CONTATO,
     clienteRespondeu,
 } from '../types/cliente';
-import { SEM_AGENDAMENTO } from './agenda';
+import { registrarFimDoRetorno, SEM_AGENDAMENTO } from './agenda';
 import { normalizeStoredPhone } from './telefone';
 
 export const createEvent = (
@@ -47,6 +48,15 @@ const describeAttempt = ({
     return ['sem-contato', `Sem envio: ${failureReason ?? 'motivo não informado'}`];
 };
 
+export const statusAoDesbloquear = ({ history }: Pick<Cliente, 'history'>): StatusContato => {
+    const ultimoEnvio = history
+        .filter(({ type }) => type === 'whatsapp' || type === 'email')
+        .toSorted((a, b) => b.date.localeCompare(a.date))[0];
+    if (ultimoEnvio?.type === 'whatsapp') return 'WhatsApp enviado';
+    if (ultimoEnvio?.type === 'email') return 'E-mail enviado';
+    return 'Pendente';
+};
+
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 export const getChaveContato = ({ phone, email }: Pick<Cliente, 'phone' | 'email'>): string | undefined =>
@@ -75,8 +85,6 @@ export const applyTentativa = (
         ...(attempt.messageCategory && { messageCategory: attempt.messageCategory }),
         ...(attempt.proposalTemplateName && { proposalTemplateName: attempt.proposalTemplateName }),
     };
-    // Uma nova proposta mantém o que o cliente já respondeu; se ele ainda não tinha respondido
-    // (ou o e-mail tinha voltado, ou ele pediu contato depois, que é este), passa a aguardar a resposta.
     const response: RespostaCliente | undefined = isProposalStatus(attempt.status)
         ? clienteRespondeu(existing?.response) && existing?.response !== CONTATO_DEPOIS
             ? existing?.response
@@ -97,16 +105,24 @@ export const applyTentativa = (
 
     return clientes.map((cliente) =>
         cliente.id === existing.id
-            ? {
-                  ...cliente,
-                  ...attempt,
-                  phone: attempt.phone || cliente.phone,
-                  email: attempt.email ?? cliente.email,
-                  response,
-                  ...(isProposalStatus(attempt.status) && { ...SEM_AGENDAMENTO, failureReason: undefined }),
-                  updatedAt: now,
-                  history: [...cliente.history, event],
-              }
+            ? registrarFimDoRetorno(
+                  cliente,
+                  {
+                      ...cliente,
+                      ...attempt,
+                      phone: attempt.phone || cliente.phone,
+                      email: attempt.email ?? cliente.email,
+                      response,
+                      ...(isProposalStatus(attempt.status) && {
+                          ...SEM_AGENDAMENTO,
+                          failureReason: undefined,
+                      }),
+                      updatedAt: now,
+                      history: [...cliente.history, event],
+                  },
+                  event,
+                  now,
+              )
             : cliente,
     );
 };
@@ -164,12 +180,17 @@ export const applyUpdate = (
 ): Cliente[] =>
     clientes.map((cliente) =>
         cliente.id === id
-            ? {
-                  ...cliente,
-                  ...changes,
-                  updatedAt: now,
-                  history: event ? [...cliente.history, event] : cliente.history,
-              }
+            ? registrarFimDoRetorno(
+                  cliente,
+                  {
+                      ...cliente,
+                      ...changes,
+                      updatedAt: now,
+                      history: event ? [...cliente.history, event] : cliente.history,
+                  },
+                  event,
+                  now,
+              )
             : cliente,
     );
 
@@ -241,6 +262,31 @@ const normalizeEvent = (event: unknown): EventoCliente | null => {
     };
 };
 
+const normalizeRegistros = (value: unknown): RegistroAgendamento[] | undefined => {
+    if (!Array.isArray(value)) return undefined;
+    const registros = value.flatMap((item): RegistroAgendamento[] => {
+        if (!item || typeof item !== 'object') return [];
+        const data = item as Record<string, unknown>;
+        if (typeof data.date !== 'string' || typeof data.encerradoEm !== 'string') return [];
+        return [
+            {
+                id: typeof data.id === 'string' ? data.id : crypto.randomUUID(),
+                date: data.date,
+                situacao: data.situacao === 'concluido' ? 'concluido' : 'cancelado',
+                encerradoEm: data.encerradoEm,
+                ...(typeof data.time === 'string' && { time: data.time }),
+                ...(typeof data.minutes === 'number' && { minutes: data.minutes }),
+                ...(typeof data.note === 'string' && data.note && { note: data.note }),
+                ...(CANAIS_RETORNO.some((canal) => canal === data.channel) && {
+                    channel: data.channel as RegistroAgendamento['channel'],
+                }),
+                ...(data.confirmado === true && { confirmado: true }),
+            },
+        ];
+    });
+    return registros.length ? registros : undefined;
+};
+
 const normalizeHistory = (history: unknown): EventoCliente[] =>
     Array.isArray(history)
         ? history.map(normalizeEvent).filter((event): event is EventoCliente => event !== null)
@@ -291,6 +337,8 @@ const normalizeOne = (raw: unknown): Cliente | null => {
                 ? data.followUpMinutes
                 : undefined,
         followUpChannel: CANAIS_RETORNO.find((canal) => canal === data.followUpChannel),
+        followUpConfirmado: data.followUpConfirmado === true || undefined,
+        agendamentosAnteriores: normalizeRegistros(data.agendamentosAnteriores),
         message: typeof data.message === 'string' ? data.message : '',
         history: normalizeHistory(data.history),
     };
@@ -352,9 +400,6 @@ export const getForwarded = (clientes: Cliente[]): Cliente[] =>
     clientes
         .filter(({ response }) => response === ENCAMINHADO)
         .toSorted((a, b) => (getForwardedDate(b) ?? '').localeCompare(getForwardedDate(a) ?? ''));
-
-export const sortByRecent = (clientes: Cliente[]): Cliente[] =>
-    clientes.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
 export const getFilaPendentes = (
     clientes: Cliente[],

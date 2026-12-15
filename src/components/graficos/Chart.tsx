@@ -1,16 +1,26 @@
 import { useEffect, useRef } from 'react';
 import type { ECharts, EChartsCoreOption } from 'echarts/core';
+import { resolverCor, useTema } from '../../styles/aparencia';
 import { Container } from './Chart.styles';
 
 export type ChartOption = EChartsCoreOption;
 
 let echartsPromise: Promise<typeof import('./echartsSetup').echarts> | undefined;
 
-/** O ECharts é pesado: só é baixado quando o primeiro gráfico aparece na tela. */
 const loadEcharts = () => {
     echartsPromise ??= import('./echartsSetup').then(({ echarts }) => echarts);
     return echartsPromise;
 };
+
+const resolverCores = (value: unknown): unknown => {
+    if (typeof value === 'string') return /^(var|light-dark)\(/.test(value) ? resolverCor(value) : value;
+    if (Array.isArray(value)) return value.map(resolverCores);
+    if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype)
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolverCores(item)]));
+    return value;
+};
+
+const preparar = (option: ChartOption) => resolverCores(option) as ChartOption;
 
 interface ChartProps {
     option: ChartOption;
@@ -22,6 +32,7 @@ export const Chart = ({ option, height, ariaLabel }: ChartProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<ECharts | null>(null);
     const optionRef = useRef(option);
+    const [tema] = useTema();
 
     useEffect(() => {
         let isMounted = true;
@@ -31,7 +42,7 @@ export const Chart = ({ option, height, ariaLabel }: ChartProps) => {
             if (!isMounted || !containerRef.current) return;
 
             const chart = echarts.init(containerRef.current, undefined, { renderer: 'canvas' });
-            chart.setOption(optionRef.current, { notMerge: true });
+            chart.setOption(preparar(optionRef.current), { notMerge: true });
             chartRef.current = chart;
 
             observer = new ResizeObserver(() => chart.resize());
@@ -48,8 +59,8 @@ export const Chart = ({ option, height, ariaLabel }: ChartProps) => {
 
     useEffect(() => {
         optionRef.current = option;
-        chartRef.current?.setOption(option, { notMerge: true });
-    }, [option]);
+        chartRef.current?.setOption(preparar(option), { notMerge: true });
+    }, [option, tema]);
 
     return <Container ref={containerRef} style={{ height }} role="img" aria-label={ariaLabel} />;
 };

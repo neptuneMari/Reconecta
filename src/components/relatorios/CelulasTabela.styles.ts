@@ -57,3 +57,24 @@ export const LinkButton = styled.button`
     text-decoration: underline;
     cursor: pointer;
 `;
+
+export const Variacao = styled.span<{ $tone: 'melhor' | 'pior' | 'igual' }>`
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: ${({ theme }) => theme.radius.pill};
+    background: ${({ theme, $tone }) =>
+        $tone === 'melhor'
+            ? theme.colors.successBg
+            : $tone === 'pior'
+              ? theme.colors.primarySoft
+              : theme.colors.surfaceMuted};
+    color: ${({ theme, $tone }) =>
+        $tone === 'melhor'
+            ? theme.colors.success
+            : $tone === 'pior'
+              ? theme.colors.primaryHover
+              : theme.colors.muted};
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+`;

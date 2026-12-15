@@ -13,7 +13,6 @@ interface EtapaWhatsAppProps {
     phone: string;
     message: string;
     isFollowUp?: boolean;
-    /** O número já teve o WhatsApp confirmado num contato anterior: não precisa conferir de novo. */
     isVerified?: boolean;
     textInWhatsApp: TextInWhatsApp;
     warnings?: string[];

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { PanelLeftClose, PanelLeftOpen, Pencil, X } from 'lucide-react';
+import { HeartHandshake, PanelLeftClose, PanelLeftOpen, Pencil, X } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { isEmpresaPadrao } from '../../utils/configuracoes';
 import { MENU, MENU_RODAPE, PAGINAS, type AppView } from './navegacao';
@@ -7,10 +7,12 @@ import {
     Aside,
     Backdrop,
     Brand,
+    BrandText,
     CloseButton,
     Collapse,
     Content,
     Count,
+    Curva,
     Footer,
     Group,
     Head,
@@ -100,10 +102,17 @@ export const Sidebar = ({
                 aria-label="Menu"
                 {...(isDrawer && { role: 'dialog', 'aria-modal': true })}
             >
-                <Head $iconOnly={iconOnly}>
+                <Head $iconOnly={iconOnly} $drawer={isDrawer}>
                     <Brand>
-                        <Mark aria-hidden="true">R</Mark>
-                        {!iconOnly && 'Reconecta'}
+                        <Mark aria-hidden="true">
+                            <HeartHandshake size={22} strokeWidth={2.2} />
+                        </Mark>
+                        {!iconOnly && (
+                            <BrandText>
+                                <strong>Reconecta</strong>
+                                <small>Cuidando de quem importa</small>
+                            </BrandText>
+                        )}
                     </Brand>
                     {isDrawer && (
                         <CloseButton type="button" onClick={onClose} aria-label="Fechar menu">
@@ -134,6 +143,22 @@ export const Sidebar = ({
                         ))}
                     </nav>
                 </Content>
+
+                <Curva viewBox="0 0 260 150" preserveAspectRatio="none" aria-hidden="true">
+                    <path
+                        d="M0 150 L0 112 C70 76 150 150 260 64 L260 150 Z"
+                        fill="var(--rc-primary)"
+                        opacity="0.07"
+                    />
+                    <path
+                        d="M0 132 C80 98 160 150 260 92"
+                        fill="none"
+                        stroke="var(--rc-primary)"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        opacity="0.55"
+                    />
+                </Curva>
 
                 <Footer $iconOnly={iconOnly}>
                     {dailyLimit > 0 &&

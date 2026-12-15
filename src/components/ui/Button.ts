@@ -12,6 +12,7 @@ const variants = {
     primary: css`
         background: ${({ theme }) => theme.colors.primary};
         color: ${({ theme }) => theme.colors.inverse};
+        box-shadow: 0 2px 6px rgba(215, 20, 26, 0.25);
 
         &:hover:not(:disabled) {
             background: ${({ theme }) => theme.colors.primaryHover};
@@ -29,6 +30,7 @@ const variants = {
         background: ${({ theme }) => theme.colors.surface};
         color: ${({ theme }) => theme.colors.text};
         border-color: ${({ theme }) => theme.colors.borderStrong};
+        box-shadow: 0 1px 3px rgba(16, 17, 20, 0.06);
 
         &:hover:not(:disabled) {
             border-color: ${({ theme }) => theme.colors.text};
@@ -54,8 +56,8 @@ export const Button = styled.button.attrs<ButtonProps>(({ type }) => ({
     gap: 8px;
     min-height: ${({ $size = 'md' }) => ($size === 'lg' ? '52px' : '44px')};
     padding: ${({ $size = 'md' }) => ($size === 'lg' ? '12px 28px' : '10px 18px')};
-    border: 1.5px solid transparent;
-    border-radius: ${({ theme }) => theme.radius.sm};
+    border: 1px solid transparent;
+    border-radius: ${({ theme }) => theme.radius.md};
     font-size: ${({ $size = 'md' }) => ($size === 'lg' ? '1.05rem' : '0.95rem')};
     font-weight: 600;
     cursor: pointer;

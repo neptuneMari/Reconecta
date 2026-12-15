@@ -1,4 +1,3 @@
-/** Provedores de e-mail mais usados no Brasil: servem de referência para achar erros de digitação. */
 const DOMINIOS_COMUNS = [
     'gmail.com',
     'hotmail.com',
@@ -20,7 +19,6 @@ const DOMINIOS_COMUNS = [
     'globomail.com',
 ];
 
-/** Finais digitados errado com frequência, para domínios que não estão na lista acima. */
 const FINAIS_ERRADOS: [RegExp, string][] = [
     [/\.com\.(bt|vr|bf|nr|brr|b)$/, '.com.br'],
     [/\.combr$/, '.com.br'],
@@ -56,11 +54,6 @@ const corrigirDominio = (dominio: string): string | undefined => {
     return undefined;
 };
 
-/**
- * Devolve o e-mail corrigido quando o endereço parece ter erro de digitação no domínio
- * (ex.: "ana@gmal.com" → "ana@gmail.com"). Devolve `undefined` quando está tudo certo
- * ou quando não há uma sugestão confiável.
- */
 export const sugerirEmail = (email: string): string | undefined => {
     const limpo = email.trim().toLowerCase();
     const arroba = limpo.lastIndexOf('@');

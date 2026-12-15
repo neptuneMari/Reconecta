@@ -27,14 +27,6 @@ export const matchesFilter = (cliente: Cliente, filter: FiltroClientes): boolean
     return (isResponseFilter(filter) ? cliente.response : cliente.status) === filter;
 };
 
-export const countByStatusFilter = (clientes: Cliente[]): Record<string, number> =>
-    Object.fromEntries(
-        STATUS_FILTERS.map((filter) => [
-            filter,
-            clientes.filter((cliente) => matchesFilter(cliente, filter)).length,
-        ]),
-    );
-
 interface ListOptions {
     statusFilter: FiltroClientes;
     responseFilter: FiltroResposta;

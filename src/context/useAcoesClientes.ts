@@ -8,12 +8,15 @@ export interface AcoesClientes {
     setResponse: (id: string, response: RespostaCliente, specialist?: string) => void;
     setResponseMany: (ids: string[], response: RespostaCliente) => void;
     agendarRetorno: (id: string, agendamento?: Agendamento) => void;
+    confirmarRetorno: (id: string, confirmado: boolean) => void;
     clientes: Cliente[];
     registerCall: (id: string, resultado: ResultadoLigacao) => void;
     optOut: (id: string) => void;
     optOutMany: (ids: string[]) => void;
+    optIn: (id: string) => void;
     disqualify: (id: string) => void;
     remove: (id: string) => void;
+    merge: (principal: Cliente, outros: Cliente[]) => void;
 }
 
 export const AcoesClientesContext = createContext<AcoesClientes | null>(null);

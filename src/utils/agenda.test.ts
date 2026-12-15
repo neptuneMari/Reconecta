@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeCliente } from '../test/factories';
+import { applyUpdate } from './clientes';
 import {
-    agruparPorDia,
-    aplicarPrazo,
     adiar,
     agendamentoDoCliente,
+    aplicarPrazo,
     buildLinkGoogleAgenda,
     camposDoAgendamento,
     descreverAgendamento,
@@ -12,11 +12,14 @@ import {
     descreverDuracao,
     descreverHorario,
     getAgendados,
+    getAgendadosVencidos,
     getConflitos,
     getFeriado,
+    horariosLivres,
     isFimDeSemana,
-    getAgendadosVencidos,
     OPCOES_PRAZO,
+    registrarFimDoRetorno,
+    SEM_AGENDAMENTO,
     semanasDoMes,
 } from './agenda';
 
@@ -49,10 +52,10 @@ describe('descreverDistancia', () => {
 });
 
 describe('semanasDoMes', () => {
-    it('monta semanas completas de domingo a sábado', () => {
+    it('monta semanas completas de segunda a domingo', () => {
         const weeks = semanasDoMes(2026, 11);
-        expect(weeks[0][0]).toBe('2026-11-29');
-        expect(weeks.at(-1)?.at(-1)).toBe('2027-01-02');
+        expect(weeks[0][0]).toBe('2026-11-30');
+        expect(weeks.at(-1)?.at(-1)).toBe('2027-01-03');
         expect(weeks.every((week) => week.length === 7)).toBe(true);
     });
 });
@@ -76,10 +79,9 @@ describe('agendados', () => {
         expect(getAgendados(clientes)).toHaveLength(1);
     });
 
-    it('vencidos são os de hoje e os atrasados; agrupa por dia', () => {
+    it('vencidos são os de hoje e os atrasados', () => {
         const clientes = [at(14), at(10), at(20), at(20)];
         expect(getAgendadosVencidos(clientes, now)).toHaveLength(2);
-        expect(agruparPorDia(clientes).get('2026-12-20')).toHaveLength(2);
     });
 });
 
@@ -171,7 +173,6 @@ describe('feriados', () => {
     it('inclui os fixos e os que dependem da Páscoa', () => {
         expect(getFeriado('2026-12-25')).toBe('Natal');
         expect(getFeriado('2026-11-20')).toBe('Dia da Consciência Negra');
-        // Páscoa de 2027: 28 de março.
         expect(getFeriado('2027-03-26')).toBe('Sexta-feira Santa');
         expect(getFeriado('2027-02-09')).toBe('Carnaval');
         expect(getFeriado('2027-05-27')).toBe('Corpus Christi');
@@ -185,5 +186,50 @@ describe('adiar', () => {
         const atrasado = { date: '2026-12-01', time: '10:00', channel: 'ligacao' as const, note: 'férias' };
         expect(adiar(atrasado, 1, now)).toEqual({ ...atrasado, date: '2026-12-15' });
         expect(adiar(undefined, 7, now)).toEqual({ date: '2026-12-21' });
+    });
+});
+
+describe('fim do retorno e horários livres', () => {
+    const agora = new Date('2026-12-14T10:20:00');
+    const evento = (type: 'whatsapp' | 'edicao') => ({
+        id: type,
+        date: agora.toISOString(),
+        type,
+        description: type,
+    });
+    const marcado = makeCliente({
+        id: 'a',
+        ...camposDoAgendamento({ date: '2026-12-14', time: '14:00', channel: 'whatsapp' }),
+        followUpConfirmado: true,
+    });
+
+    it('contato feito conclui o retorno; desmarcar cancela', () => {
+        const feito = registrarFimDoRetorno(marcado, { ...marcado, ...SEM_AGENDAMENTO }, evento('whatsapp'));
+        expect(feito.agendamentosAnteriores).toMatchObject([
+            { date: '2026-12-14', time: '14:00', situacao: 'concluido', confirmado: true },
+        ]);
+        const [cancelado] = applyUpdate([marcado], 'a', SEM_AGENDAMENTO, evento('edicao'));
+        expect(cancelado.agendamentosAnteriores?.[0].situacao).toBe('cancelado');
+        expect(cancelado.followUpConfirmado).toBeUndefined();
+    });
+
+    it('remarcar não vai para o histórico e pede nova confirmação', () => {
+        const [remarcado] = applyUpdate(
+            [marcado],
+            'a',
+            camposDoAgendamento({ date: '2026-12-16', time: '09:00' }),
+            evento('edicao'),
+        );
+        expect(remarcado.agendamentosAnteriores).toBeUndefined();
+        expect(remarcado.followUpConfirmado).toBeUndefined();
+    });
+
+    it('horários livres pulam os ocupados e os que já passaram', () => {
+        const livres = horariosLivres([marcado], '2026-12-14', 30, undefined, agora);
+        expect(livres[0]).toBe('10:30');
+        expect(livres).not.toContain('14:00');
+        expect(livres).toContain('14:30');
+        expect(livres.at(-1)).toBe('17:30');
+        expect(horariosLivres([marcado], '2026-12-14', 30, 'a', agora)).toContain('14:00');
     });
 });

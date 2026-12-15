@@ -84,7 +84,7 @@ export const PlannerSemana = ({
                                 {semHorario.slice(0, POR_DIA).map((tarefa) => (
                                     <Chip
                                         key={`${tarefa.tipo}-${tarefa.cliente.id}`}
-                                        $tom={tomDaTarefa(tarefa, today)}
+                                        $tone={tomDaTarefa(tarefa, today)}
                                         $draggable
                                         role="button"
                                         tabIndex={0}

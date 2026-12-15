@@ -30,7 +30,6 @@ interface QuadroClientesProps {
 export const QuadroClientes = ({ clientes, onSelect, onSetResponse, onSchedule }: QuadroClientesProps) => {
     const [dragged, setDragged] = useState<Cliente>();
     const [target, setTarget] = useState<ColunaQuadro>();
-    // Quem foi solto em "Contato depois": pergunta a data antes de mudar a resposta.
     const [agendando, setAgendando] = useState<Cliente>();
 
     const columns = useMemo(() => {

@@ -62,6 +62,7 @@ export const Label = styled.span`
 export const Bottom = styled.div`
     display: flex;
     align-items: flex-end;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 8px;
     min-height: 44px;
@@ -89,7 +90,7 @@ export const Trend = styled.p<{ $up: boolean }>`
 `;
 
 export const Spark = styled.div`
-    flex: 1;
+    flex: 1 0 64px;
     max-width: 130px;
 `;
 

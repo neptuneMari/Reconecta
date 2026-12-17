@@ -70,44 +70,48 @@ export const NovoAgendamento = styled.button`
 export type TomNumero = 'hoje' | 'atrasado' | 'feito' | 'frente';
 
 const COR_NUMERO: Record<TomNumero, string> = {
-    hoje: '#D7141A',
-    atrasado: '#E8590C',
+    hoje: '#2563EB',
+    atrasado: '#DC2626',
     feito: '#1B8A4A',
     frente: '#6D4BC4',
 };
 
 export const Numeros = styled.div`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 `;
 
 export const Numero = styled.button<{ $tone: TomNumero; $alerta?: boolean }>`
-    display: inline-flex;
+    ${cartao}
+    display: grid;
+    grid-template-columns: 40px 1fr;
     align-items: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 4px 14px 4px 10px;
-    border: 1px solid
-        ${({ theme, $alerta }) => ($alerta ? 'light-dark(#F5B38A, #7A3C14)' : theme.colors.border)};
-    border-radius: ${({ theme }) => theme.radius.pill};
-    background: ${({ theme, $alerta }) => ($alerta ? 'light-dark(#FFF1E6, #33200F)' : theme.colors.surface)};
-    color: ${({ theme }) => theme.colors.text};
+    gap: 6px 12px;
+    min-height: 76px;
+    padding: 12px;
+    text-align: left;
+    color: ${({ theme }) => theme.colors.muted};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.sm};
-    white-space: nowrap;
     cursor: pointer;
-
     svg {
-        flex-shrink: 0;
+        grid-row: span 2;
+        width: 40px;
+        height: 40px;
+        padding: 10px;
+        border-radius: 10px;
+        background: ${({ $tone }) => `${COR_NUMERO[$tone]}18`};
         color: ${({ $tone }) => COR_NUMERO[$tone]};
     }
-
     strong {
-        font-size: 1rem;
-        font-weight: 700;
+        font-size: 1.65rem;
+        color: ${({ theme }) => theme.colors.text};
     }
-
     &:hover {
         border-color: ${({ theme }) => theme.colors.borderStrong};
     }
@@ -117,12 +121,8 @@ export const Toolbar = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 12px;
+    gap: 12px;
     margin-bottom: 16px;
-
-    > ${Numeros} {
-        margin-right: auto;
-    }
 `;
 
 export const BotaoFiltros = styled.button<{ $active: boolean }>`
@@ -268,10 +268,8 @@ export const Canal = styled.label`
         min-width: 120px;
         min-height: 40px;
         padding: 6px 36px 6px 14px;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2315161A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 12px center;
+        appearance: auto;
+
         color: ${({ theme }) => theme.colors.text};
         font: inherit;
         font-size: ${({ theme }) => theme.fontSize.sm};
@@ -394,7 +392,8 @@ export const Chip = styled.span<{ $tone: Tom; $draggable?: boolean }>`
     display: block;
     overflow: hidden;
     max-width: 100%;
-    padding: 4px 8px;
+    padding: 5px 8px;
+    border-left: 3px solid ${({ theme, $tone }) => tons(theme)[$tone].strong};
     border-radius: 6px;
     background: ${({ theme, $tone }) => tons(theme)[$tone].background};
     color: ${({ theme, $tone }) => tons(theme)[$tone].text};

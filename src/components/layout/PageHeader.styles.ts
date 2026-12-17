@@ -5,17 +5,17 @@ export const Header = styled.header`
     flex-wrap: wrap;
     align-items: center;
     gap: 14px 16px;
-    margin: 20px 0 24px;
+    margin: 20px 0 16px;
 
     > div:nth-child(2) {
         flex: 1;
-        min-width: 200px;
+        min-width: min(200px, 100%);
     }
 
     h1 {
         margin: 0;
-        font-size: 1.85rem;
-        font-weight: 800;
+        font-size: 1.5rem;
+        font-weight: 700;
         line-height: 1.15;
         letter-spacing: -0.025em;
     }
@@ -44,9 +44,9 @@ export const Tile = styled.span`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
     background: ${({ theme }) => theme.colors.primarySoft};
     color: ${({ theme }) => theme.colors.primary};
 

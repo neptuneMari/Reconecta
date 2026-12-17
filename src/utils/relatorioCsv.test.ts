@@ -13,6 +13,7 @@ const event = (date: string) => ({
 describe('reportCsv', () => {
     it('protege contra fórmulas do Excel e escapa aspas', () => {
         expect(toCsvCell('=SOMA(A1)')).toBe(`"'=SOMA(A1)"`);
+        expect(toCsvCell('  =1+1')).toBe(`"'  =1+1"`);
         expect(toCsvCell('Ana "Aninha"')).toBe('"Ana ""Aninha"""');
     });
 

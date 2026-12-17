@@ -1,3 +1,4 @@
+import { lerBiblioteca } from '../../configuracoes/bibliotecaStorage';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, Mail, Send } from 'lucide-react';
 import { MOTIVOS_FALHA, type MotivoFalha } from '../../../config';
@@ -54,6 +55,9 @@ export const EtapaEmail = ({
     const [isBlocked, setIsBlocked] = useState(false);
     const [copyState, setCopyState] = useState<CopyState>('in-link');
 
+    const biblioteca = lerBiblioteca()
+        .filter((m) => m.channel === 'E-mail')
+        .map((m) => ({ id: `biblioteca:${m.id}`, name: m.name, subject: m.subject || '', body: m.body }));
     const modelos: ModeloProposta[] = isFollowUp
         ? [
               {
@@ -63,7 +67,7 @@ export const EtapaEmail = ({
               },
               ...configuracoes.proposals,
           ]
-        : configuracoes.proposals;
+        : [...configuracoes.proposals, ...biblioteca];
     const getModelo = () => modelos.find(({ id }) => id === proposalId) ?? activeProposal;
     const getContent = () => renderProposta(getModelo(), configuracoes.company, name);
 
@@ -90,7 +94,12 @@ export const EtapaEmail = ({
             return;
         }
 
-        openEmailCompose(email.trim(), getContent(), configuracoes.emailProvider);
+        const content = getContent();
+        if (!content.body.trim() || /\{\w+\}/.test(content.subject + content.body)) {
+            setError('O modelo contém variáveis pendentes. Escolha outro modelo ou revise a biblioteca.');
+            return;
+        }
+        openEmailCompose(email.trim(), content, configuracoes.emailProvider);
         setCopyState('in-link');
         setIsOpened(true);
     };

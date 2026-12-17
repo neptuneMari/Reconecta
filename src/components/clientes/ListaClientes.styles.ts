@@ -1,150 +1,6 @@
 import styled from 'styled-components';
 import type { CanalContato } from '../../types/cliente';
 
-const seta = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2315161A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
-
-export const Scroll = styled.div`
-    container: clientes / inline-size;
-    overflow-x: auto;
-`;
-
-export const Tabela = styled.table`
-    width: 100%;
-    border-collapse: collapse;
-    font-size: ${({ theme }) => theme.fontSize.sm};
-
-    th,
-    td {
-        padding: 9px 10px;
-        text-align: left;
-        white-space: nowrap;
-    }
-
-    th:first-child,
-    td:first-child {
-        padding-left: 20px;
-    }
-
-    th:last-child,
-    td:last-child {
-        padding-right: 16px;
-    }
-
-    th {
-        padding-top: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-        background: ${({ theme }) => theme.colors.background};
-        font-size: ${({ theme }) => theme.fontSize.sm};
-        font-weight: 600;
-    }
-
-    th > button {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-
-        svg {
-            opacity: 0.55;
-        }
-
-        &[data-sorted] svg,
-        &:hover svg {
-            opacity: 1;
-        }
-    }
-
-    td {
-        border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-    }
-
-    tbody tr {
-        transition: background 0.12s ease;
-    }
-
-    tbody tr:hover,
-    tbody tr[aria-selected='true'] {
-        background: ${({ theme }) => theme.colors.surfaceMuted};
-    }
-
-    tbody tr[aria-selected='true'] td:first-child {
-        box-shadow: inset 3px 0 0 ${({ theme }) => theme.colors.primary};
-    }
-
-    input[type='checkbox'] {
-        width: 16px;
-        height: 16px;
-        accent-color: ${({ theme }) => theme.colors.primary};
-        cursor: pointer;
-    }
-
-    [data-align='right'] {
-        text-align: right;
-    }
-
-    td[data-col='acoes'] > div {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    td[data-col='acoes'] [aria-haspopup='menu'] {
-        width: 32px;
-        height: 32px;
-        border-color: ${({ theme }) => theme.colors.border};
-        border-radius: 50%;
-        background: ${({ theme }) => theme.colors.surface};
-        color: ${({ theme }) => theme.colors.text};
-    }
-
-    td[data-col='status'] > span {
-        display: inline-block;
-        max-width: 170px;
-        text-overflow: ellipsis;
-        vertical-align: middle;
-
-        &::before {
-            display: inline-block;
-            margin-right: 6px;
-            vertical-align: middle;
-        }
-    }
-
-    @container clientes (max-width: 1000px) {
-        [data-col='respostas'] {
-            display: none;
-        }
-    }
-
-    @container clientes (max-width: 980px) {
-        [data-col='contato'] {
-            display: none;
-        }
-    }
-
-    @container clientes (max-width: 760px) {
-        [data-col='contato'],
-        [data-col='channel'],
-        [data-col='respostas'],
-        [data-col='ultimoContato'] {
-            display: none;
-        }
-    }
-
-    @container clientes (max-width: 460px) {
-        [data-col='status'],
-        [data-col='acoes'] [aria-label^='Abrir ficha'] {
-            display: none;
-        }
-    }
-`;
-
 export const NomeBotao = styled.button`
     display: inline-flex;
     align-items: center;
@@ -195,7 +51,7 @@ export const Acao = styled.button`
     width: 32px;
     height: 32px;
     border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: 50%;
+    border-radius: 8px;
     background: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.text};
     cursor: pointer;
@@ -279,8 +135,8 @@ export const Exibir = styled.label`
         padding: 4px 30px 4px 12px;
         border: 1px solid ${({ theme }) => theme.colors.border};
         border-radius: 8px;
-        appearance: none;
-        background: ${({ theme }) => theme.colors.surface} ${seta} no-repeat right 8px center;
+        appearance: auto;
+        background: ${({ theme }) => theme.colors.surface};
         color: ${({ theme }) => theme.colors.text};
         font: inherit;
         cursor: pointer;
@@ -313,5 +169,20 @@ export const Empty = styled.div`
     small {
         max-width: 360px;
         line-height: 1.5;
+    }
+`;
+
+export const FavoritoBotao = styled(Acao)`
+    && {
+        border-color: transparent;
+        background: transparent;
+        color: light-dark(#64748b, #a1a1aa);
+    }
+    &:hover {
+        color: #d97706;
+        background: #f59e0b18;
+    }
+    &[aria-pressed='true'] {
+        color: #d97706;
     }
 `;

@@ -44,6 +44,11 @@ const subir = keyframes`
     to { transform: translateY(0); }
 `;
 
+const aparecerMenu = keyframes`
+    from { opacity: 0; transform: translateY(-4px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+`;
+
 export const Backdrop = styled.div`
     position: fixed;
     inset: 0;
@@ -58,12 +63,14 @@ export const Panel = styled.div<{ $sheet: boolean }>`
     z-index: 30;
     display: flex;
     flex-direction: column;
-    width: min(400px, calc(100vw - 32px));
-    max-height: min(560px, calc(100vh - 100px));
+    width: min(460px, calc(100vw - 32px));
+    max-height: min(680px, calc(100vh - 100px));
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
-    box-shadow: 0 16px 40px rgba(16, 17, 20, 0.16);
+    box-shadow: ${({ theme }) => theme.elevation.overlay};
+    transform-origin: top right;
+    animation: ${aparecerMenu} ${({ theme }) => theme.motion.normal} ${({ theme }) => theme.motion.ease};
     overflow: hidden;
 
     ${({ $sheet }) =>
@@ -175,21 +182,6 @@ export const Item = styled.li<{ $urgencia: UrgenciaAviso; $lido: boolean }>`
     border-left: 3px solid ${({ theme, $urgencia }) => TOM[$urgencia](theme)};
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $lido }) => ($lido ? theme.colors.surface : theme.colors.surfaceMuted)};
-
-    ${({ $lido, theme }) =>
-        !$lido &&
-        css`
-            &::after {
-                content: '';
-                position: absolute;
-                top: 16px;
-                left: 10px;
-                width: 8px;
-                height: 8px;
-                border-radius: 50%;
-                background: ${theme.colors.primary};
-            }
-        `}
 `;
 
 export const ItemMain = styled.button`
@@ -197,14 +189,21 @@ export const ItemMain = styled.button`
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 10px 36px 10px 26px;
+    padding: 12px 38px 12px 12px;
+    color: ${({ theme }) => theme.colors.text};
+    transition: background 150ms ease;
+    > div:nth-child(2) {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
     border: 0;
     background: transparent;
     text-align: left;
     cursor: pointer;
 
     &:hover {
-        background: rgba(16, 17, 20, 0.03);
+        background: ${({ theme }) => theme.colors.background};
     }
 
     strong {
@@ -226,7 +225,7 @@ export const ItemMain = styled.button`
 
 export const Dismiss = styled.button`
     position: absolute;
-    top: 6px;
+    top: 10px;
     right: 6px;
     display: inline-flex;
     padding: 6px;
@@ -246,7 +245,7 @@ export const Pessoas = styled.div`
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 0 10px 10px 26px;
+    padding: 0 12px 12px 12px;
 
     > button {
         align-self: flex-start;
@@ -368,4 +367,41 @@ export const Etiqueta = styled.small`
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+`;
+
+export const GroupLabel = styled.div`
+    padding: 8px 12px 0;
+    font-size: ${({ theme }) => theme.fontSize.xs};
+    color: ${({ theme }) => theme.colors.muted};
+    font-weight: 600;
+    & ~ ${Dismiss} {
+        top: 32px;
+    }
+`;
+export const UnreadDot = styled.i`
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.primary};
+    margin-right: 6px;
+    vertical-align: middle;
+`;
+
+export const FilterRow = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 16px;
+    select {
+        flex: 1 1 140px;
+        min-width: 0;
+        padding: 8px;
+        border: 1px solid ${({ theme }) => theme.colors.border};
+        border-radius: ${({ theme }) => theme.radius.sm};
+        background: ${({ theme }) => theme.colors.surface};
+        color: ${({ theme }) => theme.colors.text};
+        font: inherit;
+        font-size: ${({ theme }) => theme.fontSize.sm};
+    }
 `;

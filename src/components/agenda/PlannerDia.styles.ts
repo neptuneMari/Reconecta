@@ -2,9 +2,26 @@ import styled from 'styled-components';
 
 export const Layout = styled.div`
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: start;
-    gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    align-items: stretch;
+    gap: 16px;
+    > section {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    > div {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+    height: clamp(480px, 70vh, 780px);
+    > section > div {
+        min-height: 0;
+    }
 
     > section > small {
         display: block;
@@ -15,6 +32,13 @@ export const Layout = styled.div`
 
     @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
         grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        > section,
+        > div {
+            grid-column: 1;
+            grid-row: auto;
+            max-height: 65vh;
+        }
     }
 `;
 
@@ -26,8 +50,10 @@ export const DateTag = styled.div<{ $today: boolean }>`
     gap: 16px;
     padding: 20px 24px;
     border-radius: ${({ theme }) => theme.radius.lg};
-    background: ${({ theme, $today }) => ($today ? theme.colors.primary : theme.colors.ink)};
-    color: ${({ theme }) => theme.colors.inverse};
+    background: ${({ theme }) => theme.colors.surface};
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    border-top: 3px solid ${({ theme, $today }) => ($today ? theme.colors.primary : theme.colors.border)};
+    color: ${({ theme }) => theme.colors.text};
     box-shadow: ${({ theme }) => theme.shadowHover};
 
     > div:first-child {
@@ -44,7 +70,7 @@ export const DateTag = styled.div<{ $today: boolean }>`
     }
 
     strong {
-        font-size: 3.5rem;
+        font-size: 2rem;
         line-height: 1;
     }
 
@@ -66,14 +92,16 @@ export const DateTag = styled.div<{ $today: boolean }>`
 
 export const Numbers = styled.dl`
     display: grid;
-    grid-template-columns: repeat(2, minmax(84px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     margin: 0;
 
     div {
         padding: 10px 12px;
         border-radius: ${({ theme }) => theme.radius.sm};
-        background: rgba(255, 255, 255, 0.12);
+        background: ${({ theme }) => theme.colors.surfaceMuted};
+        border: 1px solid ${({ theme }) => theme.colors.border};
+        padding: 8px;
     }
 
     dt {
@@ -89,7 +117,22 @@ export const Numbers = styled.dl`
 `;
 
 export const Main = styled.div`
-    display: grid;
-    gap: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+    > * {
+        flex-shrink: 0;
+    }
+    gap: 12px;
     min-width: 0;
+`;
+
+export const TimelineScroll = styled.div`
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
 `;

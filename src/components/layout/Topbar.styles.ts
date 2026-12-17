@@ -7,9 +7,9 @@ export const Bar = styled.header`
     display: flex;
     align-items: center;
     gap: 16px;
-    min-height: 76px;
-    padding: 14px 32px;
-    margin-bottom: 8px;
+    min-height: 56px;
+    padding: 8px 24px;
+    margin-bottom: 0;
     background: color-mix(in srgb, ${({ theme }) => theme.colors.surface} 88%, transparent);
     backdrop-filter: saturate(180%) blur(12px);
     border-bottom: 1px solid ${({ theme }) => theme.colors.border};
@@ -20,7 +20,7 @@ export const Bar = styled.header`
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         gap: 8px;
-        min-height: 64px;
+        min-height: 56px;
         padding: 10px 12px;
     }
 `;
@@ -31,7 +31,7 @@ export const SearchBox = styled.div`
     align-items: center;
     flex: 1;
     min-width: 0;
-    max-width: 440px;
+    max-width: 420px;
 
     > svg {
         position: absolute;
@@ -43,12 +43,12 @@ export const SearchBox = styled.div`
 
 export const SearchInput = styled.input`
     width: 100%;
-    min-height: 46px;
+    min-height: 40px;
     padding: 10px 92px 10px 46px;
     background: ${({ theme }) => theme.colors.background};
     box-shadow: 0 1px 2px rgba(16, 17, 20, 0.04);
     border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: ${({ theme }) => theme.radius.pill};
+    border-radius: ${({ theme }) => theme.radius.sm};
     color: ${({ theme }) => theme.colors.text};
 
     &::placeholder {
@@ -109,7 +109,7 @@ export const ClearButton = styled.button`
 export const Right = styled.div`
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     margin-left: auto;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
@@ -169,13 +169,11 @@ export const User = styled.button`
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
         border-radius: 50%;
         background: ${({ theme }) => theme.colors.primary};
-        box-shadow:
-            0 0 0 2px ${({ theme }) => theme.colors.surface},
-            0 0 0 4px ${({ theme }) => theme.colors.primarySoft};
+        box-shadow: none;
         color: #fff;
         font-size: ${({ theme }) => theme.fontSize.sm};
     }
@@ -208,8 +206,8 @@ export const MenuButton = styled.button`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme }) => theme.colors.surface};
@@ -226,8 +224,8 @@ export const BotaoTema = styled.button`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 46px;
-    height: 46px;
+    width: 36px;
+    height: 36px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: 50%;
     background: ${({ theme }) => theme.colors.surface};

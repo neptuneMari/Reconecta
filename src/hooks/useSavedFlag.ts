@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const useSavedFlag = (duration = 2500) => {
     const [isSaved, setIsSaved] = useState(false);
-
-    useEffect(() => {
-        if (!isSaved) return;
-        const timer = window.setTimeout(() => setIsSaved(false), duration);
-        return () => window.clearTimeout(timer);
-    }, [isSaved, duration]);
-
-    return { isSaved, markSaved: () => setIsSaved(true) };
+    const timer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+    const markSaved = useCallback(() => {
+        window.clearTimeout(timer.current);
+        setIsSaved(true);
+        timer.current = window.setTimeout(() => setIsSaved(false), duration);
+    }, [duration]);
+    return { isSaved, markSaved };
 };

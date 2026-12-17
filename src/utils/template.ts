@@ -63,6 +63,10 @@ export const buildTemplateVars = (
     date: Date = new Date(),
 ): TemplateVars => ({
     nome: firstName,
+    primeiro_nome: firstName.trim().split(/\s+/)[0] ?? '',
+    atendente: company.senderName.trim() || `Equipe ${company.name}`,
+    razao_social: company.legalName?.trim() || company.name,
+    telefone_empresa: getRotuloTelefone(company),
     empresa: company.name,
     razaoSocial: company.legalName?.trim() || company.name,
     remetente: company.senderName.trim() || `Equipe ${company.name}`,

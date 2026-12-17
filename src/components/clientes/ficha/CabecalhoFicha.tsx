@@ -15,6 +15,7 @@ interface CabecalhoFichaProps {
     cliente: Cliente;
     isOptedOut: boolean;
     onClose: () => void;
+    hideClose?: boolean;
     onToggleEdit: () => void;
 }
 
@@ -49,7 +50,13 @@ const CONFIRMACOES: Record<
     },
 };
 
-export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: CabecalhoFichaProps) => {
+export const CabecalhoFicha = ({
+    cliente,
+    isOptedOut,
+    onClose,
+    onToggleEdit,
+    hideClose = false,
+}: CabecalhoFichaProps) => {
     const { contact, optOut, optIn, remove, disqualify } = useAcoesClientes();
     const naoQualificado = cliente.status === 'Lead não qualificado';
     const [confirm, setConfirm] = useState<Confirmacao>(null);
@@ -67,9 +74,11 @@ export const CabecalhoFicha = ({ cliente, isOptedOut, onClose, onToggleEdit }: C
                         <StatusBadge $status={cliente.status}>{cliente.status}</StatusBadge>
                     </div>
                 </div>
-                <CloseButton $variant="ghost" onClick={onClose} aria-label="Fechar detalhes">
-                    <X size={20} aria-hidden="true" />
-                </CloseButton>
+                {!hideClose && (
+                    <CloseButton $variant="ghost" onClick={onClose} aria-label="Fechar detalhes">
+                        <X size={20} aria-hidden="true" />
+                    </CloseButton>
+                )}
             </Header>
 
             <Actions>

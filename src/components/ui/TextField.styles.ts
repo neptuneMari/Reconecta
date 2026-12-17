@@ -7,7 +7,7 @@ export const Field = styled.div`
 `;
 
 export const Label = styled.label`
-    font-weight: 700;
+    font-weight: 600;
     font-size: ${({ theme }) => theme.fontSize.md};
 `;
 
@@ -27,9 +27,9 @@ export const IconSlot = styled.span`
 
 export const Input = styled.input<{ $hasError: boolean; $hasIcon: boolean }>`
     width: 100%;
-    min-height: 50px;
+    min-height: ${({ theme }) => theme.layout.fieldHeight};
     padding: 12px 14px 12px ${({ $hasIcon }) => ($hasIcon ? '44px' : '14px')};
-    border: 1.5px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
+    border: 1px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
     border-radius: ${({ theme }) => theme.radius.sm};
     font-size: ${({ theme }) => theme.fontSize.md};
     color: ${({ theme }) => theme.colors.text};
@@ -39,7 +39,7 @@ export const Input = styled.input<{ $hasError: boolean; $hasIcon: boolean }>`
         box-shadow 0.15s ease;
 
     &::placeholder {
-        color: #9aa0ab;
+        color: ${({ theme }) => theme.colors.muted};
     }
 
     &:focus {

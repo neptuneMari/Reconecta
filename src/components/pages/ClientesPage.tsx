@@ -1,3 +1,6 @@
+import { PreferenciasClientes } from '../clientes/PreferenciasClientes';
+import { useFavoritosClientes } from '../../hooks/useFavoritosClientes';
+import { Modal } from '../ui/Modal';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Download, FilterX, Plus, UserPlus } from 'lucide-react';
 import { useAcoesClientes } from '../../context/useAcoesClientes';
@@ -24,7 +27,7 @@ import { PageHeader } from '../layout/PageHeader';
 import { PAGINAS } from '../layout/navegacao';
 import { Button } from '../ui/Button';
 import { EsqueletoLinhas } from '../ui/Esqueleto';
-import { BotaoTopo, Layout, Painel } from './ClientesPage.styles';
+import { BotaoTopo, Layout, Painel, ResumoLista } from './ClientesPage.styles';
 
 type Possui = 'whatsapp' | 'email';
 
@@ -63,6 +66,13 @@ export const ClientesPage = ({
     onExportSelected,
 }: ClientesPageProps) => {
     const acoes = useAcoesClientes();
+    const [favoritos, setFavoritos] = useFavoritosClientes();
+    const favoritosSet = useMemo(() => new Set(favoritos), [favoritos]);
+    const totalFavoritos = useMemo(
+        () => clientes.filter((c) => favoritosSet.has(c.id)).length,
+        [clientes, favoritosSet],
+    );
+    const [somenteFavoritos, setSomenteFavoritos] = useState(false);
     const deferredQuery = useDeferredValue(query);
     const [sort, setSort] = useState<SortOption>('recent');
     const [channel, setChannel] = useState<FiltroCanal>('Todos');
@@ -99,15 +109,30 @@ export const ClientesPage = ({
                 deferredQuery,
             ).filter(
                 (cliente) =>
+                    (!somenteFavoritos || favoritosSet.has(cliente.id)) &&
                     combinaRapido(cliente, rapido) &&
                     noPeriodo(cliente, periodo, now) &&
                     (!possui || POSSUI[possui](cliente)) &&
                     combinaAvancados(cliente, avancados, now),
             ),
-        [clientes, status, channel, sort, deferredQuery, rapido, periodo, possui, avancados, now],
+        [
+            clientes,
+            status,
+            channel,
+            sort,
+            deferredQuery,
+            rapido,
+            periodo,
+            possui,
+            avancados,
+            now,
+            somenteFavoritos,
+            favoritosSet,
+        ],
     );
 
     const hasFilters =
+        somenteFavoritos ||
         status !== 'Todos' ||
         channel !== 'Todos' ||
         rapido !== 'todos' ||
@@ -121,6 +146,7 @@ export const ClientesPage = ({
         onFilterChange(next);
     };
     const clearFilters = () => {
+        setSomenteFavoritos(false);
         changeStatus('Todos');
         setChannel('Todos');
         setRapido('todos');
@@ -151,25 +177,35 @@ export const ClientesPage = ({
     return (
         <>
             {selected && (
-                <FichaCompleta
-                    key={selected.id}
-                    cliente={selected}
-                    initialEditing={editarId === selected.id}
-                    onEditingStarted={limparEdicao}
-                    isPhoneTaken={(phone, exceptId) =>
-                        clientes.some((cliente) => cliente.phone === phone && cliente.id !== exceptId)
-                    }
-                    isEmailTaken={(email, exceptId) =>
-                        clientes.some((cliente) => hasEmail(cliente, email) && cliente.id !== exceptId)
-                    }
-                    onBack={() => {
+                <Modal
+                    drawer
+                    title="Perfil do cliente"
+                    onClose={() => {
                         setEditarId(undefined);
                         onSelect(undefined);
                     }}
-                />
+                >
+                    <FichaCompleta
+                        key={selected.id}
+                        inDrawer
+                        cliente={selected}
+                        initialEditing={editarId === selected.id}
+                        onEditingStarted={limparEdicao}
+                        isPhoneTaken={(phone, exceptId) =>
+                            clientes.some((cliente) => cliente.phone === phone && cliente.id !== exceptId)
+                        }
+                        isEmailTaken={(email, exceptId) =>
+                            clientes.some((cliente) => hasEmail(cliente, email) && cliente.id !== exceptId)
+                        }
+                        onBack={() => {
+                            setEditarId(undefined);
+                            onSelect(undefined);
+                        }}
+                    />
+                </Modal>
             )}
 
-            <div hidden={Boolean(selected)}>
+            <div>
                 <PageHeader
                     {...PAGINAS.clientes}
                     actions={
@@ -223,10 +259,44 @@ export const ClientesPage = ({
                     onClear={clearFilters}
                 />
 
+                <PreferenciasClientes
+                    atual={{
+                        status,
+                        channel,
+                        sort,
+                        rapido,
+                        periodo,
+                        possui,
+                        avancados,
+                        favoritos: somenteFavoritos,
+                    }}
+                    total={totalFavoritos}
+                    onFavoritos={() => setSomenteFavoritos((v) => !v)}
+                    onAplicar={(f) => {
+                        changeStatus(f.status);
+                        setChannel(f.channel);
+                        setSort(f.sort);
+                        setRapido(f.rapido);
+                        setPeriodo(f.periodo);
+                        setPossui(f.possui);
+                        setAvancados(f.avancados);
+                        setSomenteFavoritos(f.favoritos);
+                        onClearQuery();
+                    }}
+                />
                 {isLoaded && <Duplicados clientes={clientes} />}
 
                 <Layout $hasDetail={false}>
                     <Painel aria-label="Lista de clientes" $padded={view === 'quadro'}>
+                        <ResumoLista>
+                            <strong>{view === 'lista' ? 'Lista de clientes' : 'Quadro de clientes'}</strong>
+                            <small role="status">
+                                {visible.length} de {clientes.length} clientes
+                                {clientesSelecionados.length > 0
+                                    ? ` · ${clientesSelecionados.length} selecionados`
+                                    : ''}
+                            </small>
+                        </ResumoLista>
                         {view === 'lista' && clientesSelecionados.length > 0 && (
                             <div style={{ padding: '14px 16px 0' }}>
                                 <AcoesEmMassa
@@ -247,7 +317,7 @@ export const ClientesPage = ({
                             <QuadroClientes
                                 clientes={visible}
                                 onSelect={onSelect}
-                                onSetResponse={(id, response) => acoes.setResponse(id, response)}
+                                onSetResponse={acoes.setResponse}
                                 onSchedule={acoes.agendarRetorno}
                             />
                         ) : (
@@ -262,9 +332,16 @@ export const ClientesPage = ({
                                     JSON.stringify(avancados),
                                 ].join('|')}
                                 clientes={visible}
+                                favoritos={favoritos}
+                                onFavorito={(id) =>
+                                    setFavoritos((old) =>
+                                        old.includes(id) ? old.filter((x) => x !== id) : [...old, id],
+                                    )
+                                }
                                 selectedId={selectedId}
                                 selectedIds={selectedIds}
                                 onSelect={onSelect}
+                                onRename={(id, name) => acoes.edit(id, { name })}
                                 onEdit={(id) => {
                                     setEditarId(id);
                                     onSelect(id);

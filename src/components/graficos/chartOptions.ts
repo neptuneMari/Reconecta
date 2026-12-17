@@ -41,7 +41,7 @@ const formatTooltip = (items: TooltipItem | TooltipItem[]) => {
 
 export const buildLineOption = (labels: string[], series: LineSeries[]): ChartOption => ({
     textStyle: { fontFamily: FONT },
-    animationDuration: 600,
+    animationDuration: 180,
     tooltip: {
         trigger: 'axis',
         backgroundColor: surface,
@@ -83,7 +83,7 @@ export const buildLineOption = (labels: string[], series: LineSeries[]): ChartOp
         type: 'value',
         minInterval: 1,
         splitNumber: 4,
-        splitLine: { lineStyle: { color: theme.chart.grid } },
+        splitLine: { lineStyle: { color: theme.chart.grid, type: 'dashed' } },
         axisLabel: { color: muted, fontSize: 11 },
     },
     series: series.map(({ name, data, color }, index) => ({
@@ -93,6 +93,7 @@ export const buildLineOption = (labels: string[], series: LineSeries[]): ChartOp
         symbol: 'circle',
         symbolSize: 8,
         showSymbol: false,
+        cursor: 'pointer',
         lineStyle: { width: 2, color },
         itemStyle: { color, borderColor: surface, borderWidth: 2 },
         emphasis: { focus: 'series', lineStyle: { width: 3 } },
@@ -124,3 +125,26 @@ export const buildSparklineOption = (data: number[], color: string): ChartOption
         },
     ],
 });
+
+export interface LinhaEvolucao {
+    id: string;
+    periodo: string;
+    clientes: number;
+    propostas: number;
+    respostas: number;
+}
+
+export function linhasEvolucao(
+    labels: string[],
+    clientes: number[],
+    propostas: number[],
+    respostas: number[],
+): LinhaEvolucao[] {
+    return labels.map((periodo, index) => ({
+        id: String(index),
+        periodo,
+        clientes: clientes[index],
+        propostas: propostas[index],
+        respostas: respostas[index],
+    }));
+}

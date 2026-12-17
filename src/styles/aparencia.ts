@@ -18,8 +18,24 @@ const preferenciaDoSistema = (): Tema =>
 export const temaAtual = (): Tema =>
     document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro';
 
-export const aplicarTemaInicial = () => {
+let iniciado = false;
+const sincronizarTema = () => {
     document.documentElement.dataset.tema = lerSalvo() ?? preferenciaDoSistema();
+    ouvintes.forEach((ouvir) => ouvir());
+};
+
+export const aplicarTemaInicial = () => {
+    sincronizarTema();
+    if (iniciado) return;
+    iniciado = true;
+    if (typeof matchMedia === 'function') {
+        matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (!lerSalvo()) sincronizarTema();
+        });
+    }
+    window.addEventListener('storage', (event) => {
+        if (event.key === CHAVE || event.key === null) sincronizarTema();
+    });
 };
 
 export const definirTema = (tema: Tema) => {
@@ -43,6 +59,9 @@ const assinar = (ouvir: () => void) => {
     ouvintes.add(ouvir);
     return () => ouvintes.delete(ouvir);
 };
+
+export const usePreferenciaTema = () =>
+    useSyncExternalStore(assinar, preferenciaDeTema, () => 'sistema' as PreferenciaTema);
 
 export const useTema = (): [Tema, () => void] => {
     const tema = useSyncExternalStore(assinar, temaAtual, () => 'claro' as Tema);

@@ -4,8 +4,8 @@ import { FILES_DB_NAME, STORAGE_PREFIX, storageKey } from './storageNames';
 
 const CHAVE = storageKey('senha-acesso');
 const SESSAO = storageKey('desbloqueado');
-const ITERACOES = 210_000;
-export const TAMANHO_MINIMO_SENHA = 6;
+const ITERACOES = 600_000;
+export const TAMANHO_MINIMO_SENHA = 10;
 
 interface SenhaSalva {
     sal: string;
@@ -39,7 +39,12 @@ const lerSalva = (): SenhaSalva | undefined => {
         const valor: unknown = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
         if (!valor || typeof valor !== 'object') return undefined;
         const { sal, resumo, iteracoes } = valor as Partial<SenhaSalva>;
-        return typeof sal === 'string' && typeof resumo === 'string' && typeof iteracoes === 'number'
+        return typeof sal === 'string' &&
+            typeof resumo === 'string' &&
+            typeof iteracoes === 'number' &&
+            Number.isInteger(iteracoes) &&
+            iteracoes >= 1 &&
+            iteracoes <= 2_000_000
             ? { sal, resumo, iteracoes }
             : undefined;
     } catch {
@@ -47,7 +52,13 @@ const lerSalva = (): SenhaSalva | undefined => {
     }
 };
 
-export const temSenha = (): boolean => lerSalva() !== undefined;
+export const temSenha = (): boolean => {
+    try {
+        return localStorage.getItem(CHAVE) !== null;
+    } catch {
+        return true;
+    }
+};
 
 export const estaDesbloqueado = (): boolean => !temSenha() || lerItem(SESSAO, 'sessao') === '1';
 
@@ -55,7 +66,7 @@ const marcarDesbloqueado = (sim: boolean) => gravarItem(SESSAO, sim ? '1' : null
 
 export const conferirSenha = async (senha: string): Promise<boolean> => {
     const salva = lerSalva();
-    if (!salva) return true;
+    if (!salva) return !temSenha();
     const certo = (await resumirSenha(senha, deBase64(salva.sal), salva.iteracoes)) === salva.resumo;
     if (certo) marcarDesbloqueado(true);
     return certo;
@@ -83,14 +94,23 @@ export const bloquearAgora = (): void => {
 };
 
 const apagarBanco = (nome: string) =>
-    new Promise((resolve) => {
+    new Promise<void>((resolve, reject) => {
         const pedido = indexedDB.deleteDatabase(nome);
-        pedido.onsuccess = pedido.onerror = pedido.onblocked = resolve;
+        pedido.onsuccess = () => resolve();
+        pedido.onerror = () => reject(new Error('Não foi possível apagar o banco local.'));
+        pedido.onblocked = () =>
+            reject(
+                new Error(
+                    'Feche as outras abas do Reconecta. A exclusão pode continuar quando forem fechadas.',
+                ),
+            );
     });
 
 export const apagarTudoERecomecar = async (): Promise<void> => {
     database.close();
     await Promise.all([apagarBanco(database.name), apagarBanco(FILES_DB_NAME)]);
+    localStorage.removeItem(`reconecta-tarefas-v1${STORAGE_PREFIX === 'reconecta-demo' ? '-demo' : ''}`);
+    if (STORAGE_PREFIX === 'reconecta') localStorage.removeItem('reconecta-biblioteca-venngo-v1');
     Object.keys(localStorage)
         .filter((key) => key.startsWith(`${STORAGE_PREFIX}:`))
         .forEach((key) => localStorage.removeItem(key));

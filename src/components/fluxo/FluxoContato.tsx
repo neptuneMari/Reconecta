@@ -1,3 +1,6 @@
+import { lerBiblioteca } from '../configuracoes/bibliotecaStorage';
+import { buildTemplateVars, renderTemplate } from '../../utils/template';
+import { getFirstName } from '../../utils/mensagens';
 import { useRef, useState, type ReactNode } from 'react';
 import { UserPlus } from 'lucide-react';
 import { MOTIVOS_FALHA, OPT_OUT_REASON } from '../../config';
@@ -151,6 +154,20 @@ export const FluxoContato = ({
     const textInWhatsApp: TextInWhatsApp =
         openedMessage === '' ? 'none' : openedMessage === message ? 'current' : 'outdated';
 
+    const libraryOptions =
+        step === 'whatsapp'
+            ? lerBiblioteca()
+                  .filter((m) => m.channel === 'WhatsApp')
+                  .map((m) => ({
+                      id: m.id,
+                      name: m.name,
+                      text: renderTemplate(
+                          m.body,
+                          buildTemplateVars(configuracoes.company, getFirstName(name)),
+                      ),
+                  }))
+                  .filter((m) => m.text.trim() && !/\{\w+\}/.test(m.text))
+            : [];
     const screens: Record<FlowStep, () => ReactNode> = {
         name: () => (
             <EtapaNome initialName={name} onSubmit={(value) => dispatch({ type: 'SET_NAME', name: value })} />
@@ -172,6 +189,8 @@ export const FluxoContato = ({
                 name={name}
                 phone={phone}
                 message={message}
+                libraryOptions={libraryOptions}
+                onSelectModel={(text) => dispatch({ type: 'CHANGE_MESSAGE', message: text })}
                 isFollowUp={isFollowUpFor(phone) && configuracoes.followUpMessages.length > 0}
                 isVerified={temWhatsAppConfirmado(phone)}
                 textInWhatsApp={textInWhatsApp}

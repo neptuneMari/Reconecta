@@ -13,13 +13,37 @@ export const PortaoSenha = ({ children }: { children: ReactNode }) => {
     const [conferindo, setConferindo] = useState(false);
     const [esqueceu, setEsqueceu] = useState(false);
 
+    const [apagando, setApagando] = useState(false);
+    const apagar = async () => {
+        if (
+            !window.confirm(
+                'Excluir permanentemente os dados locais do Reconecta? Esta ação não pode ser desfeita.',
+            )
+        )
+            return;
+        setApagando(true);
+        try {
+            await apagarTudoERecomecar();
+        } catch (error) {
+            setErro(error instanceof Error ? error.message : 'Falha ao apagar os dados.');
+        } finally {
+            setApagando(false);
+        }
+    };
     if (liberado) return children;
 
     const entrar = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setConferindo(true);
-        const certo = await conferirSenha(senha);
-        setConferindo(false);
+        let certo = false;
+        try {
+            certo = await conferirSenha(senha);
+        } catch {
+            setErro('Não foi possível verificar a senha. Confira o armazenamento do navegador.');
+            return;
+        } finally {
+            setConferindo(false);
+        }
         if (certo) setLiberado(true);
         else {
             setErro('Senha incorreta. Tente de novo.');
@@ -60,7 +84,7 @@ export const PortaoSenha = ({ children }: { children: ReactNode }) => {
                             as configurações deste navegador e começar de novo. A planilha do Excel, se você
                             conectou uma, continua intacta e pode ser importada depois.
                         </p>
-                        <Button $variant="secondary" onClick={() => void apagarTudoERecomecar()}>
+                        <Button $variant="secondary" disabled={apagando} onClick={() => void apagar()}>
                             <Trash2 size={16} aria-hidden="true" />
                             Apagar tudo e recomeçar
                         </Button>

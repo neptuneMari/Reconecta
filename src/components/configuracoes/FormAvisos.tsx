@@ -89,6 +89,18 @@ export const FormAvisos = () => {
 
     return (
         <List>
+            <Toggle
+                title="Retornos agendados e atrasados"
+                description="Exibir compromissos vencidos ou previstos para hoje no sino."
+                checked={notifications.scheduledEnabled !== false}
+                onChange={(scheduledEnabled) => change({ scheduledEnabled })}
+            />
+            <Toggle
+                title="Acompanhamento de especialistas"
+                description="Sinalizar clientes encaminhados que ainda não possuem retorno agendado."
+                checked={notifications.specialistReviewEnabled === true}
+                onChange={(specialistReviewEnabled) => change({ specialistReviewEnabled })}
+            />
             <LembreteRetorno
                 value={notifications.reminderMinutes}
                 onChange={(reminderMinutes) => change({ reminderMinutes })}

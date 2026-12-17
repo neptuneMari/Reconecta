@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useAcoesClientes } from '../../context/useAcoesClientes';
 import type { Cliente } from '../../types/cliente';
@@ -53,8 +54,12 @@ export const DetalheCliente = ({
                     cliente={cliente}
                     isPhoneTaken={isPhoneTaken}
                     isEmailTaken={isEmailTaken}
-                    onSave={(changes) => {
-                        edit(cliente.id, changes);
+                    onSave={async (changes) => {
+                        if (!(await edit(cliente.id, changes))) {
+                            toast.error('Não foi possível salvar os dados.');
+                            return;
+                        }
+                        toast.success('Dados do cliente atualizados.');
                         setIsEditing(false);
                     }}
                     onCancel={() => setIsEditing(false)}

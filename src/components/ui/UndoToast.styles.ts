@@ -1,4 +1,6 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
+
+const entrar = keyframes`from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; }`;
 
 export const Toast = styled.div`
     position: fixed;
@@ -11,9 +13,11 @@ export const Toast = styled.div`
     max-width: calc(100vw - 32px);
     padding: 10px 10px 10px 18px;
     border-radius: ${({ theme }) => theme.radius.md};
-    background: ${({ theme }) => theme.colors.ink};
-    color: ${({ theme }) => theme.colors.inverse};
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    animation: ${entrar} 200ms ease-out;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
     transform: translateX(-50%);
 
     p {
@@ -29,10 +33,10 @@ export const Close = styled.button`
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: rgba(255, 255, 255, 0.8);
+    color: ${({ theme }) => theme.colors.muted};
     cursor: pointer;
 
     &:hover {
-        background: rgba(255, 255, 255, 0.12);
+        background: ${({ theme }) => theme.colors.surfaceMuted};
     }
 `;

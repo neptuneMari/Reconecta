@@ -73,13 +73,14 @@ export const DayNumber = styled.span`
 export const Cell = styled.div<CellProps>`
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
-    min-height: 92px;
+    min-height: 108px;
     padding: 8px 10px;
     border-top: 1px solid ${({ theme }) => theme.colors.border};
     border-left: 1px solid ${({ theme }) => theme.colors.border};
     background: ${({ theme, $selected }) => ($selected ? 'light-dark(#FEF1F1, #2A1517)' : theme.colors.surface)};
+    box-shadow: ${({ theme, $selected }) => ($selected ? `inset 0 0 0 2px ${theme.colors.primary}` : 'none')};
     cursor: pointer;
     transition: background 0.12s ease;
 
@@ -110,8 +111,8 @@ export const Cell = styled.div<CellProps>`
         $today &&
         css`
             ${DayNumber} {
-                background: light-dark(#fad4d6, #5a2026);
-                color: ${theme.colors.primaryHover};
+                background: ${theme.colors.primary};
+                color: ${theme.colors.inverse};
                 font-weight: 700;
             }
         `}

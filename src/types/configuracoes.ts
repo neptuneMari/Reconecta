@@ -35,6 +35,8 @@ export interface ModeloProposta {
 
 export interface ConfiguracoesAvisos {
     followUpEnabled: boolean;
+    scheduledEnabled?: boolean;
+    specialistReviewEnabled?: boolean;
     followUpDays: number;
     maxFollowUps: number;
     pendingEnabled: boolean;

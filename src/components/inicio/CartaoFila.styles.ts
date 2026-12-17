@@ -6,12 +6,12 @@ export const Box = styled.section`
     display: flex;
     flex-direction: column;
     gap: 16px;
-    height: 100%;
+    height: auto;
     padding: 26px;
     border-radius: ${({ theme }) => theme.radius.md};
-    background: light-dark(#15161a, #1e2128);
-    border: 1px solid light-dark(transparent, #2b2e36);
-    color: ${({ theme }) => theme.colors.inverse};
+    background: ${({ theme }) => theme.colors.surface};
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    color: ${({ theme }) => theme.colors.text};
 
     h2 {
         margin: 0;
@@ -38,15 +38,15 @@ export const Numbers = styled.div`
         padding: 12px;
         border: 1px solid transparent;
         border-radius: ${({ theme }) => theme.radius.sm};
-        background: rgba(255, 255, 255, 0.07);
+        background: ${({ theme }) => theme.colors.surfaceMuted};
         color: inherit;
         text-align: left;
         cursor: pointer;
         transition: background 0.15s ease;
 
         &:hover:not(:disabled) {
-            background: rgba(255, 255, 255, 0.13);
-            border-color: rgba(255, 255, 255, 0.2);
+            background: ${({ theme }) => theme.colors.surfaceMuted};
+            border-color: ${({ theme }) => theme.colors.border};
         }
 
         &:disabled {
@@ -54,13 +54,13 @@ export const Numbers = styled.div`
         }
 
         &:focus-visible {
-            outline-color: ${({ theme }) => theme.colors.inverse};
+            outline-color: ${({ theme }) => theme.colors.primary};
         }
     }
 
     span {
         font-size: ${({ theme }) => theme.fontSize.sm};
-        color: rgba(255, 255, 255, 0.7);
+        color: ${({ theme }) => theme.colors.muted};
     }
 
     strong {
@@ -84,10 +84,10 @@ export const Cta = styled.button<{ $outline?: boolean }>`
     gap: 8px;
     min-height: 46px;
     padding: 10px 20px;
-    border: ${({ $outline }) => ($outline ? '1.5px solid rgba(255, 255, 255, 0.6)' : '0')};
+    border: ${({ $outline }) => ($outline ? '1.5px solid currentColor' : '0')};
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $outline }) => ($outline ? 'transparent' : theme.colors.primary)};
-    color: ${({ theme }) => theme.colors.inverse};
+    color: ${({ theme, $outline }) => ($outline ? theme.colors.text : theme.colors.inverse)};
     font-weight: 700;
     cursor: pointer;
 
@@ -97,6 +97,6 @@ export const Cta = styled.button<{ $outline?: boolean }>`
     }
 
     &:focus-visible {
-        outline-color: ${({ theme }) => theme.colors.inverse};
+        outline-color: ${({ theme, $outline }) => ($outline ? theme.colors.text : theme.colors.inverse)};
     }
 `;

@@ -37,19 +37,24 @@ const fadeIn = keyframes`
 
 export const Aside = styled.aside<{ $iconOnly: boolean; $drawer: boolean }>`
     position: sticky;
-    top: 0;
+    z-index: 25;
+    top: 8px;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
-    background: ${({ theme }) => theme.colors.surface};
-    border-right: 1px solid ${({ theme }) => theme.colors.border};
-    color: ${({ theme }) => theme.colors.text};
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+    overflow: visible;
+    background: ${({ theme }) => theme.colors.sidebar};
+    border-radius: 12px;
+    border: 1px solid ${({ theme }) => theme.sidebarColors.border};
+    color: ${({ theme }) => theme.sidebarColors.text};
 
     ${({ $drawer, theme }) =>
         $drawer &&
         css`
             position: fixed;
+            height: 100dvh;
+            border-radius: 0;
             inset: 0 auto 0 0;
             z-index: 60;
             width: min(${theme.sidebarWidth}, 86vw);
@@ -70,7 +75,7 @@ export const Head = styled.div<{ $iconOnly: boolean; $drawer?: boolean }>`
     position: relative;
     display: grid;
     gap: 10px;
-    padding: ${({ $iconOnly }) => ($iconOnly ? '22px 0 18px' : '22px 18px 18px')};
+    padding: ${({ $iconOnly }) => ($iconOnly ? '16px 0 12px' : '16px 14px 12px')};
     padding-right: ${({ $drawer }) => ($drawer ? '52px' : undefined)};
     justify-items: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'stretch')};
 `;
@@ -92,14 +97,14 @@ export const BrandText = styled.div`
         font-size: 1.3rem;
         font-weight: 800;
         letter-spacing: -0.03em;
-        color: ${({ theme }) => theme.colors.text};
+        color: ${({ theme }) => theme.sidebarColors.text};
     }
 
     small {
         margin-top: 3px;
         font-size: ${({ theme }) => theme.fontSize.xs};
         font-weight: 500;
-        color: ${({ theme }) => theme.colors.muted};
+        color: ${({ theme }) => theme.sidebarColors.muted};
         white-space: nowrap;
     }
 `;
@@ -111,9 +116,9 @@ export const Mark = styled.span`
     flex-shrink: 0;
     width: 40px;
     height: 40px;
-    border-radius: 12px;
+    border-radius: 8px;
     background: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 6px 14px rgba(215, 20, 26, 0.28);
+    box-shadow: none;
     color: #fff;
 `;
 
@@ -126,12 +131,12 @@ export const CloseButton = styled.button`
     border: 0;
     border-radius: ${({ theme }) => theme.radius.sm};
     background: transparent;
-    color: ${({ theme }) => theme.colors.muted};
+    color: ${({ theme }) => theme.sidebarColors.muted};
     cursor: pointer;
 
     &:hover {
-        background: ${({ theme }) => theme.colors.surfaceMuted};
-        color: ${({ theme }) => theme.colors.text};
+        background: ${({ theme }) => theme.sidebarColors.hover};
+        color: ${({ theme }) => theme.sidebarColors.text};
     }
 `;
 
@@ -143,8 +148,8 @@ export const Tagline = styled.button`
     padding: 6px 10px;
     border: 1px dashed transparent;
     border-radius: ${({ theme }) => theme.radius.sm};
-    background: ${({ theme }) => theme.colors.surfaceMuted};
-    color: ${({ theme }) => theme.colors.muted};
+    background: ${({ theme }) => theme.sidebarColors.hover};
+    color: ${({ theme }) => theme.sidebarColors.muted};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 500;
@@ -166,8 +171,8 @@ export const Tagline = styled.button`
     &:hover,
     &:focus-visible,
     &[data-padrao='true'] {
-        border-color: ${({ theme }) => theme.colors.borderStrong};
-        color: ${({ theme }) => theme.colors.text};
+        border-color: ${({ theme }) => theme.sidebarColors.border};
+        color: ${({ theme }) => theme.sidebarColors.text};
     }
 `;
 
@@ -179,16 +184,17 @@ export const Content = styled.div<{ $iconOnly: boolean }>`
     overflow-y: ${({ $iconOnly }) => ($iconOnly ? 'visible' : 'auto')};
     padding: 6px 14px 16px;
     scrollbar-width: thin;
+    scrollbar-color: #555 transparent;
 `;
 
 export const Group = styled.div<{ $iconOnly: boolean }>`
     & + & {
-        margin-top: 18px;
+        margin-top: 14px;
         ${({ $iconOnly, theme }) =>
             $iconOnly &&
             css`
                 padding-top: 14px;
-                border-top: 1px solid ${theme.colors.border};
+                border-top: 1px solid ${theme.sidebarColors.border};
             `}
     }
 
@@ -199,7 +205,7 @@ export const Group = styled.div<{ $iconOnly: boolean }>`
         font-weight: 700;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: ${({ theme }) => theme.colors.muted};
+        color: ${({ theme }) => theme.sidebarColors.muted};
 
         ${({ $iconOnly }) =>
             $iconOnly &&
@@ -228,14 +234,14 @@ export const NavButton = styled.button<{ $active: boolean; $iconOnly: boolean }>
     justify-content: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'flex-start')};
     gap: 12px;
     width: 100%;
-    min-height: 46px;
-    padding: ${({ $iconOnly }) => ($iconOnly ? '11px' : '11px 14px')};
+    min-height: 38px;
+    padding: ${({ $iconOnly }) => ($iconOnly ? '9px' : '8px 10px')};
     border: 0;
-    border-radius: 12px;
-    background: ${({ theme, $active }) => ($active ? theme.colors.primary : 'transparent')};
-    box-shadow: ${({ $active }) => ($active ? '0 6px 14px rgba(215, 20, 26, 0.25)' : 'none')};
-    color: ${({ theme, $active }) => ($active ? '#fff' : theme.colors.muted)};
-    font-weight: ${({ $active }) => ($active ? 700 : 600)};
+    border-radius: 8px;
+    background: ${({ $active }) => ($active ? 'rgba(204,0,27,.22)' : 'transparent')};
+    box-shadow: none;
+    color: ${({ theme, $active }) => ($active ? '#fff' : theme.sidebarColors.muted)};
+    font-weight: ${({ $active }) => ($active ? 600 : 500)};
     text-align: left;
     cursor: pointer;
     transition:
@@ -247,8 +253,8 @@ export const NavButton = styled.button<{ $active: boolean; $iconOnly: boolean }>
     }
 
     &:hover {
-        color: ${({ theme, $active }) => ($active ? '#fff' : theme.colors.text)};
-        background: ${({ theme, $active }) => ($active ? theme.colors.primaryHover : theme.colors.surfaceMuted)};
+        color: ${({ theme, $active }) => ($active ? '#fff' : theme.sidebarColors.text)};
+        background: ${({ theme, $active }) => ($active ? 'rgba(204,0,27,.32)' : theme.sidebarColors.hover)};
     }
 
     ${tooltip}
@@ -291,9 +297,9 @@ export const Footer = styled.div<{ $iconOnly: boolean }>`
 
 export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
     padding: ${({ $iconOnly }) => ($iconOnly ? '8px 6px' : '14px')};
-    border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: 14px;
-    background: ${({ theme }) => theme.colors.primarySoft};
+    border: 1px solid ${({ theme }) => theme.sidebarColors.border};
+    border-radius: 8px;
+    background: ${({ theme }) => theme.sidebarColors.hover};
     text-align: ${({ $iconOnly }) => ($iconOnly ? 'center' : 'left')};
 
     div {
@@ -303,12 +309,12 @@ export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
         margin-bottom: 10px;
         font-size: ${({ theme }) => theme.fontSize.sm};
         font-weight: 600;
-        color: ${({ theme }) => theme.colors.text};
+        color: ${({ theme }) => theme.sidebarColors.text};
     }
 
     strong {
         display: block;
-        color: ${({ theme }) => theme.colors.text};
+        color: ${({ theme }) => theme.sidebarColors.text};
         font-size: ${({ theme }) => theme.fontSize.sm};
         font-variant-numeric: tabular-nums;
     }
@@ -322,11 +328,11 @@ export const Meter = styled.div<{ $warning: boolean; $iconOnly?: boolean }>`
         border-radius: ${({ theme }) => theme.radius.pill};
         overflow: hidden;
         appearance: none;
-        background: ${({ theme }) => theme.colors.surface};
+        background: ${({ theme }) => theme.sidebarColors.hover};
     }
 
     progress::-webkit-progress-bar {
-        background: ${({ theme }) => theme.colors.surface};
+        background: ${({ theme }) => theme.sidebarColors.hover};
     }
 
     progress::-webkit-progress-value {
@@ -350,16 +356,16 @@ export const Collapse = styled.button<{ $iconOnly: boolean }>`
     min-height: 40px;
     padding: 8px 14px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 8px;
     background: transparent;
-    color: ${({ theme }) => theme.colors.muted};
+    color: ${({ theme }) => theme.sidebarColors.muted};
     font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-        background: ${({ theme }) => theme.colors.surfaceMuted};
-        color: ${({ theme }) => theme.colors.text};
+        background: ${({ theme }) => theme.sidebarColors.hover};
+        color: ${({ theme }) => theme.sidebarColors.text};
     }
 
     ${tooltip}

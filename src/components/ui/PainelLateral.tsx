@@ -11,19 +11,24 @@ interface PainelLateralProps {
 export const PainelLateral = ({ label, onClose, children }: PainelLateralProps) => {
     const painelRef = useRef<HTMLDivElement>(null);
 
+    const closeRef = useRef(onClose);
+    useEffect(() => {
+        closeRef.current = onClose;
+    }, [onClose]);
+
     useEffect(() => {
         const anterior = document.activeElement as HTMLElement | null;
         painelRef.current?.focus();
         const handleKey = (event: KeyboardEvent) => {
             const janelas = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
-            if (event.key === 'Escape' && janelas.length <= 1) onClose();
+            if (event.key === 'Escape' && janelas.length <= 1) closeRef.current();
         };
         window.addEventListener('keydown', handleKey);
         return () => {
             window.removeEventListener('keydown', handleKey);
             anterior?.focus?.();
         };
-    }, [onClose]);
+    }, []);
 
     return createPortal(
         <>

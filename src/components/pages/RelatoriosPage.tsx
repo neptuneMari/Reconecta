@@ -3,6 +3,7 @@ import {
     ArrowLeftRight,
     Clock3,
     Flame,
+    Filter,
     MessageSquareReply,
     PieChart,
     Send,
@@ -19,7 +20,7 @@ import {
     toInputDate,
     type PeriodoRelatorio,
 } from '../../utils/relatorios';
-import { Chart } from '../graficos/Chart';
+import { VisaoEvolucao } from '../graficos/VisaoEvolucao';
 import { ModeToggle, type SeriesMode } from '../graficos/ModeToggle';
 import { BarraSegmentada } from '../graficos/BarraSegmentada';
 import { BarrasHorizontais } from '../graficos/BarrasHorizontais';
@@ -38,6 +39,7 @@ import { Ranking } from '../graficos/Ranking';
 import { TabelaRelatorio } from '../relatorios/TabelaRelatorio';
 import { useRelatorio } from '../../hooks/useRelatorio';
 import { Grid, PeriodoImpresso, Stack, Toolbar, Wide } from './RelatoriosPage.styles';
+import { FunilRelatorio } from '../relatorios/FunilRelatorio';
 import { capitalize } from '../../utils/format';
 
 interface RelatoriosPageProps {
@@ -56,12 +58,17 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
         return { start: toInputDate(start), end: toInputDate(end) };
     });
 
-    const { range, summary, previousSummary, insights, notResponded, line, canais, respostas } = useRelatorio(
-        clientes,
-        period,
-        custom,
-        mode,
-    );
+    const {
+        range,
+        summary,
+        previousSummary,
+        insights,
+        notResponded,
+        line,
+        evolutionRows,
+        canais,
+        respostas,
+    } = useRelatorio(clientes, period, custom, mode);
     const label = describePeriod(period, range);
     const comparacao = useMemo(
         () => (previousSummary ? compararResumos(summary, previousSummary) : undefined),
@@ -98,7 +105,15 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
             <IndicadoresRelatorio summary={summary} previousSummary={previousSummary} periodLabel={label} />
 
             <Grid>
-                <Wide>
+                <CartaoRelatorio
+                    id="report-funnel"
+                    title="Funil de relacionamento"
+                    subtitle="Clientes únicos com proposta no período"
+                    icon={Filter}
+                >
+                    <FunilRelatorio summary={summary} />
+                </CartaoRelatorio>
+                <div style={{ minWidth: 0 }}>
                     <CartaoRelatorio
                         id="report-evolution"
                         title={mode === 'acumulado' ? 'Evolução acumulada' : 'Evolução por dia'}
@@ -106,13 +121,15 @@ export const RelatoriosPage = ({ clientes, onOpenCliente }: RelatoriosPageProps)
                         icon={TrendingUp}
                         action={<ModeToggle value={mode} onChange={setMode} />}
                     >
-                        <Chart
+                        <VisaoEvolucao
+                            key={`${period}-${custom.start}-${custom.end}-${mode}`}
+                            rows={evolutionRows}
                             option={line}
                             height={300}
                             ariaLabel={`Evolução por dia, ${label}: ${summary.novosClientes} clientes, ${summary.proposalsSent} propostas.`}
                         />
                     </CartaoRelatorio>
-                </Wide>
+                </div>
 
                 {comparacao && (
                     <Wide>

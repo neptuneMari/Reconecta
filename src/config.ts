@@ -83,6 +83,8 @@ Atendimento e Relacionamento | {razaoSocial}
     activeProposalId: 'retomar-contato',
     notifications: {
         followUpEnabled: true,
+        scheduledEnabled: true,
+        specialistReviewEnabled: false,
         followUpDays: 3,
         maxFollowUps: 2,
         pendingEnabled: true,

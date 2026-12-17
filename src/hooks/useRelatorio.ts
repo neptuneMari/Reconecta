@@ -24,6 +24,7 @@ import {
     type DateRange,
     type PeriodoRelatorio,
 } from '../utils/relatorios';
+import { linhasEvolucao } from '../components/graficos/chartOptions';
 import { buildLineOption } from '../components/graficos/chartOptions';
 import type { SeriesMode } from '../components/graficos/ModeToggle';
 import type { Barra } from '../components/graficos/BarrasHorizontais';
@@ -77,6 +78,12 @@ export const useRelatorio = (
             previousSummary,
             insights: buildIndicadoresOperacionais(clientes, range),
             notResponded: getSemResposta(clientes, range),
+            evolutionRows: linhasEvolucao(
+                series.labels,
+                shape(series.clientes),
+                shape(series.proposals),
+                shape(series.responses),
+            ),
             line: buildLineOption(series.labels, [
                 { name: 'Clientes', data: shape(series.clientes), color: theme.chart.clientes },
                 { name: 'Propostas', data: shape(series.proposals), color: theme.chart.propostas },

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
-import { definirPreferenciaTema, preferenciaDeTema, type PreferenciaTema } from '../../styles/aparencia';
-import { Opcao, Opcoes } from './FormAparencia.styles';
+import { definirPreferenciaTema, usePreferenciaTema, type PreferenciaTema } from '../../styles/aparencia';
+import { definirPreferenciasVisuais, usePreferenciasVisuais } from '../../styles/preferenciasVisuais';
+import { Switch } from '../ui/Switch';
+import { Opcao, Opcoes, Preferencia, SecaoVisual } from './FormAparencia.styles';
 import { Text } from './PainelDados.styles';
 
 const OPCOES: { id: PreferenciaTema; label: string; descricao: string; icon: LucideIcon }[] = [
@@ -11,7 +13,10 @@ const OPCOES: { id: PreferenciaTema; label: string; descricao: string; icon: Luc
 ];
 
 export const FormAparencia = () => {
-    const [escolha, setEscolha] = useState(preferenciaDeTema);
+    const escolha = usePreferenciaTema();
+
+    const preferencias = usePreferenciasVisuais();
+    const [salvo, setSalvo] = useState<boolean | null>(null);
 
     return (
         <>
@@ -28,7 +33,6 @@ export const FormAparencia = () => {
                         $active={escolha === id}
                         onClick={() => {
                             definirPreferenciaTema(id);
-                            setEscolha(id);
                         }}
                     >
                         <Icon size={22} aria-hidden="true" />
@@ -37,6 +41,49 @@ export const FormAparencia = () => {
                     </Opcao>
                 ))}
             </Opcoes>
+            <SecaoVisual>
+                <h3>Conforto e desempenho</h3>
+                <Preferencia>
+                    <span>
+                        <strong>Tabelas compactas</strong>
+                        <small>Reduz o espaçamento das tabelas compartilhadas.</small>
+                    </span>
+                    <Switch
+                        aria-label="Tabelas compactas"
+                        checked={preferencias.compacta}
+                        onChange={(e) =>
+                            setSalvo(
+                                definirPreferenciasVisuais({ ...preferencias, compacta: e.target.checked }),
+                            )
+                        }
+                    />
+                </Preferencia>
+                <Preferencia>
+                    <span>
+                        <strong>Reduzir animações</strong>
+                        <small>Reduz efeitos CSS não essenciais e desativa animações dos gráficos.</small>
+                    </span>
+                    <Switch
+                        aria-label="Reduzir animações"
+                        checked={preferencias.reduzirMovimento}
+                        onChange={(e) =>
+                            setSalvo(
+                                definirPreferenciasVisuais({
+                                    ...preferencias,
+                                    reduzirMovimento: e.target.checked,
+                                }),
+                            )
+                        }
+                    />
+                </Preferencia>
+                <small role="status">
+                    {salvo === null
+                        ? 'Preferências deste navegador.'
+                        : salvo
+                          ? 'Preferências salvas.'
+                          : 'Aplicadas nesta sessão; não foi possível salvar.'}
+                </small>
+            </SecaoVisual>
         </>
     );
 };

@@ -23,6 +23,7 @@ declare module '@tanstack/table-core' {
     > {
         align?: 'left' | 'right';
         width?: string;
+        truncate?: boolean;
     }
 }
 

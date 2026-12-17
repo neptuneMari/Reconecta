@@ -1,23 +1,27 @@
+import type { Task } from '../services/tasks';
 import { CONTATO_DEPOIS, type Cliente } from '../types/cliente';
 import type { ConfiguracoesAvisos } from '../types/configuracoes';
 import { pluralize } from './format';
 import { precisaLigar } from './ligacoes';
 import { getRetornos } from './retornos';
-import { getAgendadosVencidos, isAtrasado } from './agenda';
+import { getAgendadosVencidos, isAtrasado, toChaveDia } from './agenda';
 import { descreverLembrete, getLembretes } from './lembretes';
 
 export type DestinoAviso =
+    | 'tarefas'
     | 'agenda'
     | 'clientes-aguardando'
     | 'clientes-pendentes'
     | 'clientes-interessados'
     | 'clientes-ligar'
     | 'clientes-depois'
-    | 'planilhas';
+    | 'planilhas'
+    | 'especialistas';
 
-export type CategoriaAviso = 'agenda' | 'respostas' | 'contatos' | 'pendencias';
+export type CategoriaAviso = 'agenda' | 'respostas' | 'contatos' | 'pendencias' | 'tarefas';
 
 export const CATEGORIAS_AVISO: { id: CategoriaAviso; label: string }[] = [
+    { id: 'tarefas', label: 'Tarefas' },
     { id: 'agenda', label: 'Agenda' },
     { id: 'respostas', label: 'Respostas' },
     { id: 'contatos', label: 'Novos contatos' },
@@ -40,7 +44,15 @@ export interface Aviso {
 
 const ORDEM_URGENCIA: Record<UrgenciaAviso, number> = { atrasado: 0, hoje: 1, info: 2 };
 
-export const assinaturaDoAviso = ({ title, description }: Aviso): string => `${title} · ${description}`;
+export const assinaturaDoAviso = ({ title, description, clientes }: Aviso): string =>
+    `${title} · ${description}${
+        clientes?.length
+            ? ` · ${clientes
+                  .map((c) => c.id)
+                  .sort()
+                  .join(',')}`
+            : ''
+    }`;
 
 export type AvisosLidos = Record<string, string>;
 
@@ -75,8 +87,25 @@ export const buildAvisos = (
     configuracoes: ConfiguracoesAvisos,
     isPlanilhaConectada: boolean,
     now: Date = new Date(),
+    tasks: Task[] = [],
 ): Aviso[] => {
     const notifications: Aviso[] = [];
+    const today = toChaveDia(now);
+    if (configuracoes.pendingEnabled) {
+        for (const task of tasks) {
+            if (task.done || task.archived || !/^\d{4}-\d{2}-\d{2}$/.test(task.date) || task.date > today)
+                continue;
+            const late = task.date < today;
+            notifications.push({
+                id: `task:${task.id}`,
+                title: task.title,
+                description: `${late ? 'Tarefa atrasada' : 'Tarefa para hoje'} · ${task.date.split('-').reverse().join('/')}`,
+                target: 'tarefas',
+                urgencia: late ? 'atrasado' : 'hoje',
+                categoria: 'tarefas',
+            });
+        }
+    }
 
     const lembretes = getLembretes(clientes, configuracoes.reminderMinutes, now);
     if (lembretes.length) {
@@ -95,7 +124,7 @@ export const buildAvisos = (
     }
 
     const agendados = getAgendadosVencidos(clientes, now);
-    if (agendados.length) {
+    if (configuracoes.scheduledEnabled !== false && agendados.length) {
         const late = agendados.filter((cliente) => isAtrasado(cliente, now)).length;
         const names = agendados.slice(0, 3).map(({ name }) => name);
         const others = agendados.length - names.length;
@@ -202,17 +231,42 @@ export const buildAvisos = (
     }
 
     if (configuracoes.interestedEnabled) {
-        const interested = clientes.filter(({ response }) => response === 'Interessado').length;
+        const interessados = clientes.filter(
+            (c) =>
+                c.response === 'Interessado' &&
+                !['Não deseja contato', 'Sem contato', 'Lead não qualificado'].includes(c.status),
+        );
+        const interested = interessados.length;
         if (interested) {
             notifications.push({
                 id: 'interested',
                 title: `${pluralize(interested, 'cliente interessado', 'clientes interessados')} sem encaminhamento`,
                 description: 'Passe para o especialista e marque “Encaminhado ao especialista”.',
                 target: 'clientes-interessados',
+                clientes: interessados,
                 urgencia: 'hoje',
                 categoria: 'respostas',
             });
         }
+    }
+
+    if (configuracoes.specialistReviewEnabled) {
+        const revisar = clientes.filter(
+            (c) =>
+                c.response === 'Encaminhado ao especialista' &&
+                !['Não deseja contato', 'Sem contato', 'Lead não qualificado'].includes(c.status) &&
+                !c.nextFollowUpAt,
+        );
+        if (revisar.length)
+            notifications.push({
+                id: 'specialist-review',
+                title: `${pluralize(revisar.length, 'cliente')} sem retorno agendado`,
+                description: 'Revise o acompanhamento com o especialista e agende um retorno, se necessário.',
+                target: 'especialistas',
+                urgencia: 'info',
+                categoria: 'pendencias',
+                clientes: revisar,
+            });
     }
 
     if (configuracoes.spreadsheetEnabled && !isPlanilhaConectada && clientes.length) {

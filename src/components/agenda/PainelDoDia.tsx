@@ -84,7 +84,9 @@ export const MenuTarefa = ({ tarefa, acoes }: { tarefa: Tarefa; acoes: AcoesTare
         }
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
         event.preventDefault();
-        const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+        const items = Array.from(
+            menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [],
+        );
         const index = items.indexOf(document.activeElement as HTMLButtonElement);
         items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
     };

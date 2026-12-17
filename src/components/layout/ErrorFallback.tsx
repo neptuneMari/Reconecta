@@ -9,8 +9,8 @@ export const ErrorFallback = ({ resetErrorBoundary }: FallbackProps) => (
             <OctagonAlert size={40} aria-hidden="true" />
             <h1>Algo deu errado nesta tela</h1>
             <p>
-                Seus clientes continuam salvos no navegador. Tente de novo; se o problema continuar,
-                recarregue a página.
+                Os dados já gravados não são apagados por esta tela de erro. Tente de novo; se o problema
+                continuar, recarregue a página.
             </p>
             <Actions>
                 <Button onClick={resetErrorBoundary}>Tentar de novo</Button>

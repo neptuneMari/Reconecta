@@ -53,6 +53,8 @@ export const FormSeguranca = () => {
             setMensagem(ativa ? 'Senha trocada.' : 'Senha criada. Ela será pedida ao abrir o Reconecta.');
             setAtiva(true);
             limpar();
+        } catch {
+            setErros({ nova: 'Não foi possível salvar a senha. Confira o armazenamento do navegador.' });
         } finally {
             setSalvando(false);
         }
@@ -60,8 +62,13 @@ export const FormSeguranca = () => {
 
     const tirar = async () => {
         setMensagem('');
-        if (!(await conferirAtual())) return;
-        removerSenha();
+        try {
+            if (!(await conferirAtual())) return;
+            removerSenha();
+        } catch {
+            setErros({ atual: 'Não foi possível remover a senha.' });
+            return;
+        }
         setAtiva(false);
         limpar();
         setMensagem('Senha removida. O Reconecta abre sem pedir senha.');

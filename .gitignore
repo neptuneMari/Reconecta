@@ -23,3 +23,35 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Artefatos locais, cópias e credenciais (não publicar)
+/reconecta/
+*.zip
+*.xlsx
+*.xls
+*.csv
+*.sqlite
+*.sqlite3
+*.db
+reconecta-copia-completa-*.json
+/backups/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Anotações de assistência local (fora do repositório)
+/CLAUDE.md
+
+# Relatorios antigos e capturas obsoletas
+/REVISAO-*.md
+/ETAPA-*.md
+/ALTERACOES-2.0.md
+/CORRECAO-WINDOWS.txt
+/docs/REVISAO-*.md
+/docs/historico/
+/docs/agenda.png
+/docs/painel.png

@@ -14,7 +14,9 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
     const [isForwarding, setIsForwarding] = useState(false);
     const [specialist, setSpecialist] = useState(cliente.specialist ?? '');
     const answeredCall = getLigacoes(cliente).some((event) => getResultadoLigacao(event) === 'Atendeu');
-    const canSetResponse = cliente.response !== undefined || answeredCall;
+    const canSetResponse =
+        !['Não deseja contato', 'Sem contato', 'Lead não qualificado'].includes(cliente.status) &&
+        (cliente.response !== undefined || answeredCall);
 
     return (
         <Section aria-labelledby="response-title">
@@ -27,8 +29,10 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
                             $active={cliente.response === response}
                             aria-pressed={cliente.response === response}
                             onClick={() => {
-                                if (response === 'Encaminhado ao especialista') setIsForwarding(true);
-                                else if (response === CONTATO_DEPOIS && cliente.response !== response)
+                                if (response === 'Encaminhado ao especialista') {
+                                    setSpecialist(cliente.specialist ?? '');
+                                    setIsForwarding(true);
+                                } else if (response === CONTATO_DEPOIS && cliente.response !== response)
                                     setIsScheduling(true);
                                 else if (cliente.response !== response) setResponse(cliente.id, response);
                             }}
@@ -41,7 +45,7 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
                 <Muted>Disponível depois que uma proposta for enviada ou uma ligação for atendida.</Muted>
             )}
 
-            {isForwarding && (
+            {isForwarding && canSetResponse && (
                 <Form
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -68,7 +72,7 @@ export const SecaoResposta = ({ cliente }: { cliente: Cliente }) => {
                 </Form>
             )}
 
-            {isScheduling && (
+            {isScheduling && canSetResponse && (
                 <DialogoAgendarRetorno
                     cliente={cliente}
                     clientes={clientes}

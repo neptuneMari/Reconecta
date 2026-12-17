@@ -10,14 +10,16 @@ export type FiltroRapido = 'todos' | 'ativos' | 'inativos';
 export const combinaRapido = (cliente: Cliente, filtro: FiltroRapido): boolean =>
     filtro === 'todos' || (filtro === 'inativos') === isInativo(cliente);
 
-export const contarRespostas = ({ history }: Cliente): number => history.filter(isRespostaDoCliente).length;
+export const contarRespostas = ({ history }: Cliente): number =>
+    history.reduce((total, evento) => total + (isRespostaDoCliente(evento) ? 1 : 0), 0);
 
 const EVENTOS_DE_CONTATO: TipoEvento[] = ['whatsapp', 'email', 'ligacao', 'resposta'];
 
 export const ultimoContato = ({ history }: Cliente): string | undefined =>
-    history
-        .filter(({ type }) => EVENTOS_DE_CONTATO.includes(type))
-        .reduce<string | undefined>((last, { date }) => (!last || date > last ? date : last), undefined);
+    history.reduce<string | undefined>(
+        (last, { type, date }) => (EVENTOS_DE_CONTATO.includes(type) && (!last || date > last) ? date : last),
+        undefined,
+    );
 
 const mesmoDia = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

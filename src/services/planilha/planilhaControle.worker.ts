@@ -3,7 +3,10 @@ import type { Cliente } from '../../types/cliente';
 
 export type WorkerResponse = { ok: true; buffer: ArrayBuffer } | { ok: false; message: string };
 
-const reply = (response: WorkerResponse) => self.postMessage(response);
+const reply = (response: WorkerResponse) => {
+    if (response.ok) self.postMessage(response, { transfer: [response.buffer] });
+    else self.postMessage(response);
+};
 
 self.onmessage = async ({ data }: MessageEvent<Cliente[]>) => {
     try {

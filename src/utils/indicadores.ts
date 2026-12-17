@@ -128,4 +128,7 @@ export const getColunaQuadro = (cliente: Cliente): ColunaQuadro | undefined => {
 };
 
 export const canMoveTo = (cliente: Cliente, column: ColunaQuadro): boolean =>
-    column !== 'Pendente' && hasProposta(cliente) && getColunaQuadro(cliente) !== column;
+    column !== 'Pendente' &&
+    hasProposta(cliente) &&
+    getColunaQuadro(cliente) !== undefined &&
+    getColunaQuadro(cliente) !== column;

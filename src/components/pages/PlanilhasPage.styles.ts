@@ -4,7 +4,7 @@ export const Grid = styled.div`
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
     align-items: start;
-    gap: 24px;
+    gap: ${({ theme }) => theme.layout.sectionGap};
 
     @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
         grid-template-columns: minmax(0, 1fr);
@@ -14,7 +14,7 @@ export const Grid = styled.div`
 export const Column = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: ${({ theme }) => theme.layout.sectionGap};
     min-width: 0;
 `;
 

@@ -16,14 +16,6 @@ export const Destaque = styled.section`
     border-radius: 14px;
     background: ${({ theme }) => theme.colors.surface};
     box-shadow: ${({ theme }) => theme.shadow};
-
-    &::before {
-        content: '';
-        position: absolute;
-        inset: 0 0 auto;
-        height: 4px;
-        background: ${({ theme }) => theme.colors.primary};
-    }
 `;
 
 export const Topo = styled.header`
@@ -31,7 +23,7 @@ export const Topo = styled.header`
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 14px;
-    padding: 22px 22px 14px;
+    padding: 16px 16px 12px;
 
     > div {
         flex: 1;
@@ -61,7 +53,7 @@ export const Icone = styled.span`
     height: 46px;
     border-radius: 13px;
     background: ${({ theme }) => theme.colors.primary};
-    box-shadow: 0 6px 14px rgba(215, 20, 26, 0.25);
+    box-shadow: none;
     color: #fff;
 `;
 
@@ -84,7 +76,7 @@ export const Item = styled.li`
     }
 
     &:first-child {
-        background: ${({ theme }) => theme.colors.primarySoft};
+        background: ${({ theme }) => theme.colors.surfaceMuted};
     }
 
     &:first-child + & {

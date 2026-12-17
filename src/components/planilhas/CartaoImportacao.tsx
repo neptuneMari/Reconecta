@@ -7,8 +7,25 @@ import { pluralize } from '../../utils/format';
 import { Button } from '../ui/Button';
 import { Card, CardHeader, IconTile } from '../ui/Card';
 import { Notice } from '../ui/Notice';
-import { Dropzone, Summary, TableWrapper, Table, Actions, IconLine } from './CartaoImportacao.styles';
+import { Dropzone, Summary, Actions, IconLine } from './CartaoImportacao.styles';
+import { TabelaDados } from '../ui/TabelaDados';
+import { criarColunas } from '../ui/tabela';
 import { theme } from '../../styles/theme';
+
+type EmailFix = { name: string; email: string; suggested: string; id: string };
+const emailColumn = criarColunas<EmailFix>();
+const emailColumns = [
+    emailColumn.accessor('name', { header: 'Nome' }),
+    emailColumn.accessor('email', { header: 'Na planilha' }),
+    emailColumn.accessor('suggested', { header: 'Sugestão' }),
+];
+const issueColumn = criarColunas<PreviaImportacao['issues'][number]>();
+const issueColumns = [
+    issueColumn.accessor('row', { header: 'Linha', meta: { align: 'right' } }),
+    issueColumn.accessor('name', { header: 'Nome' }),
+    issueColumn.accessor('phone', { header: 'Telefone ou e-mail' }),
+    issueColumn.accessor('type', { header: 'Problema' }),
+];
 
 interface CartaoImportacaoProps {
     clientes: Cliente[];
@@ -51,9 +68,9 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
     };
 
     const { duplicates, errors } = countIssues(preview?.issues ?? []);
-    const emailFixes = (preview?.valid ?? []).flatMap(({ name, email }) => {
+    const emailFixes = (preview?.valid ?? []).flatMap(({ name, email }, index) => {
         const suggested = email ? sugerirEmail(email) : undefined;
-        return suggested && email ? [{ name, email, suggested }] : [];
+        return suggested && email ? [{ name, email, suggested, id: String(index) }] : [];
     });
 
     const applyEmailFixes = () =>
@@ -146,28 +163,13 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                                 {pluralize(emailFixes.length, 'e-mail parece', 'e-mails parecem')} ter erro de
                                 digitação. Se não corrigir, a mensagem pode voltar.
                             </IconLine>
-                            <TableWrapper>
-                                <Table>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Nome</th>
-                                            <th scope="col">Na planilha</th>
-                                            <th scope="col">Sugestão</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {emailFixes.map(({ name, email, suggested }, index) => (
-                                            <tr key={`${index}-${email}`}>
-                                                <td>{name}</td>
-                                                <td>{email}</td>
-                                                <td>
-                                                    <strong>{suggested}</strong>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </TableWrapper>
+                            <TabelaDados
+                                columns={emailColumns}
+                                data={emailFixes}
+                                getRowId={(row) => row.id}
+                                pageSize={10}
+                                itemLabel="sugestões"
+                            />
                             <Actions>
                                 <Button $variant="secondary" onClick={applyEmailFixes}>
                                     Corrigir {pluralize(emailFixes.length, 'e-mail')}
@@ -186,28 +188,13 @@ export const CartaoImportacao = ({ clientes, onConfirm }: CartaoImportacaoProps)
                                 />
                                 Linhas que não serão importadas:
                             </IconLine>
-                            <TableWrapper>
-                                <Table>
-                                    <thead>
-                                        <tr>
-                                            <th scope="col">Linha</th>
-                                            <th scope="col">Nome</th>
-                                            <th scope="col">Telefone ou e-mail</th>
-                                            <th scope="col">Problema</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {preview.issues.map(({ row, name, phone, type }) => (
-                                            <tr key={`${row}-${type}`}>
-                                                <td>{row}</td>
-                                                <td>{name}</td>
-                                                <td>{phone}</td>
-                                                <td>{type}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </TableWrapper>
+                            <TabelaDados
+                                columns={issueColumns}
+                                data={preview.issues}
+                                getRowId={(row) => `${row.row}-${row.type}`}
+                                pageSize={10}
+                                itemLabel="problemas"
+                            />
                         </>
                     ) : (
                         <IconLine>

@@ -1,3 +1,9 @@
+import { useTarefasLocais } from './hooks/useTarefasLocais';
+import { ErrorBoundary } from 'react-error-boundary';
+import { ErrorFallback } from './components/layout/ErrorFallback';
+import { CommandPalette } from './components/layout/CommandPalette';
+import { useKeyDown } from './hooks/useKeyDown';
+import { Modal } from './components/ui/Modal';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { FluxoContato } from './components/fluxo/FluxoContato';
 import { BarraFila, BarraFilaConcluida } from './components/inicio/BarraFila';
@@ -14,13 +20,13 @@ import { PAGINAS } from './components/layout/navegacao';
 import { Sidebar } from './components/layout/Sidebar';
 import { StorageErrorBanner } from './components/layout/StorageErrorBanner';
 import { Topbar } from './components/layout/Topbar';
-import { ClientesPage } from './components/pages/ClientesPage';
 import type { FiltroClientes } from './utils/filtrosClientes';
 import { InicioPage } from './components/pages/InicioPage';
 import { PainelDados } from './components/configuracoes/PainelDados';
 import { HistoricoAtividades } from './components/configuracoes/HistoricoAtividades';
 import type { AbaConfiguracoes } from './components/pages/ConfiguracoesPage';
 import { PainelPlanilha } from './components/planilhas/PainelPlanilha';
+import { EsqueletoPagina } from './components/ui/Esqueleto';
 import { UndoToast } from './components/ui/UndoToast';
 import { AcoesClientesContext, type AcoesClientes } from './context/useAcoesClientes';
 import { useConfiguracoes } from './context/useConfiguracoes';
@@ -52,8 +58,20 @@ import { adiar, agendamentoDoCliente, getAgendadosVencidos } from './utils/agend
 import { comoContatar } from './utils/planner';
 import { hasEmail } from './utils/clientes';
 import type { Agendamento } from './types/cliente';
-import { Shell, Main } from './App.styles';
+import { Shell, Main, Workspace, PageContent } from './App.styles';
 
+const TarefasPage = lazy(() =>
+    import('./components/pages/TarefasPage').then((module) => ({ default: module.TarefasPage })),
+);
+const EspecialistasPage = lazy(() =>
+    import('./components/pages/EspecialistasPage').then((module) => ({ default: module.EspecialistasPage })),
+);
+const PipelinePage = lazy(() =>
+    import('./components/pages/PipelinePage').then((module) => ({ default: module.PipelinePage })),
+);
+const ClientesPage = lazy(() =>
+    import('./components/pages/ClientesPage').then((module) => ({ default: module.ClientesPage })),
+);
 const RelatoriosPage = lazy(() =>
     import('./components/pages/RelatoriosPage').then((module) => ({ default: module.RelatoriosPage })),
 );
@@ -67,7 +85,10 @@ const ConfiguracoesPage = lazy(() =>
     import('./components/pages/ConfiguracoesPage').then((module) => ({ default: module.ConfiguracoesPage })),
 );
 
-const NOTIFICATION_FILTERS: Record<Exclude<DestinoAviso, 'planilhas' | 'agenda'>, FiltroClientes> = {
+const NOTIFICATION_FILTERS: Record<
+    Exclude<DestinoAviso, 'planilhas' | 'agenda' | 'especialistas' | 'tarefas'>,
+    FiltroClientes
+> = {
     'clientes-aguardando': 'Aguardando resposta',
     'clientes-pendentes': 'Pendente',
     'clientes-interessados': 'Interessado',
@@ -87,6 +108,13 @@ export const App = () => {
     const { configuracoes } = useConfiguracoes();
     const nav = useNavegacao();
     const sidebar = useSidebar();
+    const [paletteOpen, setPaletteOpen] = useState(false);
+    useKeyDown((event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            setPaletteOpen((open) => !open);
+        }
+    });
     const [agendaNoDia, setAgendaNoDia] = useState(0);
     const openAgendaHoje = () => {
         setAgendaNoDia((count) => count + 1);
@@ -95,7 +123,11 @@ export const App = () => {
     const [fichaNaAgenda, setFichaNaAgenda] = useState<string>();
     const [ligando, setLigando] = useState<Cliente & { phone: string }>();
     const [adiado, setAdiado] = useState<{ cliente: Cliente; anterior?: Agendamento }>();
-    const flow = useIniciarContato(() => nav.showView('inicio'));
+    const [cadastroAberto, setCadastroAberto] = useState(false);
+    const flow = useIniciarContato(() => nav.showView('operacao'));
+    const novoCliente = () => {
+        setCadastroAberto(true);
+    };
     const undo = useUndoToasts();
     const { clienteExcluido, registered } = undo;
     const filaContatos = useFilaContatos(clientes, configuracoes.notifications, flow.openFlow);
@@ -104,16 +136,24 @@ export const App = () => {
     const hasStorageFailure = useStorageFailure();
     const hasStorageReadFailure = useStorageReadFailure();
 
-    const sentToday = useMemo(() => countEnviadosHoje(clientes), [clientes]);
+    const agora = useAgora(30_000);
+    const sentToday = useMemo(() => countEnviadosHoje(clientes, agora), [clientes, agora]);
     const pendingCount = useMemo(
         () => clientes.filter(({ status }) => status === 'Pendente').length,
         [clientes],
     );
-    const agendadosHoje = useMemo(() => getAgendadosVencidos(clientes).length, [clientes]);
-    const agora = useAgora(30_000);
+    const agendadosHoje = useMemo(() => getAgendadosVencidos(clientes, agora).length, [clientes, agora]);
+    const tarefasLocais = useTarefasLocais();
     const notifications = useMemo(
-        () => buildAvisos(clientes, configuracoes.notifications, Boolean(spreadsheet.fileName), agora),
-        [clientes, configuracoes.notifications, spreadsheet.fileName, agora],
+        () =>
+            buildAvisos(
+                clientes,
+                configuracoes.notifications,
+                Boolean(spreadsheet.fileName),
+                agora,
+                tarefasLocais,
+            ),
+        [clientes, configuracoes.notifications, spreadsheet.fileName, agora, tarefasLocais],
     );
     useNotificacaoLembretes(clientes, configuracoes.notifications.reminderMinutes, agora, ({ id }) =>
         nav.openClientes('Todos', id),
@@ -150,11 +190,15 @@ export const App = () => {
     const openPlanilhas = () => nav.navigate('planilhas');
 
     const handleAviso = (target: DestinoAviso) =>
-        target === 'planilhas'
-            ? openPlanilhas()
-            : target === 'agenda'
-              ? nav.navigate('agenda')
-              : nav.openClientes(NOTIFICATION_FILTERS[target]);
+        target === 'tarefas'
+            ? nav.navigate('tarefas')
+            : target === 'planilhas'
+              ? openPlanilhas()
+              : target === 'especialistas'
+                ? nav.navigate('especialistas')
+                : target === 'agenda'
+                  ? nav.navigate('agenda')
+                  : nav.openClientes(NOTIFICATION_FILTERS[target]);
 
     const handleImportacao = ({ valid, fileName, totalRows, issues }: PreviaImportacao) => {
         cadastro.importClientes(valid, fileName);
@@ -172,11 +216,12 @@ export const App = () => {
         if (isSaved) undo.showRegistered(attempt, previous);
     };
 
-    const handleClearData = () => {
+    const handleClearData = async () => {
         spreadsheet.disconnect();
-        cadastro.clearClientes();
+        if (!(await cadastro.clearClientes())) return false;
         importHistory.clearLogs();
         undo.closeDeleted();
+        return true;
     };
 
     const exportForwarded = () => void downloadForwarded(clientes);
@@ -242,6 +287,25 @@ export const App = () => {
 
     return (
         <Shell $collapsed={sidebar.collapsed}>
+            <a
+                className="skip-link"
+                href="#conteudo-principal"
+                onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById('conteudo-principal')?.focus();
+                }}
+            >
+                Ir para o conteúdo principal
+            </a>
+            {paletteOpen && (
+                <CommandPalette
+                    clientes={clientes}
+                    onNavigate={nav.navigateFromMenu}
+                    onClient={openCliente}
+                    onNew={novoCliente}
+                    onClose={() => setPaletteOpen(false)}
+                />
+            )}
             <Sidebar
                 view={nav.view}
                 counts={{ clientes: pendingCount, agenda: agendadosHoje }}
@@ -257,8 +321,23 @@ export const App = () => {
                 }}
             />
 
-            <div>
+            {cadastroAberto && (
+                <Modal title="Novo cliente" onClose={() => setCadastroAberto(false)}>
+                    <FluxoContato
+                        findByPhone={cadastro.findByPhone}
+                        isOptedOut={cadastro.isOptedOut}
+                        findByEmail={cadastro.findByEmail}
+                        isEmailOptedOut={cadastro.isEmailOptedOut}
+                        onAttempt={handleAttempt}
+                        sentToday={sentToday}
+                        onFinish={() => setCadastroAberto(false)}
+                    />
+                </Modal>
+            )}
+            <Workspace inert={sidebar.isDrawer && sidebar.isOpen}>
                 <Topbar
+                    now={agora}
+                    onOpenCommand={() => setPaletteOpen(true)}
                     onOpenMenu={sidebar.isDrawer ? sidebar.open : undefined}
                     onOpenPerfil={() => abrirConfiguracoes('meus-dados')}
                     query={nav.query}
@@ -273,7 +352,7 @@ export const App = () => {
                     }}
                 />
 
-                <Main>
+                <Main id="conteudo-principal" tabIndex={-1}>
                     {IS_DEMO && <AvisoDemo />}
 
                     {hasStorageFailure && (
@@ -309,109 +388,140 @@ export const App = () => {
                         <PageHeader {...PAGINAS[nav.view]} />
                     )}
 
-                    {nav.view === 'inicio' && (
-                        <InicioPage
-                            clientes={clientes}
-                            isLoaded={cadastro.isLoaded}
-                            flow={flowSection}
-                            onStart={() => startFlow()}
-                            onOpenCliente={openCliente}
-                            onContact={contatarRetorno}
-                            onOpenInteressados={() => nav.openClientes('Interessado')}
-                            onSeeAllActivity={() => abrirConfiguracoes('atividades')}
-                            onOpenPendentes={() => nav.openClientes('Pendente')}
-                            onStartFila={() => filaContatos.start('pending')}
-                            onStartFilaRetornos={() => filaContatos.start('followUp')}
-                            onOpenRetornos={() => nav.openClientes('Aguardando resposta')}
-                            onOpenLigacoes={() => nav.openClientes('Para ligar')}
-                            onOpenAgenda={() => nav.navigate('agenda')}
-                            onOpenRelatorios={() => nav.navigate('relatorios')}
-                        />
-                    )}
+                    <PageContent key={nav.view}>
+                        <ErrorBoundary FallbackComponent={ErrorFallback} resetKeys={[nav.view]}>
+                            {(nav.view === 'inicio' || nav.view === 'operacao') && (
+                                <InicioPage
+                                    clientes={clientes}
+                                    isLoaded={cadastro.isLoaded}
+                                    flow={flow.prefill || queue || finished ? flowSection : null}
+                                    operacao={nav.view === 'operacao'}
+                                    onOpenClientes={() => nav.openClientes('Todos')}
+                                    onStart={() => {
+                                        nav.openClientes('Todos');
+                                        novoCliente();
+                                    }}
+                                    onOpenCliente={openCliente}
+                                    onContact={contatarRetorno}
+                                    onOpenInteressados={() => nav.openClientes('Interessado')}
+                                    onSeeAllActivity={() => abrirConfiguracoes('atividades')}
+                                    onOpenPendentes={() => nav.openClientes('Pendente')}
+                                    onStartFila={() => filaContatos.start('pending')}
+                                    onStartFilaRetornos={() => filaContatos.start('followUp')}
+                                    onOpenRetornos={() => nav.openClientes('Aguardando resposta')}
+                                    onOpenLigacoes={() => nav.openClientes('Para ligar')}
+                                    onOpenAgenda={() => nav.navigate('agenda')}
+                                    onOpenRelatorios={() => nav.navigate('relatorios')}
+                                />
+                            )}
 
-                    {nav.view === 'clientes' && (
-                        <AcoesClientesContext.Provider value={acoesClientes}>
-                            <ClientesPage
-                                key={nav.sinalFiltroClientes}
-                                clientes={clientes}
-                                isLoaded={cadastro.isLoaded}
-                                query={nav.query}
-                                filter={nav.filtroClientes}
-                                selectedId={nav.clienteSelecionadoId}
-                                onFilterChange={nav.setFiltroClientes}
-                                onClearQuery={nav.clearQuery}
-                                onQueryChange={nav.changeQuery}
-                                onSelect={nav.selectCliente}
-                                onNovoCliente={() => startFlow()}
-                                onExportForwarded={exportForwarded}
-                                onExportSelected={(selected) => void downloadPlanilha(selected)}
-                            />
-                        </AcoesClientesContext.Provider>
-                    )}
+                            <Suspense fallback={<EsqueletoPagina />}>
+                                {nav.view === 'tarefas' && (
+                                    <AcoesClientesContext.Provider value={acoesClientes}>
+                                        <TarefasPage clientes={clientes} />
+                                    </AcoesClientesContext.Provider>
+                                )}
 
-                    <Suspense fallback={<p role="status">Carregando…</p>}>
-                        {nav.view === 'planilhas' && (
-                            <PlanilhasPage
-                                clientes={clientes}
-                                logs={importHistory.logs}
-                                syncPanel={
-                                    <PainelPlanilha
-                                        isSupported={spreadsheet.isSupported}
-                                        fileName={spreadsheet.fileName}
-                                        rememberedFileName={spreadsheet.rememberedFileName}
-                                        status={spreadsheet.status}
-                                        total={clientes.length}
-                                        onConnectNew={spreadsheet.connectNew}
-                                        onConnectExisting={spreadsheet.connectExisting}
-                                        onReconnect={spreadsheet.reconnect}
-                                        onDisconnect={spreadsheet.disconnect}
-                                        onRetry={spreadsheet.retry}
-                                        onDownload={spreadsheet.download}
-                                    />
-                                }
-                                onImport={handleImportacao}
-                                onExport={spreadsheet.download}
-                                onExportForwarded={exportForwarded}
-                                onDownloadTemplate={() => void downloadTemplate()}
-                            />
-                        )}
+                                {nav.view === 'especialistas' && (
+                                    <AcoesClientesContext.Provider value={acoesClientes}>
+                                        <EspecialistasPage clientes={clientes} />
+                                    </AcoesClientesContext.Provider>
+                                )}
 
-                        {nav.view === 'agenda' && (
-                            <AgendaPage
-                                key={agendaNoDia}
-                                initialView={agendaNoDia ? 'dia' : 'semana'}
-                                clientes={clientes}
-                                onOpenCliente={setFichaNaAgenda}
-                                onContact={acoesClientes.contact}
-                                onReschedule={acoesClientes.agendarRetorno}
-                                onConfirm={acoesClientes.confirmarRetorno}
-                                onRegisterCall={acoesClientes.registerCall}
-                            />
-                        )}
+                                {nav.view === 'pipeline' && (
+                                    <AcoesClientesContext.Provider value={acoesClientes}>
+                                        <PipelinePage clientes={clientes} />
+                                    </AcoesClientesContext.Provider>
+                                )}
 
-                        {nav.view === 'relatorios' && (
-                            <RelatoriosPage clientes={clientes} onOpenCliente={openCliente} />
-                        )}
+                                {nav.view === 'clientes' && (
+                                    <AcoesClientesContext.Provider value={acoesClientes}>
+                                        <ClientesPage
+                                            key={nav.sinalFiltroClientes}
+                                            clientes={clientes}
+                                            isLoaded={cadastro.isLoaded}
+                                            query={nav.query}
+                                            filter={nav.filtroClientes}
+                                            selectedId={nav.clienteSelecionadoId}
+                                            onFilterChange={nav.setFiltroClientes}
+                                            onClearQuery={nav.clearQuery}
+                                            onQueryChange={nav.changeQuery}
+                                            onSelect={nav.selectCliente}
+                                            onNovoCliente={novoCliente}
+                                            onExportForwarded={exportForwarded}
+                                            onExportSelected={(selected) => void downloadPlanilha(selected)}
+                                        />
+                                    </AcoesClientesContext.Provider>
+                                )}
 
-                        {nav.view === 'configuracoes' && (
-                            <ConfiguracoesPage
-                                key={abaConfiguracoes.sinal}
-                                initialTab={abaConfiguracoes.aba}
-                                activityPanel={
-                                    <HistoricoAtividades clientes={clientes} onOpenCliente={openCliente} />
-                                }
-                                privacyPanel={
-                                    <PainelDados
+                                {nav.view === 'planilhas' && (
+                                    <PlanilhasPage
                                         clientes={clientes}
-                                        onClear={handleClearData}
-                                        onBackup={spreadsheet.download}
+                                        logs={importHistory.logs}
+                                        syncPanel={
+                                            <PainelPlanilha
+                                                isSupported={spreadsheet.isSupported}
+                                                fileName={spreadsheet.fileName}
+                                                rememberedFileName={spreadsheet.rememberedFileName}
+                                                status={spreadsheet.status}
+                                                total={clientes.length}
+                                                onConnectNew={spreadsheet.connectNew}
+                                                onConnectExisting={spreadsheet.connectExisting}
+                                                onReconnect={spreadsheet.reconnect}
+                                                onDisconnect={spreadsheet.disconnect}
+                                                onRetry={spreadsheet.retry}
+                                                onDownload={spreadsheet.download}
+                                            />
+                                        }
+                                        onImport={handleImportacao}
+                                        onExport={spreadsheet.download}
+                                        onExportForwarded={exportForwarded}
+                                        onDownloadTemplate={() => void downloadTemplate()}
                                     />
-                                }
-                            />
-                        )}
-                    </Suspense>
+                                )}
+
+                                {nav.view === 'agenda' && (
+                                    <AgendaPage
+                                        key={agendaNoDia}
+                                        initialView={agendaNoDia ? 'dia' : 'semana'}
+                                        clientes={clientes}
+                                        onOpenCliente={setFichaNaAgenda}
+                                        onContact={acoesClientes.contact}
+                                        onReschedule={acoesClientes.agendarRetorno}
+                                        onConfirm={acoesClientes.confirmarRetorno}
+                                        onRegisterCall={acoesClientes.registerCall}
+                                    />
+                                )}
+
+                                {nav.view === 'relatorios' && (
+                                    <RelatoriosPage clientes={clientes} onOpenCliente={openCliente} />
+                                )}
+
+                                {nav.view === 'configuracoes' && (
+                                    <ConfiguracoesPage
+                                        key={abaConfiguracoes.sinal}
+                                        initialTab={abaConfiguracoes.aba}
+                                        activityPanel={
+                                            <HistoricoAtividades
+                                                clientes={clientes}
+                                                onOpenCliente={openCliente}
+                                            />
+                                        }
+                                        privacyPanel={
+                                            <PainelDados
+                                                isReady={cadastro.isLoaded && !hasStorageReadFailure}
+                                                clientes={clientes}
+                                                onClear={handleClearData}
+                                                onBackup={spreadsheet.download}
+                                            />
+                                        }
+                                    />
+                                )}
+                            </Suspense>
+                        </ErrorBoundary>
+                    </PageContent>
                 </Main>
-            </div>
+            </Workspace>
 
             {clienteExcluido && (
                 <UndoToast

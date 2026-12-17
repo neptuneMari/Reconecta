@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Tooltip } from '../ui/Tooltip';
 import { HeartHandshake, PanelLeftClose, PanelLeftOpen, Pencil, X } from 'lucide-react';
 import { useConfiguracoes } from '../../context/useConfiguracoes';
 import { isEmpresaPadrao } from '../../utils/configuracoes';
@@ -12,7 +13,6 @@ import {
     Collapse,
     Content,
     Count,
-    Curva,
     Footer,
     Group,
     Head,
@@ -56,36 +56,80 @@ export const Sidebar = ({
 
     useEffect(() => {
         if (!isDrawer || !isOpen) return;
-        asideRef.current?.querySelector<HTMLElement>('[aria-current="page"], button')?.focus();
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        asideRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                onClose();
+            }
+            if (event.key !== 'Tab') return;
+            const items = Array.from(
+                asideRef.current?.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), a[href], [tabindex="0"]',
+                ) ?? [],
+            );
+            const first = items[0];
+            const last = items[items.length - 1];
+            if (!first || !last) return;
+            if (
+                event.shiftKey &&
+                (document.activeElement === first || !asideRef.current?.contains(document.activeElement))
+            ) {
+                event.preventDefault();
+                last.focus();
+            } else if (
+                !event.shiftKey &&
+                (document.activeElement === last || !asideRef.current?.contains(document.activeElement))
+            ) {
+                event.preventDefault();
+                first.focus();
+            }
         };
         window.addEventListener('keydown', handleKey);
-        return () => window.removeEventListener('keydown', handleKey);
+        return () => {
+            window.removeEventListener('keydown', handleKey);
+            document.body.style.overflow = previousOverflow;
+            const target =
+                previous && previous !== document.body
+                    ? previous
+                    : document.querySelector<HTMLElement>('button[aria-label="Abrir o menu"]');
+            target?.focus();
+        };
     }, [isDrawer, isOpen, onClose]);
 
     const renderItem = (id: AppView) => {
         const { label, icon: Icon } = PAGINAS[id];
         const count = counts[id];
+        const button = (
+            <NavButton
+                type="button"
+                $active={view === id}
+                $iconOnly={iconOnly}
+                aria-current={view === id ? 'page' : undefined}
+                aria-label={count ? `${label}, ${count} pendentes` : label}
+                onClick={() => onNavigate(id)}
+            >
+                <Icon size={20} aria-hidden="true" />
+                <span>{label}</span>
+                {Boolean(count) && (
+                    <Count $active={view === id} $iconOnly={iconOnly} aria-hidden="true">
+                        {count}
+                    </Count>
+                )}
+            </NavButton>
+        );
         return (
             <li key={id}>
-                <NavButton
-                    type="button"
-                    $active={view === id}
-                    $iconOnly={iconOnly}
-                    aria-current={view === id ? 'page' : undefined}
-                    aria-label={count ? `${label}, ${count} pendentes` : label}
-                    data-tooltip={iconOnly ? label : undefined}
-                    onClick={() => onNavigate(id)}
-                >
-                    <Icon size={20} aria-hidden="true" />
-                    <span>{label}</span>
-                    {Boolean(count) && (
-                        <Count $active={view === id} $iconOnly={iconOnly} aria-hidden="true">
-                            {count}
-                        </Count>
-                    )}
-                </NavButton>
+                {iconOnly ? (
+                    <Tooltip label={label} side="right">
+                        {button}
+                    </Tooltip>
+                ) : (
+                    button
+                )}
             </li>
         );
     };
@@ -115,21 +159,24 @@ export const Sidebar = ({
                         )}
                     </Brand>
                     {isDrawer && (
-                        <CloseButton type="button" onClick={onClose} aria-label="Fechar menu">
-                            <X size={20} aria-hidden="true" />
-                        </CloseButton>
+                        <Tooltip label="Fechar menu">
+                            <CloseButton type="button" onClick={onClose} aria-label="Fechar menu">
+                                <X size={20} aria-hidden="true" />
+                            </CloseButton>
+                        </Tooltip>
                     )}
                     {!iconOnly && (
-                        <Tagline
-                            type="button"
-                            data-padrao={isEmpresaPadrao(company)}
-                            title="Trocar o nome da empresa"
-                            aria-label={`Empresa: ${company.name}. Trocar o nome da empresa`}
-                            onClick={() => onNavigate('configuracoes')}
-                        >
-                            <span>{company.name}</span>
-                            <Pencil size={13} aria-hidden="true" />
-                        </Tagline>
+                        <Tooltip label="Trocar o nome da empresa" side="right">
+                            <Tagline
+                                type="button"
+                                data-padrao={isEmpresaPadrao(company)}
+                                aria-label={`Empresa: ${company.name}. Trocar o nome da empresa`}
+                                onClick={() => onNavigate('configuracoes')}
+                            >
+                                <span>{company.name}</span>
+                                <Pencil size={13} aria-hidden="true" />
+                            </Tagline>
+                        </Tooltip>
                     )}
                 </Head>
 
@@ -143,22 +190,6 @@ export const Sidebar = ({
                         ))}
                     </nav>
                 </Content>
-
-                <Curva viewBox="0 0 260 150" preserveAspectRatio="none" aria-hidden="true">
-                    <path
-                        d="M0 150 L0 112 C70 76 150 150 260 64 L260 150 Z"
-                        fill="var(--rc-primary)"
-                        opacity="0.07"
-                    />
-                    <path
-                        d="M0 132 C80 98 160 150 260 92"
-                        fill="none"
-                        stroke="var(--rc-primary)"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        opacity="0.55"
-                    />
-                </Curva>
 
                 <Footer $iconOnly={iconOnly}>
                     {dailyLimit > 0 &&
@@ -195,21 +226,22 @@ export const Sidebar = ({
                         ))}
                     <NavList>{MENU_RODAPE.map(renderItem)}</NavList>
                     {!isDrawer && (
-                        <Collapse
-                            type="button"
-                            $iconOnly={iconOnly}
-                            onClick={onToggleCollapsed}
-                            aria-label={collapsed ? 'Abrir o menu' : 'Recolher o menu'}
-                            aria-expanded={!collapsed}
-                            data-tooltip={iconOnly ? 'Abrir o menu' : undefined}
-                        >
-                            {collapsed ? (
-                                <PanelLeftOpen size={18} aria-hidden="true" />
-                            ) : (
-                                <PanelLeftClose size={18} aria-hidden="true" />
-                            )}
-                            {!iconOnly && <span>Recolher menu</span>}
-                        </Collapse>
+                        <Tooltip label={collapsed ? 'Abrir o menu' : 'Recolher o menu'} side="right">
+                            <Collapse
+                                type="button"
+                                $iconOnly={iconOnly}
+                                onClick={onToggleCollapsed}
+                                aria-label={collapsed ? 'Abrir o menu' : 'Recolher o menu'}
+                                aria-expanded={!collapsed}
+                            >
+                                {collapsed ? (
+                                    <PanelLeftOpen size={18} aria-hidden="true" />
+                                ) : (
+                                    <PanelLeftClose size={18} aria-hidden="true" />
+                                )}
+                                {!iconOnly && <span>Recolher menu</span>}
+                            </Collapse>
+                        </Tooltip>
                     )}
                 </Footer>
             </Aside>

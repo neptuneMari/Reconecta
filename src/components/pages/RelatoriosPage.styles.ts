@@ -9,6 +9,11 @@ export const Toolbar = styled(Card)`
     padding: 14px 18px;
     margin-bottom: 24px;
 
+    > div:first-child > [role='dialog'] {
+        left: 0;
+        right: auto;
+    }
+
     > svg {
         color: ${({ theme }) => theme.colors.primary};
     }
@@ -17,7 +22,7 @@ export const Toolbar = styled(Card)`
 export const Grid = styled.div`
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
+    gap: ${({ theme }) => theme.layout.sectionGap};
 
     @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
         grid-template-columns: minmax(0, 1fr);
@@ -32,7 +37,7 @@ export const Wide = styled.div`
 export const Stack = styled.div`
     display: grid;
     align-content: start;
-    gap: 24px;
+    gap: ${({ theme }) => theme.layout.sectionGap};
     min-width: 0;
 `;
 

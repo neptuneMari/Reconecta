@@ -1,20 +1,17 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-    ArrowDown,
-    ArrowUp,
     CalendarDays,
     ChevronsLeft,
     ChevronsRight,
-    ChevronsUpDown,
-    Eye,
     Mail,
     MessageCircle,
     MessageSquare,
-    Pencil,
     PhoneOff,
     SearchX,
+    Star,
 } from 'lucide-react';
 import { useTable, type PaginationState, type SortingState } from '@tanstack/react-table';
+import { TableView } from '../ui/TableView';
 import { useStoredState } from '../../hooks/useStoredState';
 import { storageKey } from '../../services/storageNames';
 import type { CanalContato, Cliente } from '../../types/cliente';
@@ -25,22 +22,14 @@ import {
     ultimoContato,
 } from '../../utils/indicadoresClientes';
 import { formatOptionalPhone } from '../../utils/telefone';
+import { Tooltip } from '../ui/Tooltip';
+import { EmptyState } from '../ui/EmptyState';
 import { Avatar } from '../ui/Avatar';
 import { SeloResposta, StatusBadge } from '../ui/Badge';
 import { criarColunas, recursosTabela, type ColunaTabela } from '../ui/tabela';
+import { EdicaoNomeCliente } from './EdicaoNomeCliente';
 import { MenuLinha } from './MenuLinha';
-import {
-    Acao,
-    Canal,
-    Empty,
-    Exibir,
-    Icone,
-    NomeBotao,
-    Paginas,
-    Rodape,
-    Scroll,
-    Tabela,
-} from './ListaClientes.styles';
+import { FavoritoBotao, Canal, Exibir, Icone, NomeBotao, Paginas, Rodape } from './ListaClientes.styles';
 
 const TAMANHOS_PAGINA = [8, 15, 25, 50] as const;
 export const PAGE_SIZE = 8;
@@ -75,6 +64,8 @@ const janelaDePaginas = (atual: number, total: number): number[] => {
 
 interface ListaClientesProps {
     clientes: Cliente[];
+    favoritos?: string[];
+    onFavorito?: (id: string) => void;
     emptyMessage: string;
     emptyHint?: string;
     emptyAction?: ReactNode;
@@ -82,6 +73,7 @@ interface ListaClientesProps {
     selectedIds?: ReadonlySet<string>;
     onSelect?: (id: string) => void;
     onEdit?: (id: string) => void;
+    onRename?: (id: string, name: string) => Promise<boolean>;
     onToggle?: (id: string) => void;
     onToggleAll?: (ids: string[], checked: boolean) => void;
     onContact?: (cliente: Cliente) => void;
@@ -91,6 +83,8 @@ const coluna = criarColunas<Cliente>();
 
 export const ListaClientes = ({
     clientes,
+    favoritos = [],
+    onFavorito,
     emptyMessage,
     emptyHint,
     emptyAction,
@@ -98,12 +92,18 @@ export const ListaClientes = ({
     selectedIds = new Set(),
     onSelect,
     onEdit,
+    onRename,
     onToggle,
     onToggleAll,
     onContact,
 }: ListaClientesProps) => {
+    const favoritosSet = useMemo(() => new Set(favoritos), [favoritos]);
     const [now] = useState(() => new Date());
     const [pageSize, setPageSize] = useStoredState(storageKey('clientes-por-pagina'), lerTamanho);
+    const [compacta, setCompacta] = useStoredState(
+        storageKey('clientes-densidade'),
+        (saved) => saved === 'true',
+    );
     const [sorting, setSorting] = useState<SortingState>([]);
     const [pageIndex, setPageIndex] = useState(0);
     const tableRef = useRef<HTMLDivElement>(null);
@@ -130,7 +130,7 @@ export const ListaClientes = ({
                 sortFn: 'text',
                 sortDescFirst: true,
             }),
-            coluna.display({ id: 'acoes', header: 'Ações', meta: { align: 'right', width: '130px' } }),
+            coluna.display({ id: 'acoes', header: 'Ações', meta: { align: 'right', width: '64px' } }),
         ],
         [],
     );
@@ -149,12 +149,12 @@ export const ListaClientes = ({
 
     if (clientes.length === 0)
         return (
-            <Empty role="status">
-                <SearchX aria-hidden="true" />
-                <p>{emptyMessage}</p>
-                {emptyHint && <small>{emptyHint}</small>}
-                {emptyAction}
-            </Empty>
+            <EmptyState
+                icon={<SearchX size={24} />}
+                title={emptyMessage}
+                hint={emptyHint}
+                action={emptyAction}
+            />
         );
 
     const shown = table.getRowModel().rows.map(({ original }) => original);
@@ -179,10 +179,45 @@ export const ListaClientes = ({
                 );
             case 'name':
                 return (
-                    <NomeBotao type="button" onClick={() => onSelect?.(cliente.id)} disabled={!onSelect}>
-                        <Avatar name={cliente.name} size={34} />
-                        <strong>{cliente.name}</strong>
-                    </NomeBotao>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        {onFavorito && (
+                            <Tooltip
+                                label={
+                                    favoritosSet.has(cliente.id)
+                                        ? 'Remover dos favoritos'
+                                        : 'Adicionar aos favoritos'
+                                }
+                            >
+                                <FavoritoBotao
+                                    type="button"
+                                    aria-label={`Favorito: ${cliente.name}`}
+                                    aria-pressed={favoritosSet.has(cliente.id)}
+                                    onClick={() => onFavorito(cliente.id)}
+                                >
+                                    <Star
+                                        size={16}
+                                        color={favoritosSet.has(cliente.id) ? '#D97706' : undefined}
+                                        fill={favoritosSet.has(cliente.id) ? '#F59E0B' : 'none'}
+                                    />
+                                </FavoritoBotao>
+                            </Tooltip>
+                        )}
+                        <NomeBotao
+                            type="button"
+                            onClick={() => onSelect?.(cliente.id)}
+                            disabled={!onSelect}
+                            aria-label={`Abrir ficha de ${cliente.name}`}
+                        >
+                            <Avatar name={cliente.name} size={34} />
+                            {!onRename && <strong>{cliente.name}</strong>}
+                        </NomeBotao>
+                        {onRename && (
+                            <EdicaoNomeCliente
+                                nome={cliente.name}
+                                onSave={(nome) => onRename(cliente.id, nome)}
+                            />
+                        )}
+                    </div>
                 );
             case 'contato':
                 return formatOptionalPhone(cliente.phone, cliente.email ?? '—');
@@ -222,25 +257,12 @@ export const ListaClientes = ({
             case 'acoes':
                 return (
                     <div>
-                        <Acao
-                            type="button"
-                            aria-label={`Abrir ficha de ${cliente.name}`}
-                            title="Abrir ficha"
-                            disabled={!onSelect}
-                            onClick={() => onSelect?.(cliente.id)}
-                        >
-                            <Eye size={17} aria-hidden="true" />
-                        </Acao>
-                        <Acao
-                            type="button"
-                            aria-label={`Editar ${cliente.name}`}
-                            title="Editar"
-                            disabled={!onEdit}
-                            onClick={() => onEdit?.(cliente.id)}
-                        >
-                            <Pencil size={16} aria-hidden="true" />
-                        </Acao>
-                        <MenuLinha cliente={cliente} onContact={onContact} />
+                        <MenuLinha
+                            cliente={cliente}
+                            onContact={onContact}
+                            onOpenFicha={onSelect}
+                            onEdit={onEdit}
+                        />
                     </div>
                 );
             default:
@@ -250,82 +272,40 @@ export const ListaClientes = ({
 
     return (
         <div ref={tableRef}>
-            <Scroll>
-                <Tabela>
-                    <thead>
-                        <tr>
-                            {table.getFlatHeaders().map((header) => {
-                                const { id } = header.column;
-                                const { align, width } = header.column.columnDef.meta ?? {};
-                                const sorted = header.column.getIsSorted();
-                                const SortIcon =
-                                    sorted === 'asc'
-                                        ? ArrowUp
-                                        : sorted === 'desc'
-                                          ? ArrowDown
-                                          : ChevronsUpDown;
-                                return (
-                                    <th
-                                        key={header.id}
-                                        scope="col"
-                                        data-col={id}
-                                        data-align={align}
-                                        style={width ? { width } : undefined}
-                                        aria-sort={
-                                            sorted === 'asc'
-                                                ? 'ascending'
-                                                : sorted === 'desc'
-                                                  ? 'descending'
-                                                  : undefined
-                                        }
-                                    >
-                                        {id === 'selecao' ? (
-                                            <input
-                                                type="checkbox"
-                                                aria-label="Selecionar clientes visíveis"
-                                                checked={allShownSelected}
-                                                disabled={!onToggleAll}
-                                                onChange={({ target }) =>
-                                                    onToggleAll?.(
-                                                        shown.map((cliente) => cliente.id),
-                                                        target.checked,
-                                                    )
-                                                }
-                                            />
-                                        ) : header.column.getCanSort() ? (
-                                            <button
-                                                type="button"
-                                                onClick={header.column.getToggleSortingHandler()}
-                                                data-sorted={sorted || undefined}
-                                            >
-                                                <table.FlexRender header={header} />
-                                                <SortIcon size={13} aria-hidden="true" />
-                                            </button>
-                                        ) : (
-                                            <table.FlexRender header={header} />
-                                        )}
-                                    </th>
-                                );
-                            })}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {table.getRowModel().rows.map((row) => (
-                            <tr key={row.id} aria-selected={row.original.id === selectedId}>
-                                {row.getAllCells().map((cell) => (
-                                    <td
-                                        key={cell.id}
-                                        data-col={cell.column.id}
-                                        data-align={cell.column.columnDef.meta?.align}
-                                    >
-                                        {celula(cell.column.id, row.original)}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
-                    </tbody>
-                </Tabela>
-            </Scroll>
+            <TableView
+                table={table}
+                total={clientes.length}
+                itemLabel="clientes"
+                className="clientes-table"
+                density={compacta ? 'compacta' : 'confortavel'}
+                freezeLastColumn
+                rowProps={(cliente) => ({
+                    'aria-selected': cliente.id === selectedId,
+                    'data-checked': selectedIds.has(cliente.id),
+                })}
+                renderCell={celula}
+                renderHeader={(id) =>
+                    id === 'selecao' ? (
+                        <input
+                            type="checkbox"
+                            aria-label="Selecionar clientes visíveis"
+                            checked={allShownSelected}
+                            ref={(element) => {
+                                if (element)
+                                    element.indeterminate =
+                                        !allShownSelected && shown.some(({ id }) => selectedIds.has(id));
+                            }}
+                            disabled={!onToggleAll}
+                            onChange={({ target }) =>
+                                onToggleAll?.(
+                                    shown.map((cliente) => cliente.id),
+                                    target.checked,
+                                )
+                            }
+                        />
+                    ) : undefined
+                }
+            />
 
             <Rodape>
                 <span role="status">
@@ -362,6 +342,17 @@ export const ListaClientes = ({
                         <ChevronsRight size={16} aria-hidden="true" />
                     </button>
                 </Paginas>
+                <Exibir>
+                    Densidade:
+                    <select
+                        aria-label="Densidade da tabela"
+                        value={compacta ? 'compacta' : 'confortavel'}
+                        onChange={(e) => setCompacta(e.target.value === 'compacta')}
+                    >
+                        <option value="confortavel">Confortável</option>
+                        <option value="compacta">Compacta</option>
+                    </select>
+                </Exibir>
                 <Exibir>
                     Exibir:
                     <select

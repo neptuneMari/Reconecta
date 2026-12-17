@@ -14,6 +14,7 @@ export const Chip = styled.button<{ $active: boolean }>`
 
 export const DateInputs = styled.div`
     display: flex;
+    margin-top: 12px;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
@@ -31,6 +32,9 @@ export const DateInputs = styled.div`
         padding: 6px 10px;
         border: 1px solid ${({ theme }) => theme.colors.border};
         border-radius: ${({ theme }) => theme.radius.sm};
+        background: ${({ theme }) => theme.colors.surface};
+        color: ${({ theme }) => theme.colors.text};
+        max-width: 100%;
         font: inherit;
         font-size: ${({ theme }) => theme.fontSize.sm};
     }

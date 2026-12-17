@@ -9,8 +9,9 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
     icon?: ReactNode;
 }
 
-export const TextField = ({ label, hint, error, icon, ...inputProps }: TextFieldProps) => {
-    const id = useId();
+export const TextField = ({ label, hint, error, icon, id: providedId, ...inputProps }: TextFieldProps) => {
+    const generatedId = useId();
+    const id = providedId ?? generatedId;
     const messageId = `${id}-message`;
     const message = error ?? hint;
 
@@ -23,9 +24,13 @@ export const TextField = ({ label, hint, error, icon, ...inputProps }: TextField
                     id={id}
                     $hasError={Boolean(error)}
                     $hasIcon={Boolean(icon)}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby={message ? messageId : undefined}
                     {...inputProps}
+                    aria-invalid={error ? true : inputProps['aria-invalid']}
+                    aria-describedby={
+                        [inputProps['aria-describedby'], message ? messageId : undefined]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                    }
                 />
             </InputWrapper>
             {message && (

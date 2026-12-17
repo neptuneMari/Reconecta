@@ -15,9 +15,19 @@ export const KpiGrid = styled.ul`
     }
 `;
 
-export type KpiTone = 'dark' | 'red' | 'green' | 'amber';
+export type KpiTone = 'dark' | 'red' | 'green' | 'amber' | 'blue' | 'purple';
 
 const KPI_TONES: Record<KpiTone, { background: string; color: string; accent: string }> = {
+    blue: {
+        background: 'light-dark(#DBEAFE, #172D4D)',
+        color: 'light-dark(#1D4ED8, #93C5FD)',
+        accent: '#3B82F6',
+    },
+    purple: {
+        background: 'light-dark(#EDE9FE, #30234D)',
+        color: 'light-dark(#6D28D9, #C4B5FD)',
+        accent: '#8B5CF6',
+    },
     dark: { background: theme.colors.ink, color: theme.colors.inverse, accent: theme.colors.ink },
     red: { background: theme.colors.primarySoft, color: theme.colors.primary, accent: theme.colors.primary },
     green: { background: theme.colors.successBg, color: theme.colors.success, accent: theme.colors.success },
@@ -35,6 +45,14 @@ export const Kpi = styled.li<{ $tone: KpiTone }>`
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
     box-shadow: ${({ theme }) => theme.shadow};
+
+    min-width: 0;
+    @media (max-width: 480px) {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px;
+        gap: 8px;
+    }
 
     &::before {
         content: '';
@@ -60,7 +78,6 @@ export const Kpi = styled.li<{ $tone: KpiTone }>`
         display: block;
         font-size: ${({ theme }) => theme.fontSize.xl};
         font-weight: 700;
-        font-variant-numeric: tabular-nums;
         line-height: 1.1;
         letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;

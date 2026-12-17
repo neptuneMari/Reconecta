@@ -17,6 +17,15 @@ export const Row = styled.div`
     gap: 16px;
     padding: 16px 0;
 
+    > div {
+        min-width: 0;
+    }
+
+    @media (max-width: 480px) {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
     strong {
         display: block;
     }
@@ -26,38 +35,7 @@ export const Row = styled.div`
     }
 `;
 
-export const Switch = styled.input.attrs({ type: 'checkbox', role: 'switch' })`
-    appearance: none;
-    flex-shrink: 0;
-    position: relative;
-    width: 48px;
-    height: 28px;
-    border-radius: ${({ theme }) => theme.radius.pill};
-    background: ${({ theme }) => theme.colors.borderStrong};
-    cursor: pointer;
-    transition: background 0.15s ease;
-
-    &::after {
-        content: '';
-        position: absolute;
-        top: 3px;
-        left: 3px;
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        background: ${({ theme }) => theme.colors.surface};
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-        transition: transform 0.15s ease;
-    }
-
-    &:checked {
-        background: ${({ theme }) => theme.colors.primary};
-    }
-
-    &:checked::after {
-        transform: translateX(20px);
-    }
-`;
+export { Switch } from '../ui/Switch';
 
 export const Days = styled.input`
     width: 72px;
@@ -67,6 +45,8 @@ export const Days = styled.input`
     border: 1.5px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.sm};
     font: inherit;
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
 `;
 
 export const Seletor = styled.select`

@@ -29,7 +29,10 @@ export const Menu = styled.div`
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    z-index: 15;
+    z-index: 80;
+    max-width: calc(100vw - 16px);
+    max-height: min(320px, calc(100dvh - 24px));
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     min-width: 190px;
@@ -37,7 +40,7 @@ export const Menu = styled.div`
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
-    box-shadow: 0 12px 28px rgba(16, 17, 20, 0.14);
+    box-shadow: ${({ theme }) => theme.elevation.overlay};
 `;
 
 export const MenuItem = styled.button<{ $danger?: boolean }>`
@@ -56,7 +59,7 @@ export const MenuItem = styled.button<{ $danger?: boolean }>`
 
     &:hover:not(:disabled),
     &:focus-visible {
-        outline: none;
+        outline-offset: -2px;
         background: ${({ theme, $danger }) => ($danger ? theme.colors.primarySoft : theme.colors.background)};
     }
 

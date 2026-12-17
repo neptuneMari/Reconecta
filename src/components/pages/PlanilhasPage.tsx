@@ -6,10 +6,21 @@ import type { Cliente } from '../../types/cliente';
 import { formatDateTime } from '../../utils/format';
 import { getForwarded } from '../../utils/clientes';
 import { CartaoImportacao } from '../planilhas/CartaoImportacao';
-import { Table } from '../planilhas/CartaoImportacao.styles';
+import { TabelaDados } from '../ui/TabelaDados';
+import { criarColunas } from '../ui/tabela';
 import { Button } from '../ui/Button';
 import { Card, CardHeader, IconTile } from '../ui/Card';
-import { Grid, Column, Text, Buttons, Scroll, Empty } from './PlanilhasPage.styles';
+import { Grid, Column, Text, Buttons, Empty } from './PlanilhasPage.styles';
+
+const col = criarColunas<RegistroImportacao>();
+const logColumns = [
+    col.accessor('fileName', { header: 'Arquivo' }),
+    col.accessor('date', { header: 'Data', cell: (info) => formatDateTime(info.getValue()) }),
+    col.accessor('totalRows', { header: 'Linhas', meta: { align: 'right' } }),
+    col.accessor('imported', { header: 'Importados', meta: { align: 'right' } }),
+    col.accessor('duplicates', { header: 'Duplicados', meta: { align: 'right' } }),
+    col.accessor('errors', { header: 'Erros', meta: { align: 'right' } }),
+];
 
 interface PlanilhasPageProps {
     clientes: Cliente[];
@@ -50,32 +61,14 @@ export const PlanilhasPage = ({
                     {logs.length === 0 ? (
                         <Empty>Nenhuma planilha importada ainda.</Empty>
                     ) : (
-                        <Scroll>
-                            <Table>
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Arquivo</th>
-                                        <th scope="col">Data</th>
-                                        <th scope="col">Linhas</th>
-                                        <th scope="col">Importados</th>
-                                        <th scope="col">Duplicados</th>
-                                        <th scope="col">Erros</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {logs.map((log) => (
-                                        <tr key={log.id}>
-                                            <td>{log.fileName}</td>
-                                            <td>{formatDateTime(log.date)}</td>
-                                            <td>{log.totalRows}</td>
-                                            <td>{log.imported}</td>
-                                            <td>{log.duplicates}</td>
-                                            <td>{log.errors}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </Table>
-                        </Scroll>
+                        <TabelaDados
+                            columns={logColumns}
+                            data={logs}
+                            getRowId={(row) => row.id}
+                            pageSize={10}
+                            itemLabel="importações"
+                            freezeFirstColumn
+                        />
                     )}
                 </Card>
             </Column>

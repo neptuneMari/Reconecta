@@ -1,8 +1,6 @@
 import styled from 'styled-components';
 import { cartao } from '../agenda/Planner.styles';
 
-const seta = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2315161A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
-
 export const Barra = styled.div`
     display: flex;
     flex-wrap: wrap;
@@ -31,7 +29,7 @@ export const Pilula = styled.button<{ $active: boolean }>`
     min-height: 30px;
     padding: 4px 10px;
     border: 1px solid ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.border)};
-    border-radius: ${({ theme }) => theme.radius.pill};
+    border-radius: 8px;
     background: ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.surface)};
     color: ${({ theme, $active }) => ($active ? theme.colors.inverse : theme.colors.text)};
     font: inherit;
@@ -79,8 +77,8 @@ export const Campo = styled.label<{ $largo?: boolean }>`
         min-height: 22px;
         padding: 0 24px 0 0;
         border: 0;
-        appearance: none;
-        background: ${seta} no-repeat right center;
+        appearance: auto;
+        background: transparent;
         color: ${({ theme }) => theme.colors.text};
         font: inherit;
         font-size: ${({ theme }) => theme.fontSize.xs};
@@ -95,7 +93,7 @@ export const Busca = styled.label`
     align-items: center;
     flex: 1 1 140px;
     min-width: 140px;
-    max-width: 240px;
+    max-width: 360px;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         max-width: none;
@@ -171,7 +169,7 @@ export const Popover = styled.div`
     z-index: 15;
     display: grid;
     gap: 14px;
-    width: 260px;
+    width: min(260px, calc(100vw - 32px));
     padding: 14px;
     box-shadow: 0 12px 28px rgba(16, 17, 20, 0.14);
     font-size: ${({ theme }) => theme.fontSize.xs};
@@ -200,8 +198,8 @@ export const Popover = styled.div`
         padding: 4px 30px 4px 10px;
         border: 1px solid ${({ theme }) => theme.colors.border};
         border-radius: 8px;
-        appearance: none;
-        background: ${({ theme }) => theme.colors.surface} ${seta} no-repeat right 10px center;
+        appearance: auto;
+        background: ${({ theme }) => theme.colors.surface};
         color: ${({ theme }) => theme.colors.text};
         font: inherit;
         font-weight: 400;

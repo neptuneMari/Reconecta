@@ -1,3 +1,4 @@
+import { DateField } from '../ui/DateField';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CalendarCheck, CalendarPlus, Clock, MessageSquareText, Search } from 'lucide-react';
@@ -193,9 +194,8 @@ export const DialogoAgendarRetorno = ({
                 </Chips>
 
                 <Linha>
-                    <TextField
+                    <DateField
                         label="Dia"
-                        type="date"
                         value={date}
                         min={today}
                         error={isPast ? 'Escolha hoje ou um dia que ainda não passou.' : undefined}

@@ -11,6 +11,12 @@ export const Banner = styled.section`
     border-left: 4px solid ${({ theme }) => theme.colors.primary};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
+    background-image: radial-gradient(
+        circle,
+        color-mix(in srgb, ${({ theme }) => theme.colors.muted} 12%, transparent) 1px,
+        transparent 1px
+    );
+    background-size: 18px 18px;
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
         padding: 22px 20px;

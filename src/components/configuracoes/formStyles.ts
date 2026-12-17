@@ -12,7 +12,7 @@ export const FieldGroup = styled.div`
     gap: 6px;
 
     label {
-        font-weight: 700;
+        font-weight: 600;
     }
 
     small {
@@ -25,12 +25,23 @@ export const Textarea = styled.textarea<{ $hasError?: boolean }>`
     width: 100%;
     min-height: 110px;
     padding: 10px 12px;
-    border: 1.5px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
+    border: 1px solid ${({ theme, $hasError }) => ($hasError ? theme.colors.danger : theme.colors.border)};
     border-radius: ${({ theme }) => theme.radius.sm};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.sm};
     line-height: 1.5;
     resize: vertical;
+    background: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.text};
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+
+    &:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
 
     &:focus {
         outline: none;
@@ -40,16 +51,29 @@ export const Textarea = styled.textarea<{ $hasError?: boolean }>`
 `;
 
 export const NativeSelect = styled.select`
-    min-height: 50px;
+    width: 100%;
+    min-width: 0;
+    min-height: ${({ theme }) => theme.layout.fieldHeight};
     padding: 10px 12px;
-    border: 1.5px solid ${({ theme }) => theme.colors.border};
+    border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme }) => theme.colors.surface};
     font: inherit;
+    color: ${({ theme }) => theme.colors.text};
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+
+    &:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
 
     &:focus {
         outline: none;
         border-color: ${({ theme }) => theme.colors.primary};
+        box-shadow: 0 0 0 4px ${({ theme }) => theme.colors.primarySoft};
     }
 `;
 
@@ -63,6 +87,12 @@ export const FormActions = styled.div`
 
 export const Saved = styled.span`
     margin-right: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: ${({ theme }) => theme.radius.pill};
+    background: color-mix(in srgb, ${({ theme }) => theme.colors.success} 10%, transparent);
     font-size: ${({ theme }) => theme.fontSize.sm};
     font-weight: 600;
     color: ${({ theme }) => theme.colors.success};
@@ -95,7 +125,7 @@ export const Placeholders = styled.ul`
     color: ${({ theme }) => theme.colors.muted};
 
     code {
-        font-weight: 700;
+        font-weight: 600;
         color: ${({ theme }) => theme.colors.text};
     }
 `;

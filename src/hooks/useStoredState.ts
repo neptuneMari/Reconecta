@@ -29,8 +29,20 @@ export const useStoredState = <T>(
             if (JSON.stringify(value) === incomingValue) return;
         }
         try {
-            localStorage.setItem(key, JSON.stringify(value));
+            const serialized = JSON.stringify(value);
+            const previous = localStorage.getItem(key);
+            localStorage.setItem(key, serialized);
             reportStorageWrite(key, true);
+            if (previous !== serialized) {
+                window.dispatchEvent(
+                    new StorageEvent('storage', {
+                        key,
+                        newValue: serialized,
+                        oldValue: previous,
+                        storageArea: localStorage,
+                    }),
+                );
+            }
         } catch {
             reportStorageWrite(key, false);
         }
@@ -45,6 +57,11 @@ export const useStoredState = <T>(
                     ? incoming
                     : mergeIncoming(latestValue.current, incoming);
             const mergedSerialized = JSON.stringify(merged);
+            if (
+                mergedSerialized === event.newValue &&
+                mergedSerialized === JSON.stringify(latestValue.current)
+            )
+                return;
             if (
                 event.key !== null &&
                 mergeIncoming &&

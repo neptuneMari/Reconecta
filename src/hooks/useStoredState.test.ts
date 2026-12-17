@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStorageFailure } from '../services/storageHealth';
 import { useStoredState } from './useStoredState';
@@ -9,7 +9,10 @@ const parseNumber = (saved: string | null): number => (saved ? Number(JSON.parse
 
 describe('useStoredState', () => {
     beforeEach(() => localStorage.clear());
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        cleanup();
+        vi.restoreAllMocks();
+    });
 
     it('começa com o valor salvo e grava cada mudança', () => {
         localStorage.setItem(KEY, '5');
@@ -18,6 +21,16 @@ describe('useStoredState', () => {
         expect(result.current[0]).toBe(5);
         act(() => result.current[1](6));
         expect(localStorage.getItem(KEY)).toBe('6');
+    });
+
+    it('sincroniza consumidores montados na mesma aba', () => {
+        const { result } = renderHook(() => ({
+            first: useStoredState(KEY, parseNumber),
+            second: useStoredState(KEY, parseNumber),
+        }));
+        act(() => result.current.first[1](7));
+        expect(result.current.second[0]).toBe(7);
+        expect(localStorage.getItem(KEY)).toBe('7');
     });
 
     it('recebe o que outra aba gravou, sem gravar de volta', () => {

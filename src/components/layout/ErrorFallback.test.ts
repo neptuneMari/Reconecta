@@ -33,7 +33,7 @@ describe('ErrorFallback', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         renderWithBoundary();
 
-        expect(screen.getByRole('alert').textContent).toContain('Seus clientes continuam salvos');
+        expect(screen.getByRole('alert').textContent).toContain('Os dados já gravados não são apagados');
     });
 
     it('"Tentar de novo" desenha a tela outra vez', () => {

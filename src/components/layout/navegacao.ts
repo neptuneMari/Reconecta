@@ -1,14 +1,29 @@
 import {
     CalendarCheck,
+    ListTodo,
+    Columns3,
     ChartColumnBig,
     LayoutDashboard,
+    Headset,
     Settings,
     Sheet,
     UsersRound,
+    BriefcaseBusiness,
     type LucideIcon,
 } from 'lucide-react';
 
-export const VIEWS = ['inicio', 'clientes', 'agenda', 'planilhas', 'relatorios', 'configuracoes'] as const;
+export const VIEWS = [
+    'inicio',
+    'operacao',
+    'clientes',
+    'pipeline',
+    'agenda',
+    'tarefas',
+    'especialistas',
+    'planilhas',
+    'relatorios',
+    'configuracoes',
+] as const;
 export type AppView = (typeof VIEWS)[number];
 
 export interface PaginaInfo {
@@ -20,22 +35,46 @@ export interface PaginaInfo {
 
 export const PAGINAS: Record<AppView, PaginaInfo> = {
     inicio: {
-        label: 'Início',
+        label: 'Dashboard',
         icon: LayoutDashboard,
-        title: 'Início',
-        description: 'O que fazer hoje e como estão os seus resultados.',
+        title: 'Dashboard',
+        description: 'Acompanhe seus indicadores e resultados.',
+    },
+    operacao: {
+        label: 'Minha operação',
+        icon: Headset,
+        title: 'Minha operação',
+        description: 'Organize seus contatos, prioridades e retornos.',
     },
     clientes: {
-        label: 'Clientes',
+        label: 'Clientes e leads',
         icon: UsersRound,
-        title: 'Clientes',
+        title: 'Clientes e leads',
         description: 'Contatos, respostas e encaminhamentos.',
     },
+    pipeline: {
+        label: 'Pipeline',
+        icon: Columns3,
+        title: 'Pipeline',
+        description: 'Acompanhe as etapas do relacionamento com seus clientes.',
+    },
     agenda: {
-        label: 'Agendamentos',
+        label: 'Agenda',
         icon: CalendarCheck,
-        title: 'Agendamentos',
+        title: 'Agenda',
         description: 'Acompanhe seus retornos e organize seus contatos',
+    },
+    tarefas: {
+        label: 'Tarefas',
+        icon: ListTodo,
+        title: 'Central de tarefas',
+        description: 'Organize suas pendências e atividades.',
+    },
+    especialistas: {
+        label: 'Especialistas',
+        icon: BriefcaseBusiness,
+        title: 'Especialistas',
+        description: 'Acompanhe clientes interessados e encaminhamentos.',
     },
     planilhas: {
         label: 'Planilhas',
@@ -58,7 +97,9 @@ export const PAGINAS: Record<AppView, PaginaInfo> = {
 };
 
 export const MENU: { label: string; items: AppView[] }[] = [
-    { label: 'Principal', items: ['inicio', 'clientes', 'agenda'] },
+    { label: 'Principal', items: ['inicio', 'operacao'] },
+    { label: 'Relacionamento', items: ['clientes', 'pipeline', 'agenda', 'tarefas'] },
+    { label: 'Comercial', items: ['especialistas'] },
     { label: 'Dados e análises', items: ['planilhas', 'relatorios'] },
 ];
 

@@ -1,12 +1,19 @@
 import styled from 'styled-components';
 import { cartao } from '../agenda/Planner.styles';
 
-export type TomCartao = 'vermelho' | 'verde' | 'cinza';
+export type TomCartao = 'vermelho' | 'verde' | 'cinza' | 'azul' | 'roxo' | 'esmeralda';
 
 export const CORES_CARTAO: Record<TomCartao, { linha: string; fundo: string; icone: string }> = {
+    azul: { linha: '#2563EB', fundo: 'light-dark(#DBEAFE,#172554)', icone: 'light-dark(#1D4ED8,#93C5FD)' },
+    roxo: { linha: '#8B5CF6', fundo: 'light-dark(#EDE9FE,#312E51)', icone: 'light-dark(#6D28D9,#C4B5FD)' },
+    esmeralda: {
+        linha: '#059669',
+        fundo: 'light-dark(#D1FAE5,#12382D)',
+        icone: 'light-dark(#047857,#6EE7B7)',
+    },
     vermelho: { linha: '#E5484D', fundo: 'light-dark(#FDE6E7, #3F1A1D)', icone: '#D7141A' },
     verde: { linha: '#22A55B', fundo: 'light-dark(#DDF3E5, #15301F)', icone: '#1B9A4F' },
-    cinza: { linha: '#A3A8B3', fundo: 'light-dark(#FDE6E7, #3F1A1D)', icone: '#D7141A' },
+    cinza: { linha: '#A3A8B3', fundo: 'light-dark(#F0F1F3, #303036)', icone: 'light-dark(#525866, #C5C9D0)' },
 };
 
 export const Cartoes = styled.div`
@@ -31,7 +38,7 @@ export const Cartao = styled.button<{ $active: boolean }>`
     align-items: center;
     gap: 14px;
     min-width: 0;
-    min-height: 92px;
+    min-height: 82px;
     overflow: hidden;
     padding: 16px 14px;
     border-color: ${({ theme, $active }) => ($active ? 'light-dark(#F08A8D, #8E3438)' : theme.colors.border)};
@@ -78,9 +85,9 @@ export const Icone = styled.span<{ $tone: TomCartao }>`
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
     background: ${({ $tone }) => CORES_CARTAO[$tone].fundo};
     color: ${({ $tone }) => CORES_CARTAO[$tone].icone};
 
@@ -113,5 +120,6 @@ export const Linha = styled.svg`
     right: 0;
     bottom: 0;
     width: 58%;
-    height: 40px;
+    height: 25px;
+    opacity: 0.55;
 `;

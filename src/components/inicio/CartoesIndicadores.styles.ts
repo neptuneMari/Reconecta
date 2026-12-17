@@ -1,21 +1,23 @@
 import styled from 'styled-components';
+import { moverSpotlight, spotlight } from '../ui/spotlight';
 
 export const Grid = styled.ul`
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
 `;
 
-export const Kpi = styled.li<{ $clickable: boolean }>`
+export const Kpi = styled.li.attrs({ onPointerMove: moverSpotlight })<{ $clickable: boolean }>`
+    ${spotlight}
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    height: 100%;
-    padding: 18px 20px;
+    min-width: 0;
+    padding: 14px 16px;
     border: 1px solid ${({ theme }) => theme.colors.border};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.surface};
@@ -47,7 +49,7 @@ export const Icon = styled.span<{ $background: string; $color: string }>`
 
 export const Value = styled.strong`
     display: block;
-    font-size: 2rem;
+    font-size: 1.75rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.1;

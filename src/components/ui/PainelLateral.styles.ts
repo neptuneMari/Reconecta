@@ -15,7 +15,8 @@ export const Backdrop = styled.div`
     inset: 0;
     z-index: 49;
     background: rgba(16, 17, 20, 0.4);
-    animation: ${aparecer} 0.18s ease-out;
+    backdrop-filter: blur(4px);
+    animation: ${aparecer} ${({ theme }) => theme.motion.normal} ease-out;
 `;
 
 export const Painel = styled.div`
@@ -23,18 +24,20 @@ export const Painel = styled.div`
     inset: 0 0 0 auto;
     z-index: 50;
     width: min(460px, 100vw);
-    padding: 16px;
+    padding: 20px;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
     background: ${({ theme }) => theme.colors.background};
-    box-shadow: -8px 0 24px rgba(16, 17, 20, 0.18);
-    animation: ${entrar} 0.2s ease-out;
+    border-left: 1px solid ${({ theme }) => theme.colors.border};
+    box-shadow: ${({ theme }) => theme.elevation.overlay};
+    animation: ${entrar} ${({ theme }) => theme.motion.drawer} ${({ theme }) => theme.motion.ease};
 
     &:focus {
         outline: none;
     }
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-        padding: 8px;
+        padding: 12px;
     }
 `;

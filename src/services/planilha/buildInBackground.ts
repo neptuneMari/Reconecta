@@ -29,6 +29,15 @@ export const buildWorkbookInBackground = async (clientes: Cliente[]): Promise<Ar
             worker.terminate();
         };
 
-        worker.postMessage(clientes);
+        worker.onmessageerror = () => {
+            worker.terminate();
+            reject(new Error('Não foi possível receber a planilha gerada.'));
+        };
+        try {
+            worker.postMessage(clientes);
+        } catch (error) {
+            worker.terminate();
+            reject(error);
+        }
     });
 };

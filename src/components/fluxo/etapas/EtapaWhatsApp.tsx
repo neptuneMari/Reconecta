@@ -1,3 +1,4 @@
+import { FieldGroup, NativeSelect } from '../../configuracoes/formStyles';
 import { ArrowLeft, Check, ExternalLink, Shuffle, UserX } from 'lucide-react';
 import { useKeyDown } from '../../../hooks/useKeyDown';
 import { formatNormalizedPhone } from '../../../utils/telefone';
@@ -12,6 +13,8 @@ interface EtapaWhatsAppProps {
     name: string;
     phone: string;
     message: string;
+    libraryOptions?: { id: string; name: string; text: string }[];
+    onSelectModel?: (text: string) => void;
     isFollowUp?: boolean;
     isVerified?: boolean;
     textInWhatsApp: TextInWhatsApp;
@@ -33,6 +36,8 @@ export const EtapaWhatsApp = ({
     name,
     phone,
     message,
+    libraryOptions = [],
+    onSelectModel,
     isFollowUp = false,
     isVerified = false,
     textInWhatsApp,
@@ -105,6 +110,26 @@ export const EtapaWhatsApp = ({
             )}
 
             <SectionLabel>Escolha a mensagem</SectionLabel>
+            {!isFollowUp && libraryOptions.length > 0 && (
+                <FieldGroup>
+                    <label htmlFor="wa-library">Modelo da biblioteca</label>
+                    <NativeSelect
+                        id="wa-library"
+                        value={libraryOptions.find((m) => m.text === message)?.id ?? ''}
+                        onChange={(e) => {
+                            const model = libraryOptions.find((m) => m.id === e.target.value);
+                            if (model) onSelectModel?.(model.text);
+                        }}
+                    >
+                        <option value="">Mensagem gerada</option>
+                        {libraryOptions.map((m) => (
+                            <option key={m.id} value={m.id}>
+                                {m.name}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </FieldGroup>
+            )}
             <Chat>
                 <Bubble aria-label="Mensagem que será enviada">{message}</Bubble>
             </Chat>

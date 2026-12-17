@@ -5,8 +5,8 @@ export const Banner = styled.div`
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    margin-bottom: 20px;
-    padding: 14px 18px;
+    margin-bottom: 14px;
+    padding: 9px 14px;
     border: 1px solid ${({ theme }) => theme.colors.warning};
     border-radius: ${({ theme }) => theme.radius.md};
     background: ${({ theme }) => theme.colors.warningBg};

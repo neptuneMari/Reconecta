@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
     Bell,
+    Search,
     Building2,
     CircleUserRound,
     FileText,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SeletorModeloRamo } from '../configuracoes/SeletorModeloRamo';
 import { FormEmpresa } from '../configuracoes/FormEmpresa';
+import { BibliotecaMensagens } from '../configuracoes/BibliotecaMensagens';
 import { FormMensagens } from '../configuracoes/FormMensagens';
 import { FormAvisos } from '../configuracoes/FormAvisos';
 import { FormModelosProposta } from '../configuracoes/FormModelosProposta';
@@ -21,13 +23,22 @@ import { FormAparencia } from '../configuracoes/FormAparencia';
 import { FormMeusDados } from '../configuracoes/FormMeusDados';
 import { FormSeguranca } from '../configuracoes/FormSeguranca';
 import { Card } from '../ui/Card';
-import { Layout, TabList, TabButton, PanelTitle } from './ConfiguracoesPage.styles';
+import {
+    Layout,
+    TabList,
+    TabButton,
+    PanelTitle,
+    SettingsSearch,
+    GroupTitle,
+    PanelDescription,
+} from './ConfiguracoesPage.styles';
 
 export type AbaConfiguracoes =
     | 'meus-dados'
     | 'empresa'
     | 'aparencia'
     | 'ramo'
+    | 'biblioteca'
     | 'mensagens'
     | 'propostas'
     | 'notificacoes'
@@ -37,7 +48,7 @@ export type AbaConfiguracoes =
 type Tab = AbaConfiguracoes;
 
 const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] = [
-    { id: 'meus-dados', label: 'Meus dados', icon: CircleUserRound, description: 'Seu nome, foto e contato' },
+    { id: 'meus-dados', label: 'Meu perfil', icon: CircleUserRound, description: 'Seu nome, foto e contato' },
     { id: 'empresa', label: 'Empresa', icon: Building2, description: 'Nome, assinatura, site e e-mail' },
     { id: 'aparencia', label: 'Aparência', icon: Palette, description: 'Tema claro ou escuro' },
     {
@@ -45,6 +56,12 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] 
         label: 'Modelos por ramo',
         icon: LayoutTemplate,
         description: 'Textos prontos por tipo de negócio',
+    },
+    {
+        id: 'biblioteca',
+        label: 'Biblioteca de mensagens',
+        icon: MessageSquareText,
+        description: 'Modelos Venngo, favoritos e prévia',
     },
     {
         id: 'mensagens',
@@ -60,9 +77,9 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] 
     },
     {
         id: 'notificacoes',
-        label: 'Notificações',
+        label: 'Automações e avisos',
         icon: Bell,
-        description: 'Avisos do sino no topo da página',
+        description: 'Regras de acompanhamento e lembretes',
     },
     {
         id: 'seguranca',
@@ -78,7 +95,7 @@ const TABS: { id: Tab; label: string; icon: LucideIcon; description: string }[] 
     },
     {
         id: 'privacidade',
-        label: 'Privacidade e cópias',
+        label: 'Dados e backups',
         icon: ShieldCheck,
         description: 'LGPD, cópia de segurança e limpeza',
     },
@@ -90,6 +107,7 @@ const FORMS: Record<Exclude<Tab, 'privacidade' | 'atividades'>, ReactNode> = {
     aparencia: <FormAparencia />,
     seguranca: <FormSeguranca />,
     ramo: <SeletorModeloRamo />,
+    biblioteca: <BibliotecaMensagens />,
     mensagens: <FormMensagens />,
     propostas: <FormModelosProposta />,
     notificacoes: <FormAvisos />,
@@ -107,37 +125,77 @@ export const ConfiguracoesPage = ({
     initialTab = 'meus-dados',
 }: ConfiguracoesPageProps) => {
     const [tab, setTab] = useState<Tab>(initialTab);
+    const [query, setQuery] = useState('');
+    const groups = [
+        { label: 'Conta e preferências', ids: ['meus-dados', 'empresa', 'aparencia'] },
+        { label: 'Atendimento', ids: ['biblioteca', 'mensagens', 'propostas', 'ramo', 'notificacoes'] },
+        { label: 'Segurança e dados', ids: ['seguranca', 'privacidade', 'atividades'] },
+    ];
+    const normalize = (value: string) =>
+        value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    const hasResults = TABS.some((t) =>
+        normalize(t.label + ' ' + t.description).includes(normalize(query.trim())),
+    );
     const current = TABS.find(({ id }) => id === tab)!;
 
     return (
         <Layout>
-            <TabList role="tablist" aria-label="Seções de configurações" aria-orientation="vertical">
-                {TABS.map(({ id, label, icon: Icon, description }) => (
-                    <TabButton
-                        key={id}
-                        role="tab"
-                        id={`tab-${id}`}
-                        aria-selected={tab === id}
-                        aria-controls={`panel-${id}`}
-                        $active={tab === id}
-                        onClick={() => setTab(id)}
-                    >
-                        <Icon size={20} aria-hidden="true" />
-                        <span>
-                            <strong>{label}</strong>
-                            <small>{description}</small>
-                        </span>
-                    </TabButton>
-                ))}
+            <TabList aria-label="Seções de configurações">
+                <SettingsSearch>
+                    <Search size={16} aria-hidden="true" />
+                    <input
+                        type="search"
+                        aria-label="Buscar configurações"
+                        placeholder="Buscar configurações"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                    />
+                </SettingsSearch>
+                {!hasResults && <p role="status">Nenhuma configuração encontrada.</p>}
+                {groups.map((group) => {
+                    const items = group.ids.flatMap((id) =>
+                        TABS.filter(
+                            (t) =>
+                                t.id === id &&
+                                normalize(t.label + ' ' + t.description).includes(normalize(query.trim())),
+                        ),
+                    );
+                    return items.length ? (
+                        <section key={group.label}>
+                            <GroupTitle>{group.label}</GroupTitle>
+                            {items.map(({ id, label, icon: Icon, description }) => (
+                                <TabButton
+                                    key={id}
+                                    type="button"
+                                    id={`tab-${id}`}
+                                    aria-pressed={tab === id}
+                                    aria-controls={`panel-${id}`}
+                                    $active={tab === id}
+                                    onClick={() => setTab(id)}
+                                >
+                                    <Icon size={20} aria-hidden="true" />
+                                    <span>
+                                        <strong>{label}</strong>
+                                        <small>{description}</small>
+                                    </span>
+                                </TabButton>
+                            ))}
+                        </section>
+                    ) : null;
+                })}
             </TabList>
 
             {tab === 'privacidade' ? (
-                <div role="tabpanel" id="panel-privacidade" aria-labelledby="tab-privacidade">
+                <div role="region" id="panel-privacidade" aria-label="Dados e backups">
                     {privacyPanel}
                 </div>
             ) : (
-                <Card role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+                <Card role="region" id={`panel-${tab}`} aria-label={current.label}>
                     <PanelTitle>{current.label}</PanelTitle>
+                    <PanelDescription>{current.description}</PanelDescription>
                     {tab === 'atividades' ? activityPanel : FORMS[tab]}
                 </Card>
             )}

@@ -32,21 +32,21 @@ const buildKpis = (summary: ResumoRelatorio, previous?: ResumoRelatorio): KpiIte
         label: 'Clientes cadastrados',
         value: summary.novosClientes,
         icon: Users,
-        tone: 'dark',
+        tone: 'blue',
         note: describeChange(summary.novosClientes, previous?.novosClientes),
     },
     {
         label: 'Propostas enviadas',
         value: summary.proposalsSent,
         icon: Send,
-        tone: 'red',
+        tone: 'purple',
         note: describeChange(summary.proposalsSent, previous?.proposalsSent),
     },
     {
         label: 'Contatos realizados',
         value: summary.contatosRealizados,
         icon: PhoneCall,
-        tone: 'dark',
+        tone: 'blue',
         note: [
             summary.ligacoes > 0 && `${summary.ligacoes} ${summary.ligacoes === 1 ? 'ligação' : 'ligações'}`,
             describeChange(summary.contatosRealizados, previous?.contatosRealizados),
@@ -72,7 +72,7 @@ const buildKpis = (summary: ResumoRelatorio, previous?: ResumoRelatorio): KpiIte
         label: 'Tempo médio de resposta',
         value: descreverEspera(summary.tempoMedioResposta),
         icon: Hourglass,
-        tone: 'green',
+        tone: 'purple',
         note:
             summary.tempoMedioResposta === undefined
                 ? 'Sem respostas no período'

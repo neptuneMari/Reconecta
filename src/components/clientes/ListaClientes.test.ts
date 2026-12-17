@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcoesClientesContext, type AcoesClientes } from '../../context/useAcoesClientes';
 import { theme } from '../../styles/theme';
 import { makeCliente } from '../../test/factories';
+import { TooltipProvider } from '../ui/Tooltip';
 import { ListaClientes, PAGE_SIZE } from './ListaClientes';
 
 const clientes = Array.from({ length: 20 }, (_, index) =>
@@ -20,7 +21,11 @@ const renderList = (props: Partial<ComponentProps<typeof ListaClientes>> = {}) =
             createElement(
                 AcoesClientesContext.Provider,
                 { value: { clientes } as unknown as AcoesClientes },
-                createElement(ListaClientes, { clientes, emptyMessage: 'Nenhum cliente.', ...props }),
+                createElement(
+                    TooltipProvider,
+                    null,
+                    createElement(ListaClientes, { clientes, emptyMessage: 'Nenhum cliente.', ...props }),
+                ),
             ),
         ),
     );
@@ -79,7 +84,8 @@ describe('ListaClientes', () => {
         fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Cliente 1' }));
         fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar clientes visíveis' }));
         fireEvent.click(screen.getByRole('button', { name: 'Abrir ficha de Cliente 1' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Editar Cliente 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Mais ações para Cliente 1' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Editar cadastro' }));
         fireEvent.click(screen.getByRole('button', { name: 'Mais ações para Cliente 1' }));
         fireEvent.click(screen.getByRole('menuitem', { name: 'Contatar' }));
 

@@ -12,8 +12,8 @@ export const AvisoSemClientes = ({ onStart }: AvisoSemClientesProps) => (
         <Content>
             <h1 id="hero-title">Nenhum cliente ainda</h1>
             <p>
-                Cadastre o primeiro cliente aqui embaixo ou importe uma lista em Planilhas. Quer ver como fica
-                com dados? Abra a demonstração.
+                Cadastre o primeiro cliente em Minha operação ou importe uma lista em Planilhas. Quer ver como
+                fica com dados? Abra a demonstração.
             </p>
         </Content>
         <Actions>

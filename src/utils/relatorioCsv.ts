@@ -22,7 +22,7 @@ export type ExportField = (typeof REPORT_EXPORT_FIELDS)[number]['id'];
 
 export const ALL_EXPORT_FIELDS: ExportField[] = REPORT_EXPORT_FIELDS.map(({ id }) => id);
 
-const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_START = /^(?:[\t\r\n]|\s*[=+\-@])/;
 
 export const toCsvCell = (value: string): string => {
     const safe = FORMULA_START.test(value) ? `'${value}` : value;

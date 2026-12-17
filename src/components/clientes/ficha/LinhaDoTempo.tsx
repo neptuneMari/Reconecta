@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { History } from 'lucide-react';
+import { History, CheckCircle2 } from 'lucide-react';
+import { useTarefasLocais } from '../../../hooks/useTarefasLocais';
 import type { Cliente } from '../../../types/cliente';
 import {
     agruparPorMes,
@@ -10,7 +11,8 @@ import {
 } from '../../../utils/relacionamento';
 import { Card, CardHeader, IconTile } from '../../ui/Card';
 import { EventIcon } from '../../ui/EventIcon';
-import { Eventos, Filtro, Filtros, Mes, Vazio } from './LinhaDoTempo.styles';
+import { EmptyState } from '../../ui/EmptyState';
+import { Eventos, Filtro, Filtros, Mes } from './LinhaDoTempo.styles';
 
 const hora = (iso: string) =>
     new Date(iso).toLocaleString('pt-BR', {
@@ -21,6 +23,14 @@ const hora = (iso: string) =>
     });
 
 export const LinhaDoTempo = ({ cliente }: { cliente: Cliente }) => {
+    const tarefas = useTarefasLocais();
+    const concluidas = useMemo(
+        () =>
+            tarefas
+                .filter((t) => t.client === cliente.id && t.done)
+                .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
+        [tarefas, cliente.id],
+    );
     const [filtro, setFiltro] = useState<FiltroHistorico>('tudo');
     const contagem = useMemo(() => contarPorFiltro(cliente.history), [cliente.history]);
     const meses = useMemo(
@@ -40,6 +50,27 @@ export const LinhaDoTempo = ({ cliente }: { cliente: Cliente }) => {
                     </IconTile>
                 }
             />
+            {concluidas.length > 0 && (
+                <Mes aria-label="Tarefas concluídas vinculadas">
+                    <h3>Tarefas concluídas · {concluidas.length}</h3>
+                    <Eventos>
+                        {concluidas.map((tarefa) => (
+                            <li key={tarefa.id}>
+                                <CheckCircle2 size={20} color="var(--success, #16a34a)" aria-hidden="true" />
+                                <div>
+                                    <strong>{tarefa.title}</strong>
+                                    <small>Tarefa vinculada{tarefa.archived ? ' · Arquivada' : ''}</small>
+                                </div>
+                                <small>
+                                    {tarefa.completedAt && /^\d{4}-\d{2}-\d{2}$/.test(tarefa.completedAt)
+                                        ? tarefa.completedAt.split('-').reverse().join('/')
+                                        : 'Sem data registrada'}
+                                </small>
+                            </li>
+                        ))}
+                    </Eventos>
+                </Mes>
+            )}
             <Filtros role="group" aria-label="Mostrar no histórico">
                 {FILTROS_HISTORICO.map(({ id, label }) => (
                     <Filtro
@@ -56,7 +87,11 @@ export const LinhaDoTempo = ({ cliente }: { cliente: Cliente }) => {
                 ))}
             </Filtros>
             {meses.length === 0 ? (
-                <Vazio>Nada registrado ainda.</Vazio>
+                <EmptyState
+                    icon={<History size={24} />}
+                    title="Nenhum evento encontrado"
+                    hint="Os atendimentos e alterações aparecerão aqui."
+                />
             ) : (
                 meses.map(({ mes, eventos }) => (
                     <Mes key={mes} aria-label={mes}>

@@ -8,6 +8,7 @@ const brilho = keyframes`
 export const Esqueleto = styled.span<{ $w?: string; $h?: string; $round?: boolean }>`
     display: block;
     width: ${({ $w = '100%' }) => $w};
+    max-width: 100%;
     height: ${({ $h = '14px' }) => $h};
     border-radius: ${({ theme, $round }) => ($round ? '50%' : theme.radius.sm)};
     background: linear-gradient(
@@ -95,5 +96,17 @@ export const EsqueletoLinhas = ({ count = 6 }: { count?: number }) => (
                 <Esqueleto $w="60px" />
             </Linha>
         ))}
+    </div>
+);
+
+export const EsqueletoPagina = () => (
+    <div role="status" aria-label="Carregando página" style={{ display: 'grid', gap: 20 }}>
+        <Esqueleto $w="min(240px, 70%)" $h="28px" aria-hidden="true" />
+        <EsqueletoCartoes />
+        <Cartao aria-hidden="true">
+            {Array.from({ length: 5 }, (_, i) => (
+                <Esqueleto key={i} $h="36px" />
+            ))}
+        </Cartao>
     </div>
 );

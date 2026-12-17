@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
     ArrowDownRight,
     ArrowRight,
@@ -10,7 +10,7 @@ import {
     Users,
     type LucideIcon,
 } from 'lucide-react';
-import type { Cliente } from '../../types/cliente';
+import { isRespostaDoCliente, type Cliente } from '../../types/cliente';
 import {
     buildDailySeries,
     buildResumo,
@@ -18,8 +18,12 @@ import {
     getPresetRange,
     toCumulative,
 } from '../../utils/relatorios';
-import { Chart } from '../graficos/Chart';
-import { buildSparklineOption } from '../graficos/chartOptions';
+import { PROPOSAL_EVENTS } from '../../utils/retornos';
+import type { PeriodoDashboard } from './dashboardFilters';
+import type { DashboardKpi } from './dashboardLayout';
+import { Sparkline } from '../graficos/Sparkline';
+import { ListaDetalhesClientes } from './ListaDetalhesClientes';
+import { Card } from '../ui/Card';
 import { Abrir, Grid, Kpi, Top, Icon, Value, Label, Bottom, Trend, Spark } from './CartoesIndicadores.styles';
 import { theme } from '../../styles/theme';
 
@@ -27,10 +31,14 @@ export type DestinoIndicador = 'clientes' | 'interessados' | 'relatorios';
 
 interface CartoesIndicadoresProps {
     clientes: Cliente[];
+    hiddenKpis?: DashboardKpi[];
     onOpen?: (destino: DestinoIndicador) => void;
+    periodo?: PeriodoDashboard;
+    onOpenCliente?: (id: string) => void;
 }
 
 interface KpiItem {
+    id: DashboardKpi;
     label: string;
     value: string;
     icon: LucideIcon;
@@ -41,11 +49,30 @@ interface KpiItem {
     trend?: { current: number; previous: number };
     note?: string;
     destino: DestinoIndicador;
+    matches?: Cliente[];
 }
 
-export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps) => {
+export const CartoesIndicadores = ({
+    clientes,
+    onOpen,
+    periodo = 'tudo',
+    onOpenCliente,
+    hiddenKpis = [],
+}: CartoesIndicadoresProps) => {
+    const [selected, setSelected] = useState<string | null>(null);
+    const [limit, setLimit] = useState(20);
     const items = useMemo<KpiItem[]>(() => {
-        const summary = buildResumo(clientes, getPresetRange('tudo', clientes));
+        const range = getPresetRange(periodo, clientes);
+        const summary = buildResumo(clientes, range);
+        const inRange = (date: string) => Date.parse(date) >= +range.start && Date.parse(date) <= +range.end;
+        const proposals = clientes.filter((c) =>
+            c.history.some((e) => inRange(e.date) && PROPOSAL_EVENTS.includes(e.type)),
+        );
+        const responses = clientes.filter((c) =>
+            c.history.some((e) => inRange(e.date) && isRespostaDoCliente(e)),
+        );
+        const responseIds = new Set(responses.map((c) => c.id));
+        const converted = proposals.filter((c) => responseIds.has(c.id));
         const series = buildDailySeries(clientes, getPresetRange('30d', clientes));
         const interessados = clientes.filter(({ response }) => response === 'Interessado').length;
         const encaminhados = clientes.filter(
@@ -54,7 +81,9 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
 
         return [
             {
-                label: 'Total de clientes',
+                id: 'clientes',
+                label: periodo === 'tudo' ? 'Total de clientes' : 'Clientes ativos',
+                matches: clientes,
                 value: clientes.length.toLocaleString('pt-BR'),
                 icon: Users,
                 background: theme.colors.background,
@@ -65,7 +94,9 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                 destino: 'clientes',
             },
             {
+                id: 'propostas',
                 label: 'Propostas enviadas',
+                matches: proposals,
                 value: summary.proposalsSent.toLocaleString('pt-BR'),
                 icon: Send,
                 background: theme.colors.background,
@@ -76,8 +107,10 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                 destino: 'relatorios',
             },
             {
+                id: 'respostas',
                 label: 'Respostas',
-                value: summary.responded.toLocaleString('pt-BR'),
+                value: responses.length.toLocaleString('pt-BR'),
+                matches: responses,
                 icon: MessageSquareReply,
                 background: theme.colors.background,
                 color: theme.colors.text,
@@ -87,16 +120,20 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                 destino: 'relatorios',
             },
             {
+                id: 'taxa',
                 label: 'Taxa de resposta',
-                value: `${summary.responseRate}%`,
+                matches: converted,
+                value: `${proposals.length ? Math.round((converted.length / proposals.length) * 100) : 0}%`,
                 icon: Percent,
                 background: theme.colors.background,
                 color: theme.colors.text,
-                note: `${summary.responded} de ${summary.clientesComProposta} clientes com proposta responderam`,
+                note: `${converted.length} de ${proposals.length} clientes com proposta responderam no período`,
                 destino: 'relatorios',
             },
             {
-                label: 'Interessados',
+                id: 'interessados',
+                label: 'Interessados (status atual)',
+                matches: clientes.filter((c) => c.response === 'Interessado'),
                 value: interessados.toLocaleString('pt-BR'),
                 icon: ThumbsUp,
                 background: theme.colors.background,
@@ -108,76 +145,101 @@ export const CartoesIndicadores = ({ clientes, onOpen }: CartoesIndicadoresProps
                 destino: 'interessados',
             },
         ];
-    }, [clientes]);
+    }, [clientes, periodo]);
 
+    const visible = items.filter((item) => !hiddenKpis.includes(item.id));
+    const detail = visible.find((item) => item.label === selected);
     return (
-        <Grid aria-label="Indicadores">
-            {items.map(
-                ({
-                    label,
-                    value,
-                    icon: ItemIcon,
-                    background,
-                    color,
-                    spark,
-                    sparkColor,
-                    trend,
-                    note,
-                    destino,
-                }) => {
-                    const direction =
-                        !trend || trend.current === trend.previous
-                            ? 'flat'
-                            : trend.current > trend.previous
-                              ? 'up'
-                              : 'down';
-                    const TrendIcon = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight }[direction];
+        <>
+            {visible.length === 0 && <p>Nenhum indicador visível. Use Personalizar painel para exibi-los.</p>}
+            <Grid aria-label="Indicadores">
+                {visible.map(
+                    ({
+                        label,
+                        value,
+                        icon: ItemIcon,
+                        background,
+                        color,
+                        spark,
+                        sparkColor,
+                        trend,
+                        note,
+                        destino,
+                    }) => {
+                        const direction =
+                            !trend || trend.current === trend.previous
+                                ? 'flat'
+                                : trend.current > trend.previous
+                                  ? 'up'
+                                  : 'down';
+                        const TrendIcon = { up: ArrowUpRight, down: ArrowDownRight, flat: ArrowRight }[
+                            direction
+                        ];
 
-                    return (
-                        <Kpi key={label} $clickable={Boolean(onOpen)}>
-                            <Top>
-                                <Label>{label}</Label>
-                                <Icon $background={background} $color={color} aria-hidden="true">
-                                    <ItemIcon size={18} />
-                                </Icon>
-                            </Top>
-                            <Value>{value}</Value>
-                            {onOpen && (
-                                <Abrir
-                                    type="button"
-                                    onClick={() => onOpen(destino)}
-                                    aria-label={`${label}: ${value}. ${destino === 'relatorios' ? 'Ver nos relatórios' : 'Ver a lista de clientes'}`}
-                                />
-                            )}
-                            <Bottom>
-                                {trend ? (
-                                    <Trend
-                                        $up={direction === 'up'}
-                                        title={`${trend.previous} nos 7 dias anteriores`}
-                                    >
-                                        <TrendIcon size={16} aria-hidden="true" />
-                                        {trend.current}
-                                        <span>nos últimos 7 dias</span>
-                                    </Trend>
-                                ) : (
-                                    <Trend $up={false}>
-                                        <span>{note}</span>
-                                    </Trend>
+                        return (
+                            <Kpi key={label} $clickable={Boolean(onOpen || onOpenCliente)}>
+                                <Top>
+                                    <Label>{label}</Label>
+                                    <Icon $background={background} $color={color} aria-hidden="true">
+                                        <ItemIcon size={18} />
+                                    </Icon>
+                                </Top>
+                                <Value>{value}</Value>
+                                {(onOpen || onOpenCliente) && (
+                                    <Abrir
+                                        type="button"
+                                        onClick={() => {
+                                            if (onOpenCliente) {
+                                                setSelected(label);
+                                                setLimit(20);
+                                            } else onOpen?.(destino);
+                                        }}
+                                        aria-label={`${label}: ${value}. Ver detalhes`}
+                                    />
                                 )}
-                                {spark && (
-                                    <Spark>
-                                        <Chart
-                                            option={buildSparklineOption(spark, sparkColor ?? color)}
-                                            height={44}
-                                            ariaLabel={`Tendência de ${label.toLowerCase()} nos últimos 30 dias`}
-                                        />
-                                    </Spark>
-                                )}
-                            </Bottom>
-                        </Kpi>
-                    );
-                },
+                                <Bottom>
+                                    {trend ? (
+                                        <Trend
+                                            $up={direction === 'up'}
+                                            title={`${trend.previous} nos 7 dias anteriores`}
+                                        >
+                                            <TrendIcon size={16} aria-hidden="true" />
+                                            {trend.current}
+                                            <span>nos últimos 7 dias</span>
+                                        </Trend>
+                                    ) : (
+                                        <Trend $up={false}>
+                                            <span>{note}</span>
+                                        </Trend>
+                                    )}
+                                    {spark && (
+                                        <Spark>
+                                            <Sparkline
+                                                data={spark}
+                                                color={sparkColor ?? color}
+                                                label={`Tendência de ${label.toLowerCase()} nos últimos 30 dias`}
+                                            />
+                                        </Spark>
+                                    )}
+                                </Bottom>
+                            </Kpi>
+                        );
+                    },
+                )}
+            </Grid>
+            {detail && (
+                <Card aria-label="Detalhes do indicador">
+                    <ListaDetalhesClientes
+                        title={detail.label}
+                        description="Clientes únicos relacionados ao indicador."
+                        clients={detail.matches ?? []}
+                        limit={limit}
+                        onMore={() => setLimit((n) => n + 20)}
+                        onClose={() => setSelected(null)}
+                        onOpen={onOpenCliente}
+                    />
+                </Card>
             )}
-        </Grid>
+        </>
     );
 };

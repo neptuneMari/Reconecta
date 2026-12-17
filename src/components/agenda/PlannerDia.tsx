@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { ListaFeitos, ListaTarefas, type AcoesTarefa } from './ItensPlanner';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { Empty, EmptyAction, Panel, SectionTitle } from './Planner.styles';
-import { DateTag, Layout, Main, Numbers } from './PlannerDia.styles';
+import { DateTag, Layout, Main, Numbers, TimelineScroll } from './PlannerDia.styles';
 import type { ArrastarSoltar } from './useArrastarSoltar';
 
 interface PlannerDiaProps extends AcoesTarefa {
@@ -52,12 +52,16 @@ export const PlannerDia = ({
                         </div>
                         <Numbers>
                             <div>
-                                <dt>A fazer</dt>
-                                <dd>{tarefas.length + (isToday ? atrasadas.length : 0)}</dd>
+                                <dt>Agendamentos</dt>
+                                <dd>{tarefas.length}</dd>
                             </div>
                             <div>
-                                <dt>Feitos</dt>
+                                <dt>Concluídos</dt>
                                 <dd>{feitos.length}</dd>
+                            </div>
+                            <div>
+                                <dt>Atrasados</dt>
+                                <dd>{isToday ? atrasadas.length : 0}</dd>
                             </div>
                         </Numbers>
                     </DateTag>
@@ -112,18 +116,20 @@ export const PlannerDia = ({
                 <Panel aria-labelledby="hours-title">
                     <SectionTitle id="hours-title">
                         <Clock size={16} aria-hidden="true" />
-                        Horários
+                        Linha do tempo
                     </SectionTitle>
-                    <LinhaDoTempo
-                        days={[day]}
-                        today={today}
-                        tarefasPorDia={new Map([[day, tarefas]])}
-                        feitosPorDia={new Map([[day, feitos]])}
-                        drag={drag}
-                        onOpenTarefa={acoes.onReschedule}
-                        onOpenCliente={acoes.onOpenCliente}
-                        onCreate={onCreate}
-                    />
+                    <TimelineScroll tabIndex={0} aria-label="Rolagem dos horários">
+                        <LinhaDoTempo
+                            days={[day]}
+                            today={today}
+                            tarefasPorDia={new Map([[day, tarefas]])}
+                            feitosPorDia={new Map([[day, feitos]])}
+                            drag={drag}
+                            onOpenTarefa={acoes.onReschedule}
+                            onOpenCliente={acoes.onOpenCliente}
+                            onCreate={onCreate}
+                        />
+                    </TimelineScroll>
                     {!isPast && (
                         <small>
                             Clique num horário livre para agendar. Arraste um cartão para mudar o horário.

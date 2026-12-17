@@ -49,6 +49,7 @@ import {
 } from '../../utils/planner';
 import { DialogoAgendarRetorno } from '../clientes/DialogoAgendarRetorno';
 import { DialogoLigacao } from '../agenda/DialogoLigacao';
+import { TarefasDoDia } from '../agenda/TarefasDoDia';
 import { FaixaDias } from '../agenda/FaixaDias';
 import { PageHeader } from '../layout/PageHeader';
 import { PAGINAS } from '../layout/navegacao';
@@ -152,20 +153,39 @@ export const AgendaPage = ({
     const [janela, setJanela] = useState<Janela>();
     const [filtro, setFiltro] = useState<FiltroPlanner>(FILTRO_VAZIO);
     const [ligando, setLigando] = useState<Cliente & { phone: string }>();
+    const [responsavel, setResponsavel] = useState('');
+    const responsaveis = useMemo(
+        () =>
+            [
+                ...new Set(clientes.map((c) => c.responsible?.trim()).filter((r): r is string => Boolean(r))),
+            ].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+        [clientes],
+    );
+    const clientesFiltrados = useMemo(
+        () =>
+            clientes.filter(
+                (c) =>
+                    !responsavel ||
+                    (responsavel === '__sem__'
+                        ? !c.responsible?.trim()
+                        : c.responsible?.trim() === responsavel),
+            ),
+        [clientes, responsavel],
+    );
     const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
     const visao: Visao = isPhone && (escolhida === 'mes' || escolhida === 'semana') ? 'dia' : escolhida;
 
     const todasTarefas = useMemo(
-        () => getTarefas(clientes, notifications, fromChaveDia(today)),
-        [clientes, notifications, today],
+        () => getTarefas(clientesFiltrados, notifications, fromChaveDia(today)),
+        [clientesFiltrados, notifications, today],
     );
-    const todosFeitos = useMemo(() => getFeitos(clientes), [clientes]);
+    const todosFeitos = useMemo(() => getFeitos(clientesFiltrados), [clientesFiltrados]);
     const tarefas = useMemo(() => filtrarTarefas(todasTarefas, filtro, today), [todasTarefas, filtro, today]);
     const feitos = useMemo(() => filtrarFeitos(todosFeitos, filtro), [todosFeitos, filtro]);
     const historico = useMemo(
-        () => filtrarHistorico(getHistoricoAgendamentos(clientes), filtro),
-        [clientes, filtro],
+        () => filtrarHistorico(getHistoricoAgendamentos(clientesFiltrados), filtro),
+        [clientesFiltrados, filtro],
     );
     const tarefasPorDia = useMemo(() => agrupar(tarefas), [tarefas]);
     const feitosPorDia = useMemo(() => agrupar(feitos), [feitos]);
@@ -253,7 +273,11 @@ export const AgendaPage = ({
             onClick: () => abrir('lista', 'agendado'),
         },
     ] as const;
-    const filtrosAtivos = (tomAtivo ? 1 : 0) + (filtro.canal === 'todos' ? 0 : 1);
+    const filtrosAtivos =
+        (tomAtivo ? 1 : 0) +
+        (filtro.canal === 'todos' ? 0 : 1) +
+        (responsavel ? 1 : 0) +
+        (filtro.busca.trim() ? 1 : 0);
 
     return (
         <>
@@ -358,8 +382,40 @@ export const AgendaPage = ({
                             ))}
                         </select>
                     </Canal>
+                    <Canal>
+                        Responsável:
+                        <select
+                            value={responsavel}
+                            onChange={(e) => setResponsavel(e.target.value)}
+                            aria-label="Filtrar por responsável"
+                        >
+                            <option value="">Todos</option>
+                            <option value="__sem__">Sem responsável</option>
+                            {responsaveis.map((r) => (
+                                <option key={r} value={r}>
+                                    {r}
+                                </option>
+                            ))}
+                        </select>
+                    </Canal>
+                    <BotaoFiltros
+                        type="button"
+                        $active={false}
+                        onClick={() => {
+                            setFiltro(FILTRO_VAZIO);
+                            setResponsavel('');
+                        }}
+                    >
+                        Limpar filtros
+                    </BotaoFiltros>
                 </PainelFiltros>
             )}
+
+            <TarefasDoDia
+                day={visao === 'mes' ? selected : cursor}
+                clientes={clientes}
+                onOpenCliente={onOpenCliente}
+            />
 
             <AreaAgenda>
                 <Corpo $side={visao === 'mes'}>
@@ -368,6 +424,16 @@ export const AgendaPage = ({
                             <CalendarioTopo>
                                 {visao !== 'lista' && (
                                     <NavButtons>
+                                        <button
+                                            type="button"
+                                            style={{ width: 'auto', padding: '0 12px' }}
+                                            onClick={() => {
+                                                setCursor(today);
+                                                setSelected(today);
+                                            }}
+                                        >
+                                            Hoje
+                                        </button>
                                         <button type="button" onClick={() => move(-1)} aria-label="Anterior">
                                             <ChevronLeft size={18} aria-hidden="true" />
                                         </button>

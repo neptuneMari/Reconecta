@@ -3,14 +3,14 @@ import styled from 'styled-components';
 export const Page = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
 `;
 
 export const Row = styled.div<{ $sideFirstOnMobile?: boolean }>`
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     align-items: ${({ $sideFirstOnMobile }) => ($sideFirstOnMobile ? 'start' : 'stretch')};
-    gap: 24px;
+    gap: 16px;
 
     > * {
         min-width: 0;
@@ -28,5 +28,5 @@ export const Row = styled.div<{ $sideFirstOnMobile?: boolean }>`
 export const Column = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
 `;

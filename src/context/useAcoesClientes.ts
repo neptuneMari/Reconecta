@@ -4,7 +4,7 @@ import type { Agendamento, Cliente, RespostaCliente, ResultadoLigacao } from '..
 
 export interface AcoesClientes {
     contact: (cliente: Cliente) => void;
-    edit: (id: string, changes: EdicaoCliente) => void;
+    edit: (id: string, changes: EdicaoCliente) => Promise<boolean>;
     setResponse: (id: string, response: RespostaCliente, specialist?: string) => void;
     setResponseMany: (ids: string[], response: RespostaCliente) => void;
     agendarRetorno: (id: string, agendamento?: Agendamento) => void;

@@ -28,7 +28,7 @@ describe('tema', () => {
 
     it('as cores do tema apontam para variáveis declaradas nas duas paletas', () => {
         expect(theme.colors.primary).toBe('var(--rc-primary)');
-        expect(declararPaleta('claro')).toContain('--rc-primary: #D7141A;');
+        expect(declararPaleta('claro')).toContain('--rc-primary: #C60919;');
         expect(declararPaleta('escuro')).toContain('--rc-surface-muted:');
     });
 });

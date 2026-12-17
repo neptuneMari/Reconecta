@@ -23,7 +23,9 @@ export const StorageErrorBanner = ({
             <OctagonAlert size={24} aria-hidden="true" />
             <p>
                 <strong>O navegador não conseguiu carregar os clientes salvos.</strong> Recarregue a página.
-                Se o aviso continuar, a planilha do Excel tem a última cópia gravada.
+                {isPlanilhaConectada
+                    ? 'Se o aviso continuar, confira a última cópia gravada na planilha do Excel.'
+                    : 'Se o aviso continuar, confira seu backup mais recente.'}
             </p>
             <Actions>
                 <Button onClick={() => window.location.reload()}>

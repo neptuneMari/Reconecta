@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 import { dropTarget, hachurado, tons, type Tom } from './Planner.styles';
 
-const GUTTER = '54px';
+const GUTTER = '64px';
 
 export const Timeline = styled.div<{ $days: number }>`
     position: relative;
@@ -41,7 +41,7 @@ export const Slot = styled.button<{ $past: boolean; $target: boolean }>`
     right: 0;
     border: 0;
     border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-    background: ${({ $past }) => ($past ? 'rgba(15, 23, 42, 0.06)' : 'transparent')};
+    background: ${({ $past }) => ($past ? 'light-dark(#fafbfc, #18191d)' : 'transparent')};
     cursor: ${({ $past }) => ($past ? 'default' : 'copy')};
 
     &:not(:disabled):hover {
@@ -64,17 +64,17 @@ export const Block = styled.button<{ $tone: Tom; $compact?: boolean }>`
     align-items: ${({ $compact }) => ($compact ? 'center' : 'flex-start')};
     gap: 2px 4px;
     overflow: hidden;
-    padding: 3px 6px;
-    border: 0;
+    padding: 4px 8px;
+    border: 1px solid ${({ theme, $tone }) => tons(theme)[$tone].strong}40;
     border-left: 3px solid ${({ theme, $tone }) => tons(theme)[$tone].strong};
-    border-radius: ${({ theme }) => theme.radius.xs};
+    border-radius: ${({ theme }) => theme.radius.sm};
     background: ${({ theme, $tone }) => tons(theme)[$tone].background};
     color: ${({ theme, $tone }) => tons(theme)[$tone].text};
     font: inherit;
     font-size: ${({ theme }) => theme.fontSize.xs};
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    box-shadow: none;
 
     strong,
     span {
@@ -116,6 +116,17 @@ export const NowLine = styled.div`
     background: ${({ theme }) => theme.colors.primary};
     pointer-events: none;
 
+    &::after {
+        content: attr(data-time);
+        position: absolute;
+        right: 100%;
+        top: -9px;
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: ${({ theme }) => theme.colors.primary};
+        color: white;
+        font-size: 10px;
+    }
     &::before {
         content: '';
         position: absolute;

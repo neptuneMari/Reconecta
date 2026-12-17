@@ -58,7 +58,7 @@ export const CartoesClientes = ({ clientes, ativo, onSelect }: CartoesClientesPr
             tom: TomCartao;
             lista: Cliente[];
         }[] = [
-            { id: 'todos', label: 'Total de clientes', icon: Users, tom: 'vermelho', lista: clientes },
+            { id: 'todos', label: 'Total de clientes', icon: Users, tom: 'azul', lista: clientes },
             {
                 id: 'whatsapp',
                 label: 'Com WhatsApp',
@@ -70,14 +70,14 @@ export const CartoesClientes = ({ clientes, ativo, onSelect }: CartoesClientesPr
                 id: 'email',
                 label: 'Com e-mail',
                 icon: Mail,
-                tom: 'vermelho',
+                tom: 'roxo',
                 lista: clientes.filter(({ email }) => Boolean(email)),
             },
             {
                 id: 'ativos',
                 label: 'Ativos',
                 icon: CalendarDays,
-                tom: 'cinza',
+                tom: 'esmeralda',
                 lista: clientes.filter((cliente) => !isInativo(cliente)),
             },
         ];

@@ -1,14 +1,28 @@
 import styled from 'styled-components';
+import { moverSpotlight, spotlight } from './spotlight';
 
-export const Card = styled.section`
+export const Card = styled.section.attrs({ onPointerMove: moverSpotlight })`
+    ${spotlight}
     background: ${({ theme }) => theme.colors.surface};
     border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: 14px;
+    border-radius: 12px;
     box-shadow: ${({ theme }) => theme.shadow};
-    padding: 22px;
+    padding: ${({ theme }) => theme.layout.cardPadding};
+    transition:
+        border-color 200ms ease,
+        box-shadow 200ms ease;
+    @media (hover: hover) {
+        &:hover {
+            border-color: color-mix(
+                in srgb,
+                ${({ theme }) => theme.colors.primary} 18%,
+                ${({ theme }) => theme.colors.border}
+            );
+        }
+    }
 
     @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-        padding: 16px;
+        padding: ${({ theme }) => theme.layout.cardPaddingMobile};
     }
 `;
 
@@ -23,7 +37,7 @@ export const Header = styled.div`
         margin: 0;
         font-size: ${({ theme }) => theme.fontSize.md};
         font-weight: 700;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     p {

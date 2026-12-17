@@ -1,10 +1,12 @@
+import { toast } from 'sonner';
+import { Modal } from '../ui/Modal';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarHeart, Clock, MessageSquareReply, Phone, Send } from 'lucide-react';
 import { useAcoesClientes } from '../../context/useAcoesClientes';
 import type { Cliente } from '../../types/cliente';
 import { formatarDuracao, resumirRelacionamento } from '../../utils/relacionamento';
 import { Card } from '../ui/Card';
-import { Colunas, Lateral, Numeros, Voltar } from './FichaCompleta.styles';
+import { Lateral, Numeros, Voltar, AbasFicha, GradeFicha } from './FichaCompleta.styles';
 import { FormEdicaoCliente } from './FormEdicaoCliente';
 import { CabecalhoFicha } from './ficha/CabecalhoFicha';
 import { LinhaDoTempo } from './ficha/LinhaDoTempo';
@@ -13,6 +15,7 @@ import { SecaoLigacao } from './ficha/SecaoLigacao';
 import { SecaoObservacoes } from './ficha/SecaoObservacoes';
 import { SecaoResposta } from './ficha/SecaoResposta';
 import { SecaoRetorno } from './ficha/SecaoRetorno';
+import { ContextoRelacionamento } from './ficha/ContextoRelacionamento';
 import { SecaoTags } from './ficha/SecaoTags';
 
 interface FichaCompletaProps {
@@ -21,6 +24,7 @@ interface FichaCompletaProps {
     isEmailTaken: (email: string, exceptId: string) => boolean;
     onBack: () => void;
     initialEditing?: boolean;
+    inDrawer?: boolean;
     onEditingStarted?: () => void;
 }
 
@@ -33,10 +37,12 @@ export const FichaCompleta = ({
     isEmailTaken,
     onBack,
     initialEditing = false,
+    inDrawer = false,
     onEditingStarted,
 }: FichaCompletaProps) => {
     const { edit } = useAcoesClientes();
     const [isEditing, setIsEditing] = useState(initialEditing);
+    const [aba, setAba] = useState('geral');
     const resumo = useMemo(() => resumirRelacionamento(cliente), [cliente]);
     const isOptedOut = cliente.status === 'Não deseja contato';
 
@@ -62,61 +68,104 @@ export const FichaCompleta = ({
 
     return (
         <article aria-labelledby="client-title">
-            <Voltar type="button" onClick={onBack}>
-                <ArrowLeft size={16} aria-hidden="true" />
-                Voltar para a lista
-            </Voltar>
+            {!inDrawer && (
+                <Voltar type="button" onClick={onBack}>
+                    <ArrowLeft size={16} aria-hidden="true" />
+                    Voltar para a lista
+                </Voltar>
+            )}
 
             <Card>
                 <CabecalhoFicha
                     cliente={cliente}
                     isOptedOut={isOptedOut}
                     onClose={onBack}
+                    hideClose={inDrawer}
                     onToggleEdit={() => setIsEditing((value) => !value)}
                 />
-                <ResumoFicha cliente={cliente} isOptedOut={isOptedOut} />
+                {isOptedOut && <p role="status">Cliente bloqueado para novos contatos.</p>}
                 {isEditing && (
-                    <FormEdicaoCliente
-                        cliente={cliente}
-                        isPhoneTaken={isPhoneTaken}
-                        isEmailTaken={isEmailTaken}
-                        onSave={(changes) => {
-                            edit(cliente.id, changes);
-                            setIsEditing(false);
-                        }}
-                        onCancel={() => setIsEditing(false)}
-                    />
+                    <Modal title="Editar cliente" onClose={() => setIsEditing(false)}>
+                        <FormEdicaoCliente
+                            cliente={cliente}
+                            isPhoneTaken={isPhoneTaken}
+                            isEmailTaken={isEmailTaken}
+                            onSave={async (changes) => {
+                                if (!(await edit(cliente.id, changes))) {
+                                    toast.error('Não foi possível salvar os dados.');
+                                    return;
+                                }
+                                toast.success('Dados do cliente atualizados.');
+                                setIsEditing(false);
+                            }}
+                            onCancel={() => setIsEditing(false)}
+                        />
+                    </Modal>
                 )}
             </Card>
 
-            <Numeros aria-label="Números do relacionamento">
-                {numeros.map(({ icon: Icon, label, valor }) => (
-                    <li key={label}>
-                        <span aria-hidden="true">
-                            <Icon size={18} />
-                        </span>
-                        <div>
-                            <small>{label}</small>
-                            <strong>{valor}</strong>
-                        </div>
-                    </li>
+            <AbasFicha aria-label="Seções do perfil">
+                {(
+                    [
+                        ['geral', 'Visão geral'],
+                        ['historico', 'Histórico'],
+                        ['notas', 'Observações'],
+                        ['agenda', 'Agenda'],
+                    ] as const
+                ).map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={aba === id} onClick={() => setAba(id)}>
+                        {label}
+                    </button>
                 ))}
-            </Numeros>
+            </AbasFicha>
+            {aba === 'geral' && (
+                <>
+                    <Numeros aria-label="Números do relacionamento">
+                        {numeros.map(({ icon: Icon, label, valor }) => (
+                            <li key={label}>
+                                <span aria-hidden="true">
+                                    <Icon size={18} />
+                                </span>
+                                <div>
+                                    <small>{label}</small>
+                                    <strong>{valor}</strong>
+                                </div>
+                            </li>
+                        ))}
+                    </Numeros>
 
-            <Colunas>
-                <LinhaDoTempo cliente={cliente} />
+                    <GradeFicha>
+                        <Card>
+                            <Lateral>
+                                <ResumoFicha cliente={cliente} isOptedOut={isOptedOut} />
+                                <SecaoResposta cliente={cliente} />
+
+                                {cliente.phone && !isOptedOut && (
+                                    <SecaoLigacao cliente={{ ...cliente, phone: cliente.phone }} />
+                                )}
+                                <SecaoTags cliente={cliente} />
+                            </Lateral>
+                        </Card>
+                        <ContextoRelacionamento
+                            cliente={cliente}
+                            onAgenda={() => setAba('agenda')}
+                            onHistorico={() => setAba('historico')}
+                            onNotas={() => setAba('notas')}
+                        />
+                    </GradeFicha>
+                </>
+            )}
+            {aba === 'historico' && <LinhaDoTempo cliente={cliente} />}
+            {aba === 'notas' && (
                 <Card>
-                    <Lateral>
-                        <SecaoResposta cliente={cliente} />
-                        <SecaoRetorno cliente={cliente} isOptedOut={isOptedOut} />
-                        {cliente.phone && !isOptedOut && (
-                            <SecaoLigacao cliente={{ ...cliente, phone: cliente.phone }} />
-                        )}
-                        <SecaoTags cliente={cliente} />
-                        <SecaoObservacoes cliente={cliente} />
-                    </Lateral>
+                    <SecaoObservacoes cliente={cliente} />
                 </Card>
-            </Colunas>
+            )}
+            {aba === 'agenda' && (
+                <Card>
+                    <SecaoRetorno cliente={cliente} isOptedOut={isOptedOut} />
+                </Card>
+            )}
         </article>
     );
 };

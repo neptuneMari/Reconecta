@@ -65,39 +65,6 @@ export const Summary = styled.ul`
     }
 `;
 
-export const TableWrapper = styled.div`
-    max-height: 260px;
-    overflow: auto;
-    border: 1px solid ${({ theme }) => theme.colors.border};
-    border-radius: ${({ theme }) => theme.radius.sm};
-`;
-
-export const Table = styled.table`
-    width: 100%;
-    border-collapse: collapse;
-    font-size: ${({ theme }) => theme.fontSize.sm};
-
-    th,
-    td {
-        padding: 10px 12px;
-        text-align: left;
-        border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-        white-space: nowrap;
-    }
-
-    th {
-        position: sticky;
-        top: 0;
-        background: ${({ theme }) => theme.colors.background};
-        font-weight: 700;
-        font-size: ${({ theme }) => theme.fontSize.sm};
-    }
-
-    tr:last-child td {
-        border-bottom: 0;
-    }
-`;
-
 export const Actions = styled.div`
     display: flex;
     flex-wrap: wrap;

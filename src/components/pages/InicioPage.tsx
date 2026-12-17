@@ -1,7 +1,16 @@
-import type { ReactNode } from 'react';
+import { ResumoOperacao } from '../inicio/ResumoOperacao';
+import { BentoGrid } from '../ui/BentoGrid';
+import { PersonalizarDashboard } from '../inicio/PersonalizarDashboard';
+import { parseDashboardLayout, type DashboardBlock } from '../inicio/dashboardLayout';
+import { useMemo, type ReactNode } from 'react';
+import { useStoredState } from '../../hooks/useStoredState';
+import { storageKey } from '../../services/storageNames';
+import { FiltroDashboard } from '../inicio/DashboardPeriodSelector';
+import { clientesAtivosNoPeriodo, lerPeriodoDashboard } from '../inicio/dashboardFilters';
 import type { Cliente } from '../../types/cliente';
 import { AtividadesRecentes } from '../inicio/AtividadesRecentes';
 import { GraficoEvolucao } from '../inicio/GraficoEvolucao';
+import { CartaoCanais } from '../inicio/CartaoCanais';
 import { CartaoFunil } from '../inicio/CartaoFunil';
 import { CartaoTempoEconomizado } from '../inicio/CartaoTempoEconomizado';
 import { AvisoSemClientes } from '../inicio/AvisoSemClientes';
@@ -17,6 +26,8 @@ interface InicioPageProps {
     isLoaded?: boolean;
     flow: ReactNode;
     onStart: () => void;
+    operacao?: boolean;
+    onOpenClientes: () => void;
     onOpenCliente: (id: string) => void;
     onContact: (cliente: Cliente) => void;
     onOpenInteressados: () => void;
@@ -35,6 +46,8 @@ export const InicioPage = ({
     isLoaded = true,
     flow,
     onStart,
+    operacao = false,
+    onOpenClientes,
     onOpenCliente,
     onContact,
     onOpenInteressados,
@@ -47,6 +60,9 @@ export const InicioPage = ({
     onOpenAgenda,
     onOpenRelatorios,
 }: InicioPageProps) => {
+    const [periodo, setPeriodo] = useStoredState(storageKey('dashboard-periodo'), lerPeriodoDashboard);
+    const [layout, setLayout] = useStoredState(storageKey('dashboard-layout-v1'), parseDashboardLayout);
+    const selecionados = useMemo(() => clientesAtivosNoPeriodo(clientes, periodo), [clientes, periodo]);
     if (!isLoaded) {
         return (
             <Page>
@@ -55,83 +71,109 @@ export const InicioPage = ({
         );
     }
 
-    if (clientes.length === 0) {
+    if (operacao) {
         return (
             <Page>
-                <AvisoSemClientes onStart={onStart} />
+                <ResumoOperacao
+                    clientes={clientes}
+                    onOpenAgenda={onOpenAgenda}
+                    onOpenInteressados={onOpenInteressados}
+                    onOpenRelatorios={onOpenRelatorios}
+                />
                 {flow}
+                <Row>
+                    <Column>
+                        <MinhaPrioridade
+                            clientes={clientes}
+                            onContact={onContact}
+                            onOpenCliente={onOpenCliente}
+                            onStartFila={onStartFila}
+                            onOpenAgenda={onOpenAgenda}
+                        />
+                    </Column>
+                    <Column>
+                        <CartaoFila
+                            clientes={clientes}
+                            onOpenPendentes={onOpenPendentes}
+                            onOpenRetornos={onOpenRetornos}
+                            onOpenLigacoes={onOpenLigacoes}
+                            onStartFila={onStartFila}
+                            onStartFilaRetornos={onStartFilaRetornos}
+                            onOpenAgenda={onOpenAgenda}
+                        />
+                        <ProximosCompromissos
+                            clientes={clientes}
+                            onOpenCliente={onOpenCliente}
+                            onOpenAgenda={onOpenAgenda}
+                        />
+                    </Column>
+                </Row>
             </Page>
         );
     }
 
-    return (
-        <Page>
+    const blocks: Record<DashboardBlock, ReactNode> = {
+        indicadores: (
             <CartoesIndicadores
-                clientes={clientes}
+                hiddenKpis={layout.hiddenKpis}
+                clientes={selecionados}
+                key={periodo}
+                periodo={periodo}
+                onOpenCliente={onOpenCliente}
                 onOpen={(destino) =>
                     destino === 'clientes'
-                        ? onSeeAllActivity()
+                        ? onOpenClientes()
                         : destino === 'interessados'
                           ? onOpenInteressados()
                           : onOpenRelatorios()
                 }
             />
-
-            <Row>
-                <Column>
-                    <MinhaPrioridade
-                        clientes={clientes}
-                        onContact={onContact}
-                        onOpenCliente={onOpenCliente}
-                        onStartFila={onStartFila}
-                        onOpenAgenda={onOpenAgenda}
-                    />
-                </Column>
-                <Column>
-                    <ProximosCompromissos
-                        clientes={clientes}
-                        onOpenCliente={onOpenCliente}
-                        onOpenAgenda={onOpenAgenda}
-                    />
-                </Column>
-            </Row>
-
-            <Row $sideFirstOnMobile>
-                <Column>{flow}</Column>
-                <Column>
-                    <CartaoFila
-                        clientes={clientes}
-                        onOpenPendentes={onOpenPendentes}
-                        onOpenRetornos={onOpenRetornos}
-                        onOpenLigacoes={onOpenLigacoes}
-                        onStartFila={onStartFila}
-                        onStartFilaRetornos={onStartFilaRetornos}
-                        onOpenAgenda={onOpenAgenda}
-                    />
-                </Column>
-            </Row>
-
-            <Row>
-                <Column>
-                    <GraficoEvolucao clientes={clientes} />
-                </Column>
-                <Column>
-                    <AtividadesRecentes
-                        clientes={clientes}
-                        onOpenCliente={onOpenCliente}
-                        onSeeAll={onSeeAllActivity}
-                    />
-                </Column>
-            </Row>
-
-            <Row>
-                <Column>
-                    <CartaoFunil clientes={clientes} />
-                </Column>
-                <Column>
-                    <CartaoTempoEconomizado clientes={clientes} />
-                </Column>
-            </Row>
+        ),
+        evolucao: <GraficoEvolucao clientes={selecionados} periodo={periodo} onOpenCliente={onOpenCliente} />,
+        funil: <CartaoFunil clientes={selecionados} />,
+        atividades: (
+            <AtividadesRecentes
+                clientes={selecionados}
+                onOpenCliente={onOpenCliente}
+                onSeeAll={onSeeAllActivity}
+            />
+        ),
+        agenda: (
+            <ProximosCompromissos
+                clientes={selecionados}
+                onOpenCliente={onOpenCliente}
+                onOpenAgenda={onOpenAgenda}
+            />
+        ),
+        canais: <CartaoCanais clientes={selecionados} />,
+        tempo: <CartaoTempoEconomizado clientes={selecionados} />,
+    };
+    return (
+        <Page>
+            {clientes.length === 0 && <AvisoSemClientes onStart={onStart} />}
+            <FiltroDashboard value={periodo} onChange={setPeriodo} total={selecionados.length} />
+            <PersonalizarDashboard value={layout} onChange={setLayout} />
+            <BentoGrid $personalizado>
+                {layout.order
+                    .filter((id) => !layout.hidden.includes(id))
+                    .map((id) => (
+                        <Column
+                            key={id}
+                            data-wide={
+                                id === 'indicadores'
+                                    ? 'full'
+                                    : id === 'evolucao' || id === 'atividades'
+                                      ? 'yes'
+                                      : undefined
+                            }
+                        >
+                            {blocks[id]}
+                        </Column>
+                    ))}
+            </BentoGrid>
+            {layout.hidden.length === layout.order.length && (
+                <p>Todos os blocos estão ocultos. Use Personalizar painel para restaurá-los.</p>
+            )}
         </Page>
     );
 };

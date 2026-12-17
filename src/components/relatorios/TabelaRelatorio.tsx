@@ -19,6 +19,6 @@ export const TabelaRelatorio = <Row extends RowData>({
     ...rest
 }: TabelaRelatorioProps<Row>) => (
     <Sangria>
-        <TabelaDados columns={columns} data={rows} getRowId={rowKey} {...rest} />
+        <TabelaDados columns={columns} data={rows} getRowId={rowKey} freezeFirstColumn {...rest} />
     </Sangria>
 );

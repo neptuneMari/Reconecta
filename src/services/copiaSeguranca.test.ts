@@ -19,6 +19,18 @@ describe('cópia de segurança completa', () => {
         expect(lida.preferencias).toEqual({ configuracoes: '{"a":1}' });
     });
 
+    it('recusa cópias incompletas ou incompatíveis', () => {
+        expect(() => lerCopia('{"app":"reconecta"}')).toThrow('lista de clientes');
+        expect(() => lerCopia('{"app":"reconecta","versao":2,"clientes":[]}')).toThrow('Versão');
+        expect(() => lerCopia('{"app":"reconecta","clientes":[null]}')).toThrow('inválidos');
+    });
+
+    it('recusa IDs repetidos mesmo com contatos diferentes', () => {
+        const first = makeCliente({ phone: '5511911111111' });
+        const second = makeCliente({ id: first.id, phone: '5511922222222' });
+        expect(() => lerCopia(JSON.stringify(montarCopia([first, second])))).toThrow('duplicados');
+    });
+
     it('recusa arquivos que não são cópias do Reconecta', () => {
         expect(() => lerCopia('não é json')).toThrow('não é uma cópia');
         expect(() => lerCopia('{"app":"outro"}')).toThrow('não é uma cópia');
